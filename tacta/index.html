@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tacta Scorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0e0f11; --fg:#f3f3f3; --muted:#9a9ea6; --card:#1a1c20; --line:#2a2d33; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.4 Inter, -apple-system, system-ui, sans-serif; -webkit-tap-highlight-color:transparent; overflow-x:clip; }
+  header { padding:14px 16px 6px; display:flex; align-items:center; justify-content:space-between; gap:10px; max-width:720px; margin:0 auto; }
+  h1 { font:700 22px/1 "Chakra Petch", sans-serif; margin:0; letter-spacing:1px; }
+  h1 i { font-style:normal; background:linear-gradient(90deg,#f0a92e,#6aa84f,#5b9bd5,#d9407f); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .muted { color:var(--muted); font-size:13px; }
+  main { padding:0 12px 40px; max-width:720px; margin:0 auto; }
+  .btn { appearance:none; border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:10px; padding:10px 14px; font:600 15px Inter, sans-serif; min-height:44px; }
+  .btn.primary { background:#f3f3f3; color:#111; border-color:#f3f3f3; }
+  .btn:disabled { opacity:.4; }
+  .icon { min-width:44px; padding:0 10px; font-size:18px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  #pick { width:100%; padding:16px; font-size:17px; margin:8px 0; }
+  #wrap { position:relative; margin-top:8px; display:none; border-radius:12px; overflow:hidden; }
+  #cv { width:100%; display:block; touch-action:manipulation; }
+  .hint { margin:6px 2px 10px; }
+
+  /* winner banner */
+  #banner { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(.2) rotate(-8deg); opacity:0; pointer-events:none;
+    padding:14px 26px 16px; border-radius:16px; text-align:center; color:#111; box-shadow:0 0 0 4px #111, 0 0 0 7px #fff, 0 20px 60px rgba(0,0,0,.6); min-width:58%; }
+  #banner.show { animation:pop .7s cubic-bezier(.2,1.6,.4,1) forwards; pointer-events:auto; }
+  #banner.hide { animation:fade .4s ease forwards; }
+  #banner .k { font:700 13px "Chakra Petch", sans-serif; letter-spacing:3px; opacity:.75; }
+  #banner .w { font:700 clamp(34px,11vw,64px)/1 "Chakra Petch", sans-serif; letter-spacing:1px; margin:2px 0; }
+  #banner .s { font:700 18px "Chakra Petch", sans-serif; }
+  @keyframes pop { to { transform:translate(-50%,-50%) scale(1) rotate(-3deg); opacity:1; } }
+  @keyframes fade { from { transform:translate(-50%,-50%) scale(1) rotate(-3deg); opacity:1; } to { transform:translate(-50%,-50%) scale(.9) rotate(-3deg); opacity:0; } }
+  #hud { position:absolute; left:8px; right:8px; bottom:8px; display:flex; gap:6px; justify-content:center; flex-wrap:wrap; pointer-events:none; }
+  .pill { display:flex; align-items:center; gap:6px; padding:4px 10px 4px 6px; border-radius:999px; background:rgba(10,12,16,.78); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+    font:700 20px/1 "Chakra Petch", sans-serif; box-shadow:0 0 0 1px rgba(255,255,255,.12); font-variant-numeric:tabular-nums; }
+  .pill i { width:14px; height:14px; border-radius:4px; display:block; }
+  .pill.bump { animation:bump .25s ease-out; }
+  #fx { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:10; }
+
+  /* scoreboard */
+  .score { background:var(--card); border:1px solid var(--line); border-radius:12px; margin-top:12px; overflow:hidden; }
+  .score h2 { font:700 13px "Chakra Petch", sans-serif; text-transform:uppercase; letter-spacing:2px; color:var(--muted); margin:0; padding:12px 14px 6px; }
+  .p { position:relative; display:flex; align-items:center; gap:10px; padding:10px 14px; border-top:1px solid var(--line); background:var(--card); }
+  .bar { position:absolute; left:0; top:0; bottom:0; opacity:.22; transition:width .25s ease-out; }
+  .p > :not(.bar) { position:relative; }
+  .p.lead .bar { opacity:.4; }
+  .sw { width:22px; height:22px; border-radius:6px; flex:none; box-shadow:0 0 0 2px rgba(255,255,255,.15); }
+  .name { flex:1; font-weight:700; white-space:nowrap; }
+  .num { font:700 30px/1 "Chakra Petch", sans-serif; min-width:46px; text-align:center; font-variant-numeric:tabular-nums; }
+  .num.bump { animation:bump .25s ease-out; }
+  @keyframes bump { 40% { transform:scale(1.45); } }
+  .pm { width:40px; height:40px; min-height:40px; padding:0; font-size:20px; }
+  .crown { font:700 12px "Chakra Petch", sans-serif; color:#111; background:#ffd34d; border-radius:6px; padding:2px 6px; margin-left:6px; letter-spacing:1px; }
+  .tot { color:var(--muted); font-size:13px; min-width:56px; text-align:right; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; padding:6px 14px 12px; }
+  .chip { border:2px solid transparent; border-radius:999px; padding:6px 12px; font-size:13px; font-weight:700; color:#111; opacity:.3; }
+  .chip.on { opacity:1; border-color:#fff; }
+  #status { min-height:20px; }
+  @media (prefers-reduced-motion: reduce) { #banner.show, #banner.hide, .num.bump { animation-duration:.01s; } .bar { transition:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><i>TACTA</i> SCORER</h1>
+  <div class="row">
+    <span class="muted" id="roundLbl"></span>
+    <button class="btn icon" id="mute" aria-label="Sound on/off">🔊</button>
+  </div>
+</header>
+<main>
+  <input type="file" id="file" accept="image/*" hidden>
+  <button class="btn primary" id="pick">📷 Snap the table</button>
+  <div class="muted" id="status">Shoot straight down, whole layout in frame, decent light.</div>
+
+  <div id="wrap">
+    <canvas id="cv"></canvas>
+    <div id="hud"></div>
+    <div id="banner"></div>
+  </div>
+  <div class="muted hint" id="hint" style="display:none">Tap a ring to remove a false hit · tap a missed dot to add it.</div>
+  <div class="row" id="tools" style="display:none">
+    <button class="btn" id="undo" disabled>↶ Undo</button>
+    <button class="btn" id="replay">▶ Replay reveal</button>
+    <button class="btn" id="toggleMarks">Hide rings</button>
+  </div>
+
+  <div class="score">
+    <h2>This round</h2>
+    <div id="board"></div>
+    <div class="muted" style="padding:4px 14px 0">Colors in play</div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="row" style="margin-top:12px">
+    <button class="btn primary" id="saveRound">Save round → totals</button>
+    <button class="btn" id="newGame">New game</button>
+  </div>
+  <div class="muted" style="margin-top:8px">1 point per visible dot of your color. Ties share the win.</div>
+</main>
+<canvas id="fx"></canvas>
+
+<script>
+{
+const COLORS = [
+  { id:'red',    name:'Red',    hue:4,   css:'#e2453c' },
+  { id:'orange', name:'Orange', hue:38,  css:'#f0a92e' },
+  { id:'green',  name:'Green',  hue:86,  css:'#6aa84f' },
+  { id:'blue',   name:'Blue',   hue:212, css:'#5b9bd5' },
+  { id:'purple', name:'Purple', hue:272, css:'#8e63c7' },
+  { id:'pink',   name:'Pink',   hue:338, css:'#d9407f' },
+];
+const colorOf = id => COLORS.find(c => c.id === id) || COLORS[0];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let inPlay = new Set(store.get('tacta.inPlay', ['orange','green','blue','pink']));
+let totals = store.get('tacta.totals', {});
+let rounds = store.get('tacta.rounds', 0);
+let muted = store.get('tacta.muted', false);
+let dots = [], adj = {}, history = [];
+let showMarks = true;
+let img = null, data = null, W = 0, H = 0, medR = 6;
+let anim = null;        // {t0, y0, y1, dur}
+let party = null;       // {t0, winners:[ids]} after the reveal
+let raf = 0, lastSig = '', prevN = {}, barMax = 1;
+
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const fx = $('#fx'), fctx = fx.getContext('2d');
+
+/* ---------- sound ---------- */
+let ac = null;
+function unlockAudio() {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch {}
+}
+function blip(freq, dur = .06, type = 'square', gain = .05, when = 0) {
+  if (muted || !ac) return;
+  try {
+    const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+  } catch {}
+}
+const NOTE = { red:523, orange:587, green:659, blue:784, purple:880, pink:988 };
+function fanfare() { [523, 659, 784, 1047].forEach((f, i) => blip(f, i === 3 ? .5 : .14, 'triangle', .12, i * .12)); }
+$('#mute').textContent = muted ? '🔇' : '🔊';
+$('#mute').onclick = () => { muted = !muted; store.set('tacta.muted', muted); $('#mute').textContent = muted ? '🔇' : '🔊'; unlockAudio(); };
+
+/* ---------- color helpers ---------- */
+function hsvAt(x, y) {
+  const i = (y * W + x) * 4, r = data[i], g = data[i+1], b = data[i+2];
+  const mx = Math.max(r,g,b), mn = Math.min(r,g,b), d = mx - mn;
+  let h = 0;
+  if (d) {
+    if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4;
+    h *= 60; if (h < 0) h += 360;
+  }
+  return { h, s: mx ? d / mx * 255 : 0, v: mx };
+}
+const hueDist = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+function nearestColor(h) {
+  const pool = COLORS.filter(c => inPlay.has(c.id));
+  const list = pool.length ? pool : COLORS;
+  let best = list[0], bd = 999;
+  for (const c of list) { const d = hueDist(h, c.hue); if (d < bd) { bd = d; best = c; } }
+  return best.id;
+}
+function ringHue(cx, cy, r) {
+  let tot = 0, xs = 0, ys = 0, col = 0;
+  for (let k = 0; k < 24; k++) {
+    const t = Math.PI * 2 * k / 24;
+    for (const m of [1.8, 2.3]) {
+      const px = Math.round(cx + Math.cos(t) * r * m), py = Math.round(cy + Math.sin(t) * r * m);
+      if (px < 0 || py < 0 || px >= W || py >= H) continue;
+      tot++;
+      const p = hsvAt(px, py);
+      if (p.s > 90 && p.v > 90) { col++; xs += Math.cos(p.h * Math.PI / 180); ys += Math.sin(p.h * Math.PI / 180); }
+    }
+  }
+  let hue = Math.atan2(ys, xs) * 180 / Math.PI; if (hue < 0) hue += 360;
+  return { hue, frac: tot ? col / tot : 0 };
+}
+
+/* ---------- detection: solid white circles sitting on a colored field ---------- */
+function detect() {
+  const N = W * H, mn = new Uint8Array(N), sp = new Uint8Array(N);
+  for (let i = 0, j = 0; i < N; i++, j += 4) {
+    const r = data[j], g = data[j+1], b = data[j+2];
+    const lo = Math.min(r,g,b), hi = Math.max(r,g,b);
+    mn[i] = lo; sp[i] = hi - lo;
+  }
+  const lab = new Int32Array(N), stack = new Int32Array(N), cands = [];
+  for (const [T, S] of [[185,50],[160,65],[135,80]]) {
+    lab.fill(0);
+    let id = 0;
+    for (let s = 0; s < N; s++) {
+      if (lab[s] || mn[s] <= T || sp[s] >= S) continue;
+      id++;
+      let top = 0; stack[top++] = s; lab[s] = id;
+      let area = 0, x0 = W, x1 = 0, y0 = H, y1 = 0, sx = 0, sy = 0;
+      while (top) {
+        const p = stack[--top], x = p % W, y = (p / W) | 0;
+        area++; sx += x; sy += y;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const q = ny * W + nx;
+          if (!lab[q] && mn[q] > T && sp[q] < S) { lab[q] = id; stack[top++] = q; }
+        }
+      }
+      const w = x1 - x0 + 1, h = y1 - y0 + 1;
+      if (area < 8 || area > N * 0.002) continue;
+      if (w / h < 0.7 || w / h > 1.4 || area / (w * h) < 0.65) continue;
+      const cx = sx / area, cy = sy / area, r = (w + h) / 4;
+      const ri = r * 0.55; let tot = 0, wh = 0;
+      for (let yy = Math.floor(cy - ri); yy <= cy + ri; yy++)
+        for (let xx = Math.floor(cx - ri); xx <= cx + ri; xx++) {
+          if ((xx-cx)**2 + (yy-cy)**2 > ri*ri) continue;
+          tot++; if (lab[yy * W + xx] === id) wh++;
+        }
+      if (!tot || wh / tot < 0.95) continue;
+      cands.push({ x: cx, y: cy, r, area });
+    }
+  }
+  if (!cands.length) return [];
+  const areas = cands.map(c => c.area).sort((a,b) => a-b), med = areas[areas.length >> 1];
+  const out = [];
+  for (const c of cands) {
+    if (c.area < 0.35 * med || c.area > 3 * med) continue;
+    if (out.some(o => (o.x-c.x)**2 + (o.y-c.y)**2 < (c.r*1.5)**2)) continue;
+    const { hue, frac } = ringHue(c.x, c.y, c.r);
+    if (frac < 0.6) continue;
+    out.push({ x: c.x, y: c.y, r: c.r, hue });
+  }
+  const rs = out.map(o => o.r).sort((a,b) => a-b);
+  medR = rs.length ? rs[rs.length >> 1] : Math.max(W, H) / 170;
+  return out;
+}
+
+/* ---------- scoring ---------- */
+const isShown = (d, now) => !anim || now - anim.t0 >= d.at;
+function counts(now = performance.now()) {
+  const n = {};
+  for (const c of COLORS) n[c.id] = adj[c.id] || 0;
+  for (const d of dots) if (isShown(d, now)) n[d.c] = (n[d.c] || 0) + 1;
+  for (const k in n) n[k] = Math.max(0, n[k]);
+  return n;
+}
+function winners(n) {
+  const best = Math.max(0, ...Object.values(n));
+  return best ? COLORS.filter(c => n[c.id] === best).map(c => c.id) : [];
+}
+
+/* ---------- reveal animation ---------- */
+const easeOut = t => 1 - (1 - t) ** 3;
+function startReveal() {
+  hideBanner(); party = null;
+  if (!dots.length || reduceMotion) { anim = null; finishReveal(true); return; }
+  const ys = dots.map(d => d.y);
+  const pad = medR * 6;
+  const y0 = Math.max(0, Math.min(...ys) - pad), y1 = Math.min(H, Math.max(...ys) + pad);
+  const dur = Math.min(3400, Math.max(1900, 1300 + dots.length * 35));
+  const lead = 450;   // darken before the sweep
+  for (const d of dots) d.at = lead + (d.y - y0) / (y1 - y0) * dur;
+  const fin = counts(Infinity);
+  barMax = Math.max(1, ...Object.values(fin));
+  anim = { t0: performance.now(), y0, y1, dur, lead };
+  lastSig = ''; prevN = {};
+  $('#status').textContent = 'Scanning…';
+  loop();
+}
+function finishReveal(quiet) {
+  anim = null;
+  const n = counts();
+  barMax = Math.max(1, ...Object.values(n));
+  const w = winners(n);
+  renderBoard(true);
+  $('#status').textContent = `Found ${dots.length} exposed dots. Tap a ring to fix a miss.`;
+  if (!w.length) { draw(performance.now()); return; }
+  showBanner(w, n);
+  if (!quiet) fanfare();
+  party = { t0: performance.now(), winners: w };
+  if (!reduceMotion) confetti(w);
+  loop();
+}
+function loop() { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }
+function tick(now) {
+  if (anim && now - anim.t0 > anim.lead + anim.dur + 500) { finishReveal(); return; }
+  draw(now);
+  if (anim) {
+    const n = counts(now), sig = JSON.stringify(n);
+    if (sig !== lastSig) {
+      for (const c of COLORS) if ((n[c.id] || 0) > (prevN[c.id] || 0)) blip(NOTE[c.id] * (1 + ((n[c.id] % 4) * .06)));
+      lastSig = sig; renderBoard(false);
+    }
+  }
+  const partyOn = party && now - party.t0 < 3600;
+  const fxOn = stepConfetti(now);
+  if (anim || partyOn || fxOn) raf = requestAnimationFrame(tick);
+  else draw(now);
+}
+
+/* ---------- canvas render ---------- */
+function ringAt(d, rad, color, lw) {
+  ctx.lineWidth = lw * 1.8; ctx.strokeStyle = '#000';
+  ctx.beginPath(); ctx.arc(d.x, d.y, rad, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = lw; ctx.strokeStyle = color;
+  ctx.beginPath(); ctx.arc(d.x, d.y, rad, 0, Math.PI * 2); ctx.stroke();
+}
+function draw(now = performance.now()) {
+  if (!img) return;
+  ctx.drawImage(img, 0, 0, W, H);
+  const lw = Math.max(2, W / 400);
+  if (anim) {
+    const t = now - anim.t0;
+    const dark = Math.min(1, t / anim.lead) * .62;
+    const p = Math.max(0, Math.min(1, (t - anim.lead) / anim.dur));
+    const ly = anim.y0 + (anim.y1 - anim.y0) * p;
+    // unscanned area stays dark, scanned area slightly dimmed so dots pop
+    ctx.fillStyle = `rgba(5,8,14,${dark})`; ctx.fillRect(0, ly, W, H - ly);
+    ctx.fillStyle = `rgba(5,8,14,${dark * .35})`; ctx.fillRect(0, 0, W, ly);
+    if (t > anim.lead && p < 1) {
+      const band = H * .07;
+      const g = ctx.createLinearGradient(0, ly - band, 0, ly);
+      g.addColorStop(0, 'rgba(120,220,255,0)'); g.addColorStop(1, 'rgba(120,220,255,.35)');
+      ctx.fillStyle = g; ctx.fillRect(0, ly - band, W, band);
+      ctx.save(); ctx.shadowColor = '#7fe0ff'; ctx.shadowBlur = 18;
+      ctx.fillStyle = '#d8f6ff'; ctx.fillRect(0, ly - lw / 2, W, lw); ctx.restore();
+    }
+    for (const d of dots) {
+      const age = t - d.at; if (age < 0) continue;
+      const c = colorOf(d.c).css;
+      const k = Math.min(1, age / 380), s = 1 + 1.6 * (1 - easeOut(k));
+      ctx.save(); ctx.globalAlpha = Math.min(1, .3 + k);
+      ctx.shadowColor = c; ctx.shadowBlur = 20 * (1 - k) + 6;
+      ringAt(d, d.r * 1.9 * s, c, lw * (1 + (1 - k)));
+      ctx.restore();
+      if (age < 750) {   // floating +1
+        const a = 1 - age / 750, fs = Math.max(12, d.r * 2.4);
+        ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${fs}px "Chakra Petch", sans-serif`; ctx.textAlign = 'center';
+        const y = d.y - d.r * 2.6 - age * .05 * (W / 750);
+        ctx.lineWidth = Math.max(3, fs / 5); ctx.strokeStyle = '#000'; ctx.strokeText('+1', d.x, y);
+        ctx.fillStyle = c; ctx.fillText('+1', d.x, y); ctx.restore();
+      }
+    }
+    return;
+  }
+  if (!showMarks) return;
+  const pt = party ? now - party.t0 : 99999;
+  for (const d of dots) {
+    const c = colorOf(d.c).css;
+    if (pt < 3600 && party.winners.includes(d.c)) {
+      const pulse = .5 + .5 * Math.sin(pt / 110);
+      ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = 10 + 18 * pulse;
+      ringAt(d, d.r * (1.9 + .5 * pulse), c, lw * 1.4); ctx.restore();
+    } else ringAt(d, d.r * 1.9, c, lw);
+  }
+}
+
+/* ---------- banner + confetti ---------- */
+function showBanner(w, n) {
+  const b = $('#banner');
+  const cs = w.map(colorOf);
+  b.style.background = cs.length === 1 ? cs[0].css : `linear-gradient(90deg, ${cs.map(c => c.css).join(',')})`;
+  b.innerHTML = `<div class="k">${cs.length > 1 ? 'IT\'S A TIE' : 'WINNER'}</div>
+    <div class="w">${cs.map(c => c.name.toUpperCase()).join(' & ')}</div>
+    <div class="s">${n[w[0]]} dots</div>`;
+  b.className = ''; void b.offsetWidth; b.className = 'show';
+  clearTimeout(showBanner.t);
+  showBanner.t = setTimeout(hideBanner, 4200);
+}
+function hideBanner() {
+  const b = $('#banner');
+  if (b.classList.contains('show')) b.className = 'hide';
+}
+$('#banner').onclick = e => { e.stopPropagation(); hideBanner(); };
+
+let bits = [];
+function confetti(w) {
+  const dpr = devicePixelRatio || 1;
+  fx.width = innerWidth * dpr; fx.height = innerHeight * dpr;
+  fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const r = $('#wrap').getBoundingClientRect();
+  const ox = r.left + r.width / 2, oy = Math.min(innerHeight * .6, Math.max(60, r.top + r.height / 2));
+  const pal = [...w.map(id => colorOf(id).css), ...w.map(id => colorOf(id).css), '#ffffff', '#ffd34d'];
+  bits = [];
+  for (let i = 0; i < 170; i++) {
+    const a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.1, v = 6 + Math.random() * 11;
+    bits.push({ x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: Math.random() * 6, vr: (Math.random() - .5) * .4,
+      w: 6 + Math.random() * 6, h: 3 + Math.random() * 4, c: pal[i % pal.length], life: 0 });
+  }
+}
+let lastFx = 0;
+function stepConfetti(now) {
+  if (!bits.length) return false;
+  const dt = Math.min(2, (now - (lastFx || now)) / 16.7); lastFx = now;
+  fctx.clearRect(0, 0, innerWidth, innerHeight);
+  bits = bits.filter(b => b.y < innerHeight + 40 && b.life < 260);
+  for (const b of bits) {
+    b.vy += .32 * dt; b.vx *= .99; b.vy *= .99;
+    b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.vr * dt; b.life += dt;
+    fctx.save(); fctx.translate(b.x, b.y); fctx.rotate(b.rot);
+    fctx.scale(1, Math.abs(Math.cos(b.rot * 2)) + .2);
+    fctx.fillStyle = b.c; fctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); fctx.restore();
+  }
+  if (!bits.length) { fctx.clearRect(0, 0, innerWidth, innerHeight); lastFx = 0; }
+  return bits.length > 0;
+}
+
+/* ---------- scoreboard ---------- */
+function renderBoard(final = !anim) {
+  const n = counts();
+  const shown = COLORS.filter(c => inPlay.has(c.id) || n[c.id] > 0);
+  const w = final ? winners(n) : [];
+  const maxNow = Math.max(0, ...shown.map(c => n[c.id]));
+  const denom = anim ? barMax : Math.max(1, maxNow);
+  shown.sort((a, b) => n[b.id] - n[a.id] || COLORS.indexOf(a) - COLORS.indexOf(b));
+  // FLIP: remember where rows were so reordering slides instead of jumping
+  const before = {};
+  document.querySelectorAll('#board .p').forEach(el => before[el.dataset.row] = el.getBoundingClientRect().top);
+  $('#board').innerHTML = shown.map(c => `
+    <div class="p ${maxNow > 0 && n[c.id] === maxNow ? 'lead' : ''}" data-row="${c.id}">
+      <div class="bar" style="width:${(n[c.id] / denom * 100).toFixed(1)}%;background:${c.css}"></div>
+      <div class="sw" style="background:${c.css}"></div>
+      <div class="name">${c.name}${w.includes(c.id) ? '<span class="crown">WIN</span>' : ''}</div>
+      ${rounds ? `<div class="tot">total ${(totals[c.id]||0) + n[c.id]}</div>` : ''}
+      <button class="btn pm" data-c="${c.id}" data-d="-1">−</button>
+      <div class="num ${prevN[c.id] !== undefined && prevN[c.id] !== n[c.id] ? 'bump' : ''}">${n[c.id]}</div>
+      <button class="btn pm" data-c="${c.id}" data-d="1">+</button>
+    </div>`).join('');
+  if (!reduceMotion) document.querySelectorAll('#board .p').forEach(el => {
+    const old = before[el.dataset.row]; if (old === undefined) return;
+    const dy = old - el.getBoundingClientRect().top; if (!dy) return;
+    el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+  });
+  $('#hud').innerHTML = shown.filter(c => n[c.id] > 0 || inPlay.has(c.id)).map(c =>
+    `<span class="pill ${prevN[c.id] !== undefined && prevN[c.id] !== n[c.id] ? 'bump' : ''}"><i style="background:${c.css}"></i>${n[c.id]}</span>`).join('');
+  prevN = n;
+  $('#chips').innerHTML = COLORS.map(c =>
+    `<span class="chip ${inPlay.has(c.id) ? 'on' : ''}" data-c="${c.id}" style="background:${c.css}">${c.name}</span>`).join('');
+  $('#roundLbl').textContent = rounds ? `Round ${rounds + 1} · ${rounds} saved` : 'Round 1';
+  $('#undo').disabled = !history.length;
+}
+function snapshot() { history.push({ dots: dots.map(d => ({...d})), adj: {...adj} }); if (history.length > 50) history.shift(); }
+function refresh() { party = null; hideBanner(); draw(); renderBoard(); }
+function resetPhoto() {
+  anim = null; party = null; img = null; hideBanner();
+  $('#wrap').style.display = 'none'; $('#hint').style.display = 'none'; $('#tools').style.display = 'none';
+  $('#pick').textContent = '📷 Snap the table';
+}
+
+/* ---------- events ---------- */
+$('#pick').onclick = () => { unlockAudio(); $('#file').click(); };
+$('#file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  unlockAudio();
+  $('#status').textContent = 'Reading the table…';
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    const s = Math.min(1, 1000 / Math.max(im.naturalWidth, im.naturalHeight));
+    W = Math.round(im.naturalWidth * s); H = Math.round(im.naturalHeight * s);
+    cv.width = W; cv.height = H;
+    ctx.drawImage(im, 0, 0, W, H);
+    data = ctx.getImageData(0, 0, W, H).data;
+    img = im;
+    $('#wrap').style.display = 'block'; $('#hint').style.display = 'block'; $('#tools').style.display = 'flex';
+    $('#pick').textContent = '📷 Retake photo';
+    setTimeout(() => {
+      history = []; adj = {}; prevN = {};
+      dots = detect().map(d => ({ x: d.x, y: d.y, r: d.r, c: nearestColor(d.hue), hue: d.hue, at: 0 }));
+      if (!dots.length) $('#status').textContent = 'No dots found. Try again from straight above with more light, or tap dots to add them.';
+      startReveal();
+    }, 40);
+    URL.revokeObjectURL(url);
+  };
+  im.src = url;
+  e.target.value = '';
+};
+cv.addEventListener('click', e => {
+  if (!img) return;
+  if (anim) { finishReveal(); return; }      // tap to skip the reveal
+  const b = cv.getBoundingClientRect();
+  const x = (e.clientX - b.left) * W / b.width, y = (e.clientY - b.top) * H / b.height;
+  const hitR = Math.max(medR * 2.2, 16 * W / b.width);
+  let bi = -1, bd = Infinity;
+  dots.forEach((d, i) => { const dd = (d.x-x)**2 + (d.y-y)**2; if (dd < bd) { bd = dd; bi = i; } });
+  snapshot();
+  if (bi >= 0 && bd < hitR * hitR) {
+    dots.splice(bi, 1); blip(220, .08, 'sawtooth', .04);
+  } else {
+    const { hue, frac } = ringHue(x, y, medR);
+    if (frac < 0.3) { history.pop(); $('#status').textContent = 'No card color around that spot — tap right on a dot.'; return; }
+    const d = { x, y, r: medR, c: nearestColor(hue), hue, at: 0 };
+    dots.push(d); blip(NOTE[d.c]);
+  }
+  $('#status').textContent = `${dots.length} dots marked.`;
+  refresh();
+});
+$('#board').addEventListener('click', e => {
+  const t = e.target.closest('[data-c]'); if (!t || anim) return;
+  snapshot();
+  const c = t.dataset.c, d = +t.dataset.d, n = counts();
+  if (d < 0 && n[c] === 0) { history.pop(); return; }
+  adj[c] = (adj[c] || 0) + d;
+  renderBoard();
+});
+$('#chips').addEventListener('click', e => {
+  const t = e.target.closest('[data-c]'); if (!t || anim) return;
+  const c = t.dataset.c;
+  inPlay.has(c) ? inPlay.delete(c) : inPlay.add(c);
+  store.set('tacta.inPlay', [...inPlay]);
+  dots.forEach(d => d.c = nearestColor(d.hue));
+  refresh();
+});
+$('#undo').onclick = () => { const h = history.pop(); if (!h || anim) return; dots = h.dots; adj = h.adj; refresh(); };
+$('#replay').onclick = () => { unlockAudio(); if (img && !anim) { prevN = {}; startReveal(); } };
+$('#toggleMarks').onclick = () => { showMarks = !showMarks; $('#toggleMarks').textContent = showMarks ? 'Hide rings' : 'Show rings'; draw(); };
+$('#saveRound').onclick = () => {
+  if (anim) finishReveal(true);
+  const n = counts();
+  if (!Object.values(n).some(v => v > 0)) return;
+  for (const k in n) totals[k] = (totals[k] || 0) + n[k];
+  rounds++;
+  store.set('tacta.totals', totals); store.set('tacta.rounds', rounds);
+  dots = []; adj = {}; history = []; prevN = {};
+  resetPhoto();
+  $('#status').textContent = `Round ${rounds} saved. Snap the next layout when it's done.`;
+  renderBoard();
+};
+let armed = 0;
+$('#newGame').onclick = () => {
+  if (Date.now() - armed > 3000) { armed = Date.now(); $('#newGame').textContent = 'Tap again to clear'; setTimeout(() => $('#newGame').textContent = 'New game', 3000); return; }
+  armed = 0; $('#newGame').textContent = 'New game';
+  totals = {}; rounds = 0; dots = []; adj = {}; history = []; prevN = {};
+  store.set('tacta.totals', totals); store.set('tacta.rounds', 0);
+  resetPhoto();
+  $('#status').textContent = 'New game. Snap the table when the round is done.';
+  renderBoard();
+};
+renderBoard();
+}
+</script>
+</body>
+</html>
