@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Malazan Quiz">
+<meta name="theme-color" content="#0f131c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Gardens of the Moon Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column, one question card at a time, lit like a gas lamp in a night city */
+:root{
+  --bg:#eef0f4; --surface:#ffffff; --fg:#1c2230; --muted:#5b6477; --line:#d5dae4;
+  --flame:#1f6fd1; --flame-soft:#e2ecfa; --good:#1d7a4c; --good-soft:#e3f4ea; --bad:#b23a3a; --bad-soft:#f8e6e6;
+  --display:"Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f131c; --surface:#171d2a; --fg:#e6e9f0; --muted:#98a1b5; --line:#2a3245;
+  --flame:#6fb1ff; --flame-soft:#1a2a44; --good:#5fd197; --good-soft:#15301f; --bad:#ff8a8a; --bad-soft:#3a1c1f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f131c; --surface:#171d2a; --fg:#e6e9f0; --muted:#98a1b5; --line:#2a3245;
+  --flame:#6fb1ff; --flame-soft:#1a2a44; --good:#5fd197; --good-soft:#15301f; --bad:#ff8a8a; --bad-soft:#3a1c1f; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:640px;margin:0 auto;padding-block:32px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--flame);font-weight:600}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(34px,7vw,46px);line-height:1.05;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:0;max-width:60ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.meter{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--flame);width:0;transition:width .3s}
+.q{font-family:var(--display);font-size:clamp(22px,4.6vw,27px);font-weight:600;line-height:1.25;margin:0;text-wrap:balance}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{font:inherit;text-align:left;padding:13px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;display:flex;gap:12px;align-items:flex-start}
+.opt b{font-weight:600;color:var(--muted);min-width:1.2em}
+.opt:hover:not(:disabled){border-color:var(--flame)}
+.opt:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--flame);outline-offset:2px}
+.opt:disabled{cursor:default}
+.opt.right{background:var(--good-soft);border-color:var(--good)}
+.opt.right b{color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.opt.wrong b{color:var(--bad)}
+.note{border-left:3px solid var(--flame);background:var(--flame-soft);padding:10px 14px;border-radius:0 6px 6px 0;font-size:15px}
+.note strong{display:block;margin-bottom:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;font-weight:600;padding:11px 20px;border-radius:8px;border:1px solid var(--flame);background:var(--flame);color:var(--surface);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--flame)}
+label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+input{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);max-width:280px}
+.big{font-family:var(--display);font-size:64px;font-weight:700;line-height:1;margin:0;font-variant-numeric:tabular-nums}
+.rank{font-family:var(--display);font-size:26px;font-weight:600;margin:0}
+.share{font-size:14px;white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0}
+.small{font-size:13px;color:var(--muted);margin:0}
+.review{display:flex;flex-direction:column;gap:8px;padding:0;margin:0;list-style:none}
+.review li{font-size:14px;padding:8px 0;border-bottom:1px solid var(--line)}
+.review .ok{color:var(--good);font-weight:600}
+.review .no{color:var(--bad);font-weight:600}
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}}
+</style>
+<style>*{box-sizing:border-box}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Book 1 only · no spoilers</span>
+    <h1>Gardens of the Moon Quiz</h1>
+    <p class="sub">18 questions on the first Malazan book, for readers who have finished Book 1 and nothing more. Every question, answer and explanation sticks to what that book says outright.</p>
+  </header>
+
+  <section class="card" id="start">
+    <p style="margin:0">Pick an answer and you'll see right away if you got it. At the end you get a score you can copy and send to friends to compare.</p>
+    <label for="who">Your name (optional, shows in your score)
+      <input id="who" type="text" maxlength="30" placeholder="e.g. Jonathan" autocomplete="off">
+    </label>
+    <div class="row"><button class="btn" id="go">Start the quiz</button></div>
+  </section>
+
+  <section class="card" id="play" hidden>
+    <div class="meter"><span id="count">Question 1 of 18</span><span id="score">Score 0</span></div>
+    <div class="bar"><i id="fill"></i></div>
+    <p class="q" id="qtext"></p>
+    <div class="opts" id="opts"></div>
+    <div class="note" id="note" hidden></div>
+    <div class="row"><button class="btn" id="next" hidden>Next question</button></div>
+  </section>
+
+  <section class="card" id="done" hidden>
+    <span class="eyebrow">Final score</span>
+    <p class="big" id="final"></p>
+    <p class="rank" id="rank"></p>
+    <pre class="share" id="sharetext"></pre>
+    <div class="row">
+      <button class="btn" id="copy">Copy my score</button>
+      <button class="btn ghost" id="again">Play again</button>
+    </div>
+    <p class="small" id="copied" aria-live="polite"></p>
+    <ul class="review" id="review"></ul>
+  </section>
+</div>
+
+<script>
+const QUESTIONS = [
+  {q:"What floating fortress hangs in the sky over the city of Pale?",a:"Moon's Spawn",w:["Mock's Hold","Majesty Hill","The Phoenix Inn"],
+   e:"Moon's Spawn hovers over Pale while the Malazan army besieges the city."},
+  {q:"Who is the Lord of Moon's Spawn?",a:"Anomander Rake",w:["Caladan Brood","Dujek Onearm","Baruk"],
+   e:"Anomander Rake, a Tiste Andii, is the Lord of Moon's Spawn."},
+  {q:"Sergeant Whiskeyjack's squad belongs to which Malazan unit?",a:"The Bridgeburners",w:["The Claw","The Crimson Guard","The T'orrud Cabal"],
+   e:"Whiskeyjack leads a squad of the Bridgeburners."},
+  {q:"Who commands the Malazan army at Pale as High Fist?",a:"Dujek Onearm",w:["Whiskeyjack","Tayschrenn","Ganoes Paran"],
+   e:"High Fist Dujek Onearm commands the Malazan forces on the campaign."},
+  {q:"Who rules the Malazan Empire during the book?",a:"Empress Laseen",w:["Adjunct Lorn","Tayschrenn","Dujek Onearm"],
+   e:"Laseen sits on the throne as Empress. Lorn serves her as Adjunct."},
+  {q:"Who recruits Ganoes Paran to serve as her aide?",a:"Adjunct Lorn",w:["Tattersail","Empress Laseen","Lady Simtal"],
+   e:"Adjunct Lorn takes Paran on as her aide early in the book."},
+  {q:"Before joining the Bridgeburners, Kalam belonged to which organization?",a:"The Claw",w:["The Assassins' Guild of Darujhistan","The T'orrud Cabal","The Rhivi"],
+   e:"Kalam is a former Claw, the Empress's assassins."},
+  {q:"What do Hedge and Fiddler specialize in?",a:"Sapping, using Moranth munitions",w:["Healing","Picking locks","Reading the Deck of Dragons"],
+   e:"Hedge and Fiddler are the squad's sappers and carry Moranth munitions."},
+  {q:"What is Mallet's role in Whiskeyjack's squad?",a:"Healer",w:["Sapper","Squad wizard","Scout"],
+   e:"Mallet is the squad's healer."},
+  {q:"What does Tattersail use to read what may be coming?",a:"The Deck of Dragons",w:["A coin","Kruppe's dreams","Rhivi bones"],
+   e:"Tattersail is a sorceress who does readings with the Deck of Dragons."},
+  {q:"After Hairlock's body is destroyed, where does his soul end up?",a:"In a wooden puppet",w:["In a sword","In a coin","In a stone statue"],
+   e:"Hairlock, a mage of the 2nd Army, continues on in the form of a puppet."},
+  {q:"Which gods, the Twins of Chance, take an interest in Paran and in a spinning coin?",a:"Oponn",w:["Hood","Shadowthrone","The Rope"],
+   e:"Oponn, the Twins of Chance, the Lady and Lord of Luck, meddle with Paran and with the coin."},
+  {q:"What is the name of Paran's sword?",a:"Chance",w:["Fortune","Luck","Oponn's Edge"],
+   e:"Paran's sword is named Chance."},
+  {q:"Darujhistan is known for what glow at night?",a:"Blue flames from gas piped through the city",w:["Green witch-lights","Lanterns of Moranth oil","A light cast down from Moon's Spawn"],
+   e:"The city is lit by blue gas flames."},
+  {q:"How does Kruppe usually refer to himself?",a:"In the third person, as \"Kruppe\"",w:["As \"your humble friend\"","Only by a nickname","He never mentions himself"],
+   e:"Kruppe almost always speaks of himself by name, in the third person."},
+  {q:"Crokus Younghand is a young thief. Who is his uncle?",a:"Mammot",w:["Baruk","Kruppe","Coll"],
+   e:"Crokus's uncle is Mammot, a scholar of Darujhistan."},
+  {q:"Which young noblewoman does Crokus become taken with?",a:"Challice D'Arle",w:["Lady Simtal","Tattersail","Vorcan"],
+   e:"Crokus fixes his attention on Challice D'Arle."},
+  {q:"What is the Bridgeburners' mission inside Darujhistan?",a:"Plant munitions in the city and try to strike a deal with the Assassins' Guild",w:["Assassinate Baruk at his estate","Steal the coin from Crokus","Escort Adjunct Lorn to the Gadrobi Hills"],
+   e:"Whiskeyjack's squad slips into Darujhistan to mine the city, and Kalam goes to contact the Assassins' Guild."}
+];
+
+const RANKS = [
+  [18,"High Mage material"],[15,"Bridgeburner veteran"],[11,"Sharp as a Claw"],[7,"Fresh recruit"],[0,"Lost in the Gadrobi Hills"]
+];
+const $ = id => document.getElementById(id);
+let order=[], i=0, score=0, log=[], who="";
+
+function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+
+function start(){
+  who=$("who").value.trim();
+  order=shuffle(QUESTIONS); i=0; score=0; log=[];
+  $("start").hidden=true; $("done").hidden=true; $("play").hidden=false;
+  show();
+}
+function show(){
+  const item=order[i];
+  $("count").textContent=`Question ${i+1} of ${order.length}`;
+  $("score").textContent=`Score ${score}`;
+  $("fill").style.width=`${(i/order.length)*100}%`;
+  $("qtext").textContent=item.q;
+  $("note").hidden=true; $("next").hidden=true;
+  const opts=$("opts"); opts.innerHTML="";
+  shuffle([item.a,...item.w]).forEach((txt,n)=>{
+    const b=document.createElement("button");
+    b.className="opt"; b.type="button"; b.id=`opt${n}`;
+    b.innerHTML=`<b>${"ABCD"[n]}</b><span></span>`;
+    b.querySelector("span").textContent=txt;
+    b.dataset.right = txt===item.a ? "1" : "";
+    b.addEventListener("click",()=>pick(b,item));
+    opts.appendChild(b);
+  });
+}
+function pick(btn,item){
+  const ok=!!btn.dataset.right;
+  if(ok) score++;
+  log.push({q:item.q,a:item.a,ok});
+  document.querySelectorAll(".opt").forEach(b=>{b.disabled=true; if(b.dataset.right) b.classList.add("right")});
+  if(!ok) btn.classList.add("wrong");
+  const note=$("note"); note.hidden=false;
+  note.innerHTML=`<strong></strong><span></span>`;
+  note.querySelector("strong").textContent= ok ? "Correct." : `Not quite. The answer is ${item.a}.`;
+  note.querySelector("span").textContent=item.e;
+  $("score").textContent=`Score ${score}`;
+  const nx=$("next"); nx.hidden=false; nx.textContent = i===order.length-1 ? "See my score" : "Next question"; nx.focus();
+}
+function next(){ i++; if(i<order.length) show(); else finish(); }
+function finish(){
+  $("play").hidden=true; $("done").hidden=false;
+  $("final").textContent=`${score} / ${order.length}`;
+  const rank=RANKS.find(r=>score>=r[0])[1];
+  $("rank").textContent=rank;
+  const marks=log.map(l=>l.ok?"🟦":"⬛").join("");
+  $("sharetext").textContent=`${who?who+" scored":"I scored"} ${score}/${order.length} on the Gardens of the Moon Quiz (Book 1 only, no spoilers).\n${rank}\n${marks}`;
+  $("copied").textContent="";
+  const r=$("review"); r.innerHTML="";
+  log.forEach(l=>{const li=document.createElement("li");
+    li.innerHTML=`<span class="${l.ok?"ok":"no"}">${l.ok?"Right":"Missed"}</span> · <span></span>`;
+    li.querySelectorAll("span")[1].textContent=`${l.q} Answer: ${l.a}`; r.appendChild(li)});
+}
+async function copy(){
+  const txt=$("sharetext").textContent;
+  try{ await navigator.clipboard.writeText(txt); $("copied").textContent="Copied. Paste it to your friends along with this page's link."; }
+  catch(e){ const s=window.getSelection(), rg=document.createRange(); rg.selectNodeContents($("sharetext")); s.removeAllRanges(); s.addRange(rg);
+    $("copied").textContent="Your score text is selected. Copy it with Ctrl+C or Cmd+C."; }
+}
+$("go").addEventListener("click",start);
+$("next").addEventListener("click",next);
+$("again").addEventListener("click",()=>{$("done").hidden=true;$("start").hidden=false;});
+$("copy").addEventListener("click",copy);
+</script>
+</body>
+</html>

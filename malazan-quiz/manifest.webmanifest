@@ -1,0 +1,11 @@
+{
+  "name": "Gardens of the Moon Quiz",
+  "short_name": "Malazan Quiz",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f131c",
+  "theme_color": "#0f131c",
+  "icons": [{ "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}
