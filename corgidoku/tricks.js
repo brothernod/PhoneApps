@@ -234,7 +234,6 @@ function follow(P, i, limit = 6) {
 
 // ---------- the session ----------
 let S = null; // { id, track, kind: 'main'|'more', set: [boards], k, stage, frame, P, back, backLabel, tour }
-let busy = 0; // input locked until (a right-tap drawing is playing)
 let toolGuard = 0; // the lesson buttons ignore taps until then: a quick double tap on Next can't land on the next board's buttons
 // Draw the eye to the main button (Next board): a short pulse.
 function nudgeNext() { const n = $('l-next'); if (!n) return; n.classList.remove('nudge'); void n.offsetWidth; n.classList.add('nudge'); }
@@ -523,7 +522,7 @@ function finish() {
 // marks until Undo or a second tap takes them back.
 let lastTap = { i: -1, t: 0 };
 function onTap(i) {
-  if (!S || S.stage !== 'practice' || performance.now() < busy) return;
+  if (!S || S.stage !== 'practice') return; // never locked: a new tap clears the last drawing
   const P = S.P, b = P.b, L = S.lv;
   if (P.done) return nudgeNext(); // the explanation stays up; Next is the way on
   clearFx(); fxTok++;
@@ -602,7 +601,6 @@ function rightFx(i, v = null) {
   } else {
     msg(`${t} ${left} more to find.`, 'good');
     ask();
-    busy = performance.now() + Math.min(wait, 1100);
   }
   const tok = ++fxTok;
   setTimeout(() => {
@@ -737,7 +735,7 @@ function endWrongA(t) {
 }
 // The "Time for a what if" button: right on a stuck board (Cheddar then shows one), wrong otherwise.
 function whatIfTime() {
-  if (!S || S.stage !== 'practice' || performance.now() < busy) return;
+  if (!S || S.stage !== 'practice') return;
   const P = S.P, b = P.b, K = kid();
   if (P.done) return;
   clearFx(); fxTok++;
