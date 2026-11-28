@@ -4,7 +4,7 @@ name: Black Friday watchlist export
 # no notes) into black-friday/data/watchlist.json so the daily price check knows what to hunt.
 on:
   schedule:
-    - cron: "30 10,22 * 11,12 *"   # 5:30 AM and 5:30 PM Eastern
+    - cron: "0 8,22 * 11,12 *"   # 3 AM and 5 PM Eastern (before the 4 AM price check)
   workflow_dispatch:
 
 permissions:
