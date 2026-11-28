@@ -599,6 +599,9 @@
   .lbub p.bad{background:#FFF1E6;color:#8A3F0A}
   #lesson .tools .tool.main{background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff}
   #lesson .tools .tool:disabled{opacity:.45}
+  #lesson .tools .tool.nudge{animation:nudge .45s ease-out}
+  @keyframes nudge{35%{transform:scale(1.07)}}
+  @media (prefers-reduced-motion: reduce){#lesson .tools .tool.nudge{animation:none}}
   .lback2{margin-top:10px;padding:10px 18px;border-radius:999px;background:rgba(255,255,255,.9);font-weight:900;font-size:15px;box-shadow:0 2px 8px rgba(155,107,255,.18)}
   .sheet .lbadge-earn{background:#DDF8EA;color:#1E7A4C}
   /* the pop-up card in Cheddar's bubble, and the Sniff link */

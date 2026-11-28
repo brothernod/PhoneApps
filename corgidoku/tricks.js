@@ -235,6 +235,9 @@ function follow(P, i, limit = 6) {
 // ---------- the session ----------
 let S = null; // { id, track, kind: 'main'|'more', set: [boards], k, stage, frame, P, back, backLabel, tour }
 let busy = 0; // input locked until (a right-tap drawing is playing)
+let toolGuard = 0; // the lesson buttons ignore taps until then: a quick double tap on Next can't land on the next board's buttons
+// Draw the eye to the main button (Next board): a short pulse.
+function nudgeNext() { const n = $('l-next'); if (!n) return; n.classList.remove('nudge'); void n.offsetWidth; n.classList.add('nudge'); }
 let fxTok = 0; // the latest drawing; an older one's timer leaves a newer one alone
 const $ = (id) => document.getElementById(id);
 
@@ -296,7 +299,7 @@ function mount(title, sub) {
 function msg(t, kind = '') { const m = $('l-msg'); if (!m) return; m.textContent = t; m.className = kind; m.classList.toggle('long', t.length > 120); }
 function tools(btns) {
   $('l-tools').innerHTML = btns.map((b) => `<button class="tool${b.main ? ' main' : ''}" id="${b.id}"${b.off ? ' disabled' : ''}>${b.e ? `<span class="e">${b.e}</span>` : ''}${b.label}</button>`).join('');
-  for (const b of btns) if (b.go) $(b.id).onclick = b.go;
+  for (const b of btns) if (b.go) $(b.id).onclick = () => { if (performance.now() >= toolGuard) b.go(); };
 }
 
 // Skip: ends the lesson where it is. The boards not done stay open, and the lesson counts as seen.
@@ -468,9 +471,12 @@ function boardDone(withHelp) {
   }
   X.save();
   prints(); ask(); practiceTools();
+  toolGuard = performance.now() + 350;
+  nudgeNext();
   if (navigator.vibrate) navigator.vibrate(30);
 }
 function nextBoard() {
+  toolGuard = performance.now() + 350;
   if (S.k < 9) return startPractice(S.k + 1);
   finish();
 }
@@ -519,7 +525,7 @@ let lastTap = { i: -1, t: 0 };
 function onTap(i) {
   if (!S || S.stage !== 'practice' || performance.now() < busy) return;
   const P = S.P, b = P.b, L = S.lv;
-  if (P.done) return msg(kid() ? 'All done here! Tap Next board.' : 'This one\'s done. Tap Next board.');
+  if (P.done) return nudgeNext(); // the explanation stays up; Next is the way on
   clearFx(); fxTok++;
   if (L === 0) {
     if (!P.corgi.has(i)) return msg(kid() ? 'Tap one of the corgis!' : 'Tap one of the corgis.');
@@ -589,14 +595,19 @@ function rightFx(i, v = null) {
   }
   const L1 = L === 1, need = L === 0 || L === 6 ? 1 : b.count, got = L1 ? 1 : P.found.size;
   const left = need - got;
-  msg(t + (left > 0 ? ` ${left} more to find.` : ''), 'good');
-  ask();
-  busy = performance.now() + (left > 0 ? Math.min(wait, 1100) : wait);
+  // The last right move finishes the board at once (Next shows now); the drawing plays on over it.
+  if (left <= 0) {
+    boardDone(false);
+    msg(`${t} ${S.part === 'a' ? (kid() ? 'Not stuck! 🎉' : 'Not stuck: no what if needed. 🎉') : kid() ? 'You got it all! 🎉' : 'That\'s the whole trick. 🎉'}`, 'good');
+  } else {
+    msg(`${t} ${left} more to find.`, 'good');
+    ask();
+    busy = performance.now() + Math.min(wait, 1100);
+  }
   const tok = ++fxTok;
   setTimeout(() => {
     if (!S || S.stage !== 'practice' || S.P !== P) return;
     if ((L === 3 || L === 6) && tok === fxTok) { clearFx(); paint(P, { fresh: [i] }); }
-    if (left <= 0) { boardDone(false); msg(`${t} ${S.part === 'a' ? (kid() ? 'Not stuck! 🎉' : 'Not stuck: no what if needed. 🎉') : kid() ? 'You got it all! 🎉' : 'That\'s the whole trick. 🎉'}`, 'good'); }
   }, wait);
 }
 function wrongFx(i) {
@@ -735,13 +746,12 @@ function whatIfTime() {
     return endWrongA((K ? 'Not stuck yet! One of the other tricks works here.' : 'Not stuck yet: an easier trick works on this board.') + hintA(P));
   }
   const t = `${K ? 'Yes! It\'s stuck, so it\'s time for a what if. Here\'s one on the ? spot:' : 'Right: it\'s stuck, so it\'s time for a what if. Here\'s one on the ? spot.'} ${playWhatIf(P)}`;
-  msg(t, 'good');
-  busy = performance.now() + (rm() ? 400 : 2200);
+  boardDone(false);
+  msg(`${t} 🎉`, 'good');
   const tok = fxTok;
   setTimeout(() => {
     if (!S || S.stage !== 'practice' || S.P !== P) return;
     if (tok === fxTok) { clearFx(); paint(P, { fresh: [b.step.cells[0]] }); }
-    boardDone(false); msg(`${t} 🎉`, 'good');
   }, rm() ? 400 : 2200);
 }
 // Draw the stored what if (the shortest) and paw its spot. Returns its words.
