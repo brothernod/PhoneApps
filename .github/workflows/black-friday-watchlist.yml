@@ -1,6 +1,6 @@
 name: Black Friday watchlist export
 
-# Twice a day through Cyber Monday, copy the products on the list (names, links, prices only;
+# Twice a day through December, copy the products on the list (names, links, prices only;
 # no notes) into black-friday/data/watchlist.json so the daily price check knows what to hunt.
 on:
   schedule:
@@ -16,10 +16,10 @@ jobs:
   export:
     runs-on: ubuntu-latest
     steps:
-      - name: Stop after Cyber Monday
+      - name: Stop after December
         id: window
         run: |
-          if [ "$(date -u +%Y%m%d)" -gt 20261202 ]; then echo "open=false" >> "$GITHUB_OUTPUT"; else echo "open=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "$(date -u +%Y%m%d)" -gt 20261231 ]; then echo "open=false" >> "$GITHUB_OUTPUT"; else echo "open=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
         if: steps.window.outputs.open == 'true'
       - name: Export the watchlist
