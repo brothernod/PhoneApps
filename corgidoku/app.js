@@ -6,7 +6,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.38'; // bump with CACHE in sw.js on every release
+const VERSION = '1.39'; // bump with CACHE in sw.js on every release
 const YARD_COLORS = ['#FFA8D2', '#C9AEFF', '#93D7FF', '#93F0C8', '#FFE77A', '#FFBE8F', '#FF9C9C', '#EFB2F7', '#86E6EA', '#CDF78A'];
 const YARD_NAMES = ['pink', 'purple', 'blue', 'mint', 'yellow', 'orange', 'red', 'lavender', 'teal', 'lime']; // how Sniff names each yard color
 // Yard colors are shuffled per puzzle (v1.31). Every shipped board grew yard k from row k's corgi, so
@@ -370,6 +370,16 @@ function renderWild() {
   $('wshare').onclick = shareWeek;
   $('wild').querySelectorAll('.wtb[data-pid]').forEach((b) => (b.onclick = () => play(b.dataset.pid)));
   show('wild');
+  // Bring the first unfinished day (a tier not yet solved, up to today) into view, below the sticky bar.
+  const days = wildDates().filter((d) => d <= t);
+  const first = days.find((d) => WILD_TIERS.some((x) => !prog(WP(x.id, d))?.solved)) || t;
+  const row = $('wild').querySelectorAll('.wday')[wildDates().indexOf(first)];
+  if (row) {
+    const sc = $('wild'), box = sc.getBoundingClientRect(), r = row.getBoundingClientRect();
+    const barB = sc.querySelector('.bar').getBoundingClientRect().bottom, padB = parseFloat(getComputedStyle(sc).paddingBottom) || 0;
+    if (r.bottom > box.bottom - padB) sc.scrollTop += r.bottom - (box.bottom - padB) + 8;
+    else if (r.top < barB) sc.scrollTop -= barB - r.top + 8;
+  }
 }
 // One time, the first launch during the week: a full-screen takeover, since it's a special event.
 // A rave-shades Cheddar cannonballs in and knocks the home screen away (it shakes, then tumbles off),
@@ -1808,5 +1818,11 @@ Promise.all([...Object.entries(MODES).map(([k, m]) => fetch(m.file).then((r) => 
   .catch(() => { $('home').innerHTML = '<p style="margin-top:40vh;font-weight:800">Cheddar couldn\'t find the puzzles. Check your connection and reopen.</p>'; });
 
 document.addEventListener('visibilitychange', () => {
-  document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden && G && !G.solved && $('play').classList.contains('on')) persist(); });
+  document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden && G && !G.solved && $('play').classList.contains('on')) persist();
+  if (!document.hidden) unshift(); });
+// The window itself never scrolls (only .screen does). iOS can still nudge it, after the keyboard
+// closes or when the app comes back, and every screen then sits too high. Put it back.
+function unshift() { const se = document.scrollingElement; if (window.scrollY || (se && se.scrollTop)) window.scrollTo(0, 0); if (se) se.scrollTop = 0; document.body.scrollTop = 0; }
+['pageshow', 'resize', 'focusout', 'orientationchange'].forEach((ev) => window.addEventListener(ev, () => requestAnimationFrame(unshift)));
+window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(unshift));
 

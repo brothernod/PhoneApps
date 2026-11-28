@@ -19,7 +19,9 @@
     --safe-t: env(safe-area-inset-top); --safe-b: env(safe-area-inset-bottom);
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  /* Pinned: only .screen scrolls. iOS can scroll the window itself (keyboard, resume), which drifts every screen up. */
+  body{position:fixed;inset:0}
   body{
     font-family:var(--round); color:var(--ink); overflow:hidden;
     background:
