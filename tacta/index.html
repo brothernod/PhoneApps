@@ -120,6 +120,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
+const MAXSIDE = +(new URLSearchParams(location.search).get('res') || 2400);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let inPlay = new Set(store.get('tacta.inPlay', ['orange','green','blue','pink']));
 let totals = store.get('tacta.totals', {});
@@ -174,11 +175,11 @@ function nearestColor(h) {
   for (const c of list) { const d = hueDist(h, c.hue); if (d < bd) { bd = d; best = c; } }
   return best.id;
 }
-function ringHue(cx, cy, r) {
+function ringHue(cx, cy, r, ms = [1.8, 2.3]) {
   let tot = 0, xs = 0, ys = 0, col = 0;
   for (let k = 0; k < 24; k++) {
     const t = Math.PI * 2 * k / 24;
-    for (const m of [1.8, 2.3]) {
+    for (const m of ms) {
       const px = Math.round(cx + Math.cos(t) * r * m), py = Math.round(cy + Math.sin(t) * r * m);
       if (px < 0 || py < 0 || px >= W || py >= H) continue;
       tot++;
@@ -190,20 +191,35 @@ function ringHue(cx, cy, r) {
   return { hue, frac: tot ? col / tot : 0 };
 }
 
-/* ---------- detection: solid white circles sitting on a colored field ---------- */
-function detect() {
-  const N = W * H, mn = new Uint8Array(N), sp = new Uint8Array(N);
+/* ---------- detection ----------
+   A dot is a small solid circle, lighter and less saturated than the colored
+   field around it. Several passes with different "dot pixel" tests catch both
+   crisp white dots and faint, color-tinted ones; shape tests (aspect, fill,
+   solid core) reject digits in the number badges and the white outlines. */
+const PASSES = [
+  (mn, mx, s) => mn > 185 && mx - mn < 50,          // crisp white
+  (mn, mx, s) => mn > 150 && mx - mn < 70,          // white in shade / warm light
+  (mn, mx, s) => s < 60 && mx > 110,                // pale + tinted (dots on orange/yellow)
+  (mn, mx, s) => s < 42 && mx > 95,                 // dimmer, still pale
+];
+async function detect(progress) {
+  const N = W * H, MN = new Uint8Array(N), MX = new Uint8Array(N), SA = new Uint8Array(N);
   for (let i = 0, j = 0; i < N; i++, j += 4) {
     const r = data[j], g = data[j+1], b = data[j+2];
     const lo = Math.min(r,g,b), hi = Math.max(r,g,b);
-    mn[i] = lo; sp[i] = hi - lo;
+    MN[i] = lo; MX[i] = hi; SA[i] = hi ? (hi - lo) * 255 / hi : 0;
   }
-  const lab = new Int32Array(N), stack = new Int32Array(N), cands = [];
-  for (const [T, S] of [[185,50],[160,65],[135,80]]) {
+  const lab = new Int32Array(N), stack = new Int32Array(N), mask = new Uint8Array(N), cands = [];
+  const maxA = N * 0.0015;
+  for (let pass = 0; pass < PASSES.length; pass++) {
+    const test = PASSES[pass];
+    progress && progress(pass);
+    await new Promise(r => setTimeout(r, 0));
+    for (let i = 0; i < N; i++) mask[i] = test(MN[i], MX[i], SA[i]) ? 1 : 0;
     lab.fill(0);
     let id = 0;
     for (let s = 0; s < N; s++) {
-      if (lab[s] || mn[s] <= T || sp[s] >= S) continue;
+      if (lab[s] || !mask[s]) continue;
       id++;
       let top = 0; stack[top++] = s; lab[s] = id;
       let area = 0, x0 = W, x1 = 0, y0 = H, y1 = 0, sx = 0, sy = 0;
@@ -211,37 +227,60 @@ function detect() {
         const p = stack[--top], x = p % W, y = (p / W) | 0;
         area++; sx += x; sy += y;
         if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          const nx = x + dx, ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-          const q = ny * W + nx;
-          if (!lab[q] && mn[q] > T && sp[q] < S) { lab[q] = id; stack[top++] = q; }
-        }
+        if (x > 0     && !lab[p-1] && mask[p-1]) { lab[p-1] = id; stack[top++] = p-1; }
+        if (x < W - 1 && !lab[p+1] && mask[p+1]) { lab[p+1] = id; stack[top++] = p+1; }
+        if (y > 0     && !lab[p-W] && mask[p-W]) { lab[p-W] = id; stack[top++] = p-W; }
+        if (y < H - 1 && !lab[p+W] && mask[p+W]) { lab[p+W] = id; stack[top++] = p+W; }
       }
+      if (area < 7 || area > maxA) continue;
       const w = x1 - x0 + 1, h = y1 - y0 + 1;
-      if (area < 8 || area > N * 0.002) continue;
-      if (w / h < 0.7 || w / h > 1.4 || area / (w * h) < 0.65) continue;
+      if (w / h < 0.68 || w / h > 1.47 || area / (w * h) < 0.58) continue;
       const cx = sx / area, cy = sy / area, r = (w + h) / 4;
-      const ri = r * 0.55; let tot = 0, wh = 0;
+      // the core must be solid (digits have strokes and gaps)
+      const ri = Math.max(1, r * 0.55); let tot = 0, wh = 0;
       for (let yy = Math.floor(cy - ri); yy <= cy + ri; yy++)
         for (let xx = Math.floor(cx - ri); xx <= cx + ri; xx++) {
           if ((xx-cx)**2 + (yy-cy)**2 > ri*ri) continue;
           tot++; if (lab[yy * W + xx] === id) wh++;
         }
-      if (!tot || wh / tot < 0.95) continue;
-      cands.push({ x: cx, y: cy, r, area });
+      if (!tot || wh / tot < 0.9) continue;
+      // edge must be round: every direction from the center reaches the edge at about r
+      let hits = 0;
+      for (let k = 0; k < 8; k++) {
+        const t = Math.PI * k / 4, ex = cx + Math.cos(t) * r * 0.62, ey = cy + Math.sin(t) * r * 0.62;
+        if (lab[Math.round(ey) * W + Math.round(ex)] === id) hits++;
+      }
+      if (hits < 7) continue;
+      cands.push({ x: cx, y: cy, r, area, pass });
     }
   }
-  if (!cands.length) return [];
-  const areas = cands.map(c => c.area).sort((a,b) => a-b), med = areas[areas.length >> 1];
-  const out = [];
+  // keep blobs that sit on a card color, then find the typical dot size (mode of log-area)
+  const ok = [];
   for (const c of cands) {
-    if (c.area < 0.35 * med || c.area > 3 * med) continue;
-    if (out.some(o => (o.x-c.x)**2 + (o.y-c.y)**2 < (c.r*1.5)**2)) continue;
     const { hue, frac } = ringHue(c.x, c.y, c.r);
-    if (frac < 0.6) continue;
-    out.push({ x: c.x, y: c.y, r: c.r, hue });
+    if (frac >= (c.pass < 2 ? 0.6 : 0.7)) ok.push({ ...c, hue });
   }
+  window.__tactaDebug = { cands, ok };
+  if (!ok.length) return [];
+  const bins = new Map();
+  for (const c of ok) { const k = Math.round(Math.log(c.area) / 0.2); bins.set(k, (bins.get(k) || 0) + 1); }
+  let bestK = 0, bestV = -1;
+  for (const k of bins.keys()) {
+    const v = (bins.get(k - 1) || 0) + 2 * bins.get(k) + (bins.get(k + 1) || 0);
+    if (v > bestV || (v === bestV && k > bestK)) { bestV = v; bestK = k; }
+  }
+  const near = ok.filter(c => Math.abs(Math.log(c.area) / 0.2 - bestK) <= 1.5).map(c => c.area).sort((a,b) => a-b);
+  const med = near[near.length >> 1], typR = Math.sqrt(med / Math.PI);
+  const out = [];
+  ok.sort((a, b) => a.pass - b.pass);
+  for (const c of ok) {
+    if (c.area < 0.4 * med || c.area > 2.6 * med) continue;
+    if (out.some(o => (o.x-c.x)**2 + (o.y-c.y)**2 < (Math.max(o.r, c.r) * 1.6)**2)) continue;
+    // number badges are small colored shapes on black: a wider ring around them is mostly black
+    if (ringHue(c.x, c.y, Math.max(typR, c.r), [2.6, 2.9]).frac < 0.45) continue;
+    out.push({ x: c.x, y: c.y, r: c.r, hue: c.hue, pass: c.pass });
+  }
+  window.__tactaDebug.out = out;
   const rs = out.map(o => o.r).sort((a,b) => a-b);
   medR = rs.length ? rs[rs.length >> 1] : Math.max(W, H) / 170;
   return out;
@@ -285,7 +324,7 @@ function finishReveal(quiet) {
   barMax = Math.max(1, ...Object.values(n));
   const w = winners(n);
   renderBoard(true);
-  $('#status').textContent = `Found ${dots.length} exposed dots. Tap a ring to fix a miss.`;
+  $('#status').textContent = dots.length ? `Found ${dots.length} exposed dots. Tap a ring to fix a miss.` : 'No dots found. Shoot from straight above in good light, or tap dots to add them.';
   if (!w.length) { draw(performance.now()); return; }
   showBanner(w, n);
   if (!quiet) fanfare();
@@ -461,30 +500,51 @@ function resetPhoto() {
 
 /* ---------- events ---------- */
 $('#pick').onclick = () => { unlockAudio(); $('#file').click(); };
-$('#file').onchange = e => {
-  const f = e.target.files[0]; if (!f) return;
-  unlockAudio();
-  $('#status').textContent = 'Reading the table…';
-  const url = URL.createObjectURL(f), im = new Image();
-  im.onload = () => {
-    const s = Math.min(1, 1000 / Math.max(im.naturalWidth, im.naturalHeight));
-    W = Math.round(im.naturalWidth * s); H = Math.round(im.naturalHeight * s);
+// Decode with createImageBitmap when we can (honors EXIF rotation, lighter on memory),
+// fall back to <img>. Any failure is shown instead of hanging.
+async function loadPhoto(f) {
+  if (window.createImageBitmap) {
+    try { return await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch {}
+    try { return await createImageBitmap(f); } catch {}
+  }
+  return await new Promise((res, rej) => {
+    const url = URL.createObjectURL(f), im = new Image();
+    const t = setTimeout(() => rej(new Error('timed out')), 20000);
+    im.onload = () => { clearTimeout(t); URL.revokeObjectURL(url); res(im); };
+    im.onerror = () => { clearTimeout(t); URL.revokeObjectURL(url); rej(new Error('format not supported')); };
+    im.src = url;
+  });
+}
+let busy = false;
+$('#file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f || busy) return;
+  busy = true; unlockAudio();
+  anim = null; party = null; hideBanner();
+  const status = t => $('#status').textContent = t;
+  status('Reading the photo…');
+  try {
+    const im = await loadPhoto(f);
+    const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+    if (!iw || !ih) throw new Error('empty image');
+    const s = Math.min(1, MAXSIDE / Math.max(iw, ih));
+    W = Math.round(iw * s); H = Math.round(ih * s);
     cv.width = W; cv.height = H;
     ctx.drawImage(im, 0, 0, W, H);
     data = ctx.getImageData(0, 0, W, H).data;
     img = im;
     $('#wrap').style.display = 'block'; $('#hint').style.display = 'block'; $('#tools').style.display = 'flex';
     $('#pick').textContent = '📷 Retake photo';
-    setTimeout(() => {
-      history = []; adj = {}; prevN = {};
-      dots = detect().map(d => ({ x: d.x, y: d.y, r: d.r, c: nearestColor(d.hue), hue: d.hue, at: 0 }));
-      if (!dots.length) $('#status').textContent = 'No dots found. Try again from straight above with more light, or tap dots to add them.';
-      startReveal();
-    }, 40);
-    URL.revokeObjectURL(url);
-  };
-  im.src = url;
-  e.target.value = '';
+    history = []; adj = {}; prevN = {}; dots = [];
+    const found = await detect(i => status(`Counting dots… ${i + 1}/${PASSES.length}`));
+    dots = found.map(d => ({ x: d.x, y: d.y, r: d.r, c: nearestColor(d.hue), hue: d.hue, at: 0 }));
+    startReveal();
+  } catch (err) {
+    const heic = /heic|heif/i.test(f.type + f.name);
+    status(heic
+      ? "Can't read HEIC photos in this browser. Snap with the camera option, or switch the camera to JPEG (turn off \"high efficiency\" pictures)."
+      : `Couldn't read that photo (${err && err.message || err}). Try snapping it with the camera option instead of the gallery.`);
+  } finally { busy = false; }
 };
 cv.addEventListener('click', e => {
   if (!img) return;
