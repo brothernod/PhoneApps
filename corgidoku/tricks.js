@@ -263,7 +263,7 @@ export function openLesson(id, { start = 'auto', track, back = null, backLabel =
     if (more) S.k = Math.min(r.mb || 0, 9);
     else S.k = Math.min(r.board || 0, 9);
     if (start === 'auto' && r.done) return openLesson(id, { start: 'more', track, back, backLabel });
-    if (start === 'practice' || start === 'more' || (start === 'auto' && r.board)) startPractice(S.k);
+    if (start === 'practice' || start === 'more' || (start === 'auto' && r.board)) startPractice(S.k, true);
     else showIt();
   });
 }
@@ -407,7 +407,8 @@ function letters(P, cells) {
 }
 
 // ---------- practice ----------
-function startPractice(k) {
+// remind: opened straight into practice (a resume), so Cheddar says what the trick is first.
+function startPractice(k, remind = false) {
   S.stage = 'practice';
   S.k = Math.max(0, Math.min(9, k));
   const b = S.set[S.k];
@@ -419,9 +420,26 @@ function startPractice(k) {
   buildBoard(S.P, true);
   paint(S.P);
   ask();
-  msg(S.k === 0 ? (kid() ? 'Your turn! Undo takes back a paw.' : 'Your turn. There\'s no timer and no treats to lose. Undo takes back a paw.') : '');
+  if (remind) reminder();
+  else msg(S.k === 0 ? (kid() ? 'Your turn! Undo takes back a paw.' : 'Your turn. There\'s no timer and no treats to lose. Undo takes back a paw.') : '');
+  const face = $('lesson').querySelector('.lbub .face');
+  face.setAttribute('role', 'button'); face.setAttribute('aria-label', `Remind me what ${trickName(S.id)} is`);
+  face.onclick = reminder;
   practiceTools();
 }
+// The trick in a few words (its Show it line), for coming back to a lesson after a while.
+// Shown on a resume, after 5+ minutes away from the app mid-board, and when Cheddar is tapped.
+function reminder() {
+  if (!S || S.stage !== 'practice') return;
+  const text = INTRO[S.id][kid() ? 1 : 0];
+  msg(S.id === '6a' ? text : `${isPart(S.id) ? TRICKS[6] : trickName(S.id)}: ${text}`); // 6a's line already starts "What if is…"
+}
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt >= 5 * 60e3 && S?.stage === 'practice' && !S.P?.done && document.body.dataset.screen === 'lesson') reminder();
+  hiddenAt = 0;
+});
 function ask() {
   const P = S.P, b = P.b, L = S.lv;
   const need = L === 0 || L === 6 ? 1 : b.count, got = P.found.size + (L === 1 && P.corgi.has(b.ans[0]) ? 1 : 0);
