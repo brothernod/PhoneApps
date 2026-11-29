@@ -63,6 +63,8 @@
   .big .ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:28px;flex:none}
   .big b{display:block;font-size:20px}
   .big span{color:var(--ink-soft);font-weight:700;font-size:15px}
+  /* v1.41: Today's puzzle subtitle stays on one line, like the Climb card's */
+  #go-daily>div:last-child{min-width:0}#go-daily span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .row{display:flex;gap:10px;width:100%;max-width:440px;margin-top:12px}
   .pill{flex:1;padding:12px;border-radius:16px;background:rgba(255,255,255,.75);font-weight:800;text-align:center}
   .stats{display:flex;gap:10px;width:100%;max-width:440px;margin-top:12px}
