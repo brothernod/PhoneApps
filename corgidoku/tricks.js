@@ -151,6 +151,11 @@ const RULE = {
 };
 const ruleText = (rule, K) => RULE[rule][K ? 1 : 0];
 
+// v1.43: trick names in the task line stand out, so "Would block" reads as a name, not a phrase.
+// Capitalized only: a lowercase "last spot" or "what if" in kid text is plain words.
+const TRICK_RE = new RegExp(`\\b(${TRICKS.slice(1).join('|')})\\b`, 'g');
+const trickNames = (html) => html.replace(TRICK_RE, '<b class="tname">$1</b>');
+
 // The task line above the board. help = the outline is showing.
 function askText(S, b, outlined) {
   const N = namer(S), K = N.K, L = S.lv, k = b.count, st = b.step, name = TRICKS[L];
@@ -443,7 +448,7 @@ document.addEventListener('visibilitychange', () => {
 function ask() {
   const P = S.P, b = P.b, L = S.lv;
   const need = L === 0 || L === 6 ? 1 : b.count, got = P.found.size + (L === 1 && P.corgi.has(b.ans[0]) ? 1 : 0);
-  $('l-ask').innerHTML = `<span>${esc(askText(S, b, P.outline))}</span><b class="lcount${got >= need ? ' ok' : ''}">${got} / ${need}</b>`;
+  $('l-ask').innerHTML = `<span>${trickNames(esc(askText(S, b, P.outline)))}</span><b class="lcount${got >= need ? ' ok' : ''}">${got} / ${need}</b>`;
 }
 function practiceTools() {
   const P = S.P;
