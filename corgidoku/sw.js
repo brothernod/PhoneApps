@@ -1,7 +1,7 @@
 // Offline support. Network first, so a fresh push shows up right away,
 // but with a time limit: on a weak signal the saved copy is used after
 // WAIT ms while the network reply (if it ever comes) refreshes the cache.
-const CACHE = 'corgidoku-1.41'; // keep in step with VERSION in app.js
+const CACHE = 'corgidoku-1.42'; // keep in step with VERSION in app.js
 const WAIT = 3000;
 const FILES = ['./', 'index.html', 'app.js', 'engine.js', 'art.js', 'shop.js', 'share.js', 'scenes.js', 'tricks.js', 'lessons.json', 'puzzles.json', 'puzzles-hard.json', 'puzzles-extreme.json', 'puzzles-kids.json', 'wild.json', 'bonus-cozy.json', 'bonus-hard.json', 'bonus-extreme.json', 'bonus-kids.json', 'manifest.webmanifest', 'apple-touch-icon.png'];
 
@@ -18,7 +18,10 @@ self.addEventListener('activate', (e) => {
 });
 
 function refresh(req) {
-  return fetch(req).then((res) => {
+  // v1.42: revalidate with the server instead of taking the browser's HTTP cache (GitHub Pages
+  // lets files sit there ~10 min), which could pair a fresh index.html with a stale app.js.
+  const same = new URL(req.url).origin === location.origin;
+  return (same ? fetch(req.url, { cache: 'no-cache' }) : fetch(req)).then((res) => {
     if (res.ok && new URL(req.url).origin === location.origin) {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(req, copy));

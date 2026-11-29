@@ -63,6 +63,11 @@
   .big .ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:28px;flex:none}
   .big b{display:block;font-size:20px}
   .big span{color:var(--ink-soft);font-weight:700;font-size:15px}
+  /* v1.42: a solved Today's puzzle goes mint with the Climb's ✓ badge on its icon */
+  .big.done{background:#E5FAEF}
+  .big.done .ico{position:relative}
+  .big.done .ico::after{content:"✓";position:absolute;right:-6px;top:-6px;background:var(--mint);color:#fff;border-radius:50%;
+    width:22px;height:22px;font-size:13px;font-weight:900;display:grid;place-items:center;box-shadow:0 0 0 2px #E5FAEF}
   /* v1.41: Today's puzzle subtitle stays on one line, like the Climb card's */
   #go-daily>div:last-child{min-width:0}#go-daily span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .row{display:flex;gap:10px;width:100%;max-width:440px;margin-top:12px}

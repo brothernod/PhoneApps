@@ -6,7 +6,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.41'; // bump with CACHE in sw.js on every release
+const VERSION = '1.42'; // bump with CACHE in sw.js on every release
 const YARD_COLORS = ['#FFA8D2', '#C9AEFF', '#93D7FF', '#93F0C8', '#FFE77A', '#FFBE8F', '#FF9C9C', '#EFB2F7', '#86E6EA', '#CDF78A'];
 const YARD_NAMES = ['pink', 'purple', 'blue', 'mint', 'yellow', 'orange', 'red', 'lavender', 'teal', 'lime']; // how Sniff names each yard color
 // Yard colors are shuffled per puzzle (v1.31). Every shipped board grew yard k from row k's corgi, so
@@ -286,8 +286,8 @@ function renderHome() {
     ${banner ? `<div class="banner">${banner}</div>` : ''}
     ${showWild() ? wildCard(t) : ''}
     <div class="menu">
-      <button class="big" id="go-daily"><div class="ico" style="background:#FFE0F0">☀️</div>
-        <div><b>Today's puzzle</b><span>${pretty(t)} · ${dp.n}×${dp.n} · ${p?.solved ? `✓ ${clock(p.best)}` : p ? 'in progress' : levelName(dp)}</span></div></button>
+      <button class="big${p?.solved ? ' done' : ''}" id="go-daily"><div class="ico" style="background:#FFE0F0">☀️</div>
+        <div><b>Today's puzzle</b><span>${pretty(t)} · ${p?.solved ? `solved in ${clock(p.best)}` : `${dp.n}×${dp.n} · ${p ? 'in progress' : levelName(dp)}`}</span></div></button>
       ${bonusUnlocked() ? '<div class="pair">' : ''}<button class="big" id="go-climb"><div class="ico" style="background:#E6DDFF">🧗‍♀️</div>
         <div><b>${MODES[mode()].climb}</b><span>${lvl > PUZ.campaign.length ? 'Summit reached! 🏔️' : `Hold ${lvl} of ${PUZ.campaign.length}`}</span></div></button>
       ${bonusUnlocked() ? `${bonusCard('go-bonus', true)}</div>` : ''}
