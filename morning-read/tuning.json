@@ -1,22 +1,23 @@
 {
   "lines": [
-    "Sweet spot is about 8–10 minutes; 13 min felt long and got dropped partway, 10 min was finished.",
+    "Sweet spot is about 6–10 minutes; 13 min felt long and got dropped partway, 5–10 min pieces get finished.",
     "Depth and technical level have been right so far — keep it practical, not academic.",
-    "Values pieces useful at work and for teaching others.",
+    "Values pieces useful at work, for teaching others, and for career thinking.",
     "Primary sources with concrete takeaways land well.",
-    "Reads at varied times, including afternoons and weekend mornings.",
-    "Several recent picks still unread; no new ratings since Nov 21 — keeping picks short (~8 min) to make them easy to start."
+    "The team-focus/career piece landed well — giving 'focus' a little more room.",
+    "Often reads later in the day or on weekends rather than first thing."
   ],
   "mix": {
-    "ai-eng": 70,
+    "ai-eng": 67,
     "ai-teach": 15,
     "java": 8,
-    "focus": 7
+    "focus": 10
   },
-  "updatedAt": "2026-11-27T10:16:00Z",
+  "updatedAt": "2026-11-30T10:20:00Z",
   "seen": {
     "2026-11-18": "2026-11-18T22:47:37.098Z",
-    "2026-11-20": "2026-11-21T14:11:45.846Z"
+    "2026-11-20": "2026-11-21T14:11:45.846Z",
+    "2026-11-25": "2026-11-30T00:31:58.054Z"
   },
   "nextHandledAt": null
 }
