@@ -19,6 +19,7 @@
     grip: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 7.25h16v1.5H4zm0 4h16v1.5H4zm0 4h16v1.5H4z"/></svg>',
     heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 20.6 10.6 19.3C5.6 14.8 2.3 11.8 2.3 8.1 2.3 5.1 4.6 2.8 7.6 2.8c1.7 0 3.3.8 4.4 2 1.1-1.2 2.7-2 4.4-2 3 0 5.3 2.3 5.3 5.3 0 3.7-3.3 6.7-8.3 11.2L12 20.6Z"/></svg>',
     plus: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg>',
+    share: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2.6 16.4 7l-1.1 1.1-2.5-2.5V15h-1.6V5.6L8.7 8.1 7.6 7 12 2.6ZM5 10h3.5v1.6H6.6v8.8h10.8v-8.8h-1.9V10H19v12H5V10Z"/></svg>',
   };
 
   // ---------- State ----------
@@ -713,8 +714,10 @@
     );
   }
 
+  const boughtByDate = () => boughtItems().sort((a, b) => String(b.purchase?.date || "").localeCompare(String(a.purchase?.date || "")));
+
   function renderBought() {
-    const bought = boughtItems().sort((a, b) => String(b.purchase?.date || "").localeCompare(String(a.purchase?.date || "")));
+    const bought = boughtByDate();
     const spent = spentTotal();
     const saved = savedTotal();
     const paid = paidItems();
@@ -747,7 +750,12 @@
           gifts.length ? h("span", null, `${gifts.length} ${gifts.length === 1 ? "gift" : "gifts"}`) : null
         )
       ),
-      h("h2", { class: "section-title" }, "Purchases"),
+      h(
+        "div",
+        { class: "section-head" },
+        h("h2", { class: "section-title" }, "Purchases"),
+        h("button", { class: "text-btn share-btn", type: "button", onclick: openShareCard, html: `${ICON.share}<span>Share</span>` })
+      ),
       h(
         "ul",
         { class: "rows" },
@@ -775,6 +783,373 @@
         })
       ),
     ];
+  }
+
+  // ---------- Share card (Bought list as one tall image) ----------
+  // Drawn on a canvas in light colors so it looks the same wherever it's sent.
+  const CARD = {
+    w: 1080, pad: 56, inset: 36, rowPad: 30, photo: 148, gap: 28,
+    paper: "#f4f5f7", card: "#ffffff", ink: "#16171b", muted: "#6a6f7a", faint: "#a3a7b0",
+    line: "#e2e4e9", fill: "#eceef2", tag: "#ffd43b", tagInk: "#1d1800", ok: "#0b8a67",
+  };
+  const MAX_CANVAS_PIXELS = 16_000_000; // iPhone Safari refuses canvases much bigger than this
+
+  function cardFont(ctx, weight, size, stretch = "normal") {
+    ctx.font = `${Math.round(weight / 100) * 100} ${size}px Archivo, -apple-system, "Helvetica Neue", Arial, sans-serif`;
+    if ("fontStretch" in ctx) ctx.fontStretch = stretch;
+  }
+
+  // Splits text into at most maxLines lines that fit maxW, ending in an ellipsis if it runs over.
+  function wrapText(ctx, text, maxW, maxLines) {
+    const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+    const lines = [];
+    let cur = "";
+    let i = 0;
+    for (; i < words.length; i++) {
+      const next = cur ? `${cur} ${words[i]}` : words[i];
+      if (ctx.measureText(next).width <= maxW || !cur) {
+        cur = next;
+        continue;
+      }
+      lines.push(cur);
+      cur = words[i];
+      if (lines.length === maxLines) break;
+    }
+    if (lines.length < maxLines && cur) {
+      lines.push(cur);
+      cur = "";
+      i = words.length;
+    }
+    const clipped = i < words.length || !!cur;
+    let last = lines.length ? lines[lines.length - 1] : "";
+    if (clipped || ctx.measureText(last).width > maxW) {
+      while (last && ctx.measureText(last + "…").width > maxW) last = last.slice(0, -1).trimEnd();
+      lines[lines.length - 1] = last + "…";
+    }
+    return lines;
+  }
+
+  function photoSrcFor(it, p) {
+    const cands = it.cands || [];
+    const pick = cands.find((c) => c.id === p.cand && c.img) || cands.find((c) => c.id === it.chosen && c.img) || cands.find((c) => c.img);
+    return pick ? pick.img : null;
+  }
+
+  async function blobToDrawable(blob) {
+    if (window.createImageBitmap) {
+      try { return await createImageBitmap(blob); } catch { /* fall back to an <img> */ }
+    }
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return img;
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
+
+  // Photos pasted into the list come from our own worker; store photos go through it so the
+  // canvas stays exportable. Anything that fails just gets the letter tile instead.
+  async function loadPhoto(src) {
+    if (!src) return null;
+    const own = /^(data|blob):/.test(src) || /\/api\/img\/[\w-]{8,64}$/.test(src);
+    const tries = own ? [[src, {}]] : [[`${S.api}/api/photo?url=${encodeURIComponent(src)}`, { Authorization: "Bearer " + S.key }]];
+    for (const [url, headers] of tries) {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 9000);
+      try {
+        const res = await fetch(url, { headers, signal: ctl.signal });
+        if (!res.ok) continue;
+        const blob = await res.blob();
+        if (!blob.type.startsWith("image/") && !own) continue;
+        return await blobToDrawable(blob);
+      } catch {
+        /* try the next way, or give up */
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return null;
+  }
+
+  function roundRect(ctx, x, y, w, hgt, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + hgt, r);
+    ctx.arcTo(x + w, y + hgt, x, y + hgt, r);
+    ctx.arcTo(x, y + hgt, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function shareCardRows(ctx) {
+    const C = CARD;
+    const inner = C.w - C.pad * 2;
+    const textX = C.inset + C.photo + C.gap;
+    return boughtByDate().map((it) => {
+      const p = purchaseOf(it);
+      const cand = (it.cands || []).find((c) => c.id === p.cand);
+      // Right column: price (or Gift) and what was saved.
+      cardFont(ctx, 760, 44, "semi-expanded");
+      const priceText = p.gift ? "" : money(p.paid, true) || "No amount";
+      const savedText = !p.gift && savedOn(p) > 0 ? `Saved ${money(savedOn(p), true)}` : "";
+      let rightW = p.gift ? 0 : ctx.measureText(priceText).width;
+      cardFont(ctx, 650, 30);
+      if (savedText) rightW = Math.max(rightW, ctx.measureText(savedText).width);
+      if (p.gift) rightW = ctx.measureText("Gift").width + 44;
+      const textW = inner - textX - C.inset - rightW - 24;
+
+      cardFont(ctx, 650, 40);
+      const title = wrapText(ctx, it.title || "Untitled", textW, 2);
+      cardFont(ctx, 500, 31);
+      const label = cand?.label && cand.label !== it.title ? wrapText(ctx, cand.label, textW, 1) : [];
+      const meta = [
+        p.gift && p.from ? `from ${p.from}` : null,
+        !p.gift && eachLine(p),
+        p.gift && p.qty > 1 ? `×${p.qty}` : null,
+        p.store || null,
+        p.date ? niceDate(p.date) : null,
+      ].filter(Boolean);
+      const metaLines = meta.length ? wrapText(ctx, meta.join("  ·  "), textW, 1) : [];
+      const textH = title.length * 50 + (label.length ? 44 : 0) + (metaLines.length ? 44 : 0);
+      const height = Math.max(C.photo, textH) + C.rowPad * 2;
+      return { it, p, title, label, metaLines, priceText, savedText, textH, height, src: photoSrcFor(it, p) };
+    });
+  }
+
+  async function makeShareCard() {
+    const C = CARD;
+    try {
+      await Promise.all([document.fonts.load("800 80px Archivo"), document.fonts.load("500 30px Archivo")]);
+    } catch { /* system font is fine */ }
+
+    const measure = document.createElement("canvas").getContext("2d");
+    const rows = shareCardRows(measure);
+    const photos = await Promise.all(rows.map((r) => loadPhoto(r.src)));
+
+    const paid = paidItems();
+    const gifts = giftItems();
+    const spent = spentTotal();
+    const saved = savedTotal();
+    const stats = [];
+    if (saved > 0) stats.push([money(saved, true), "saved off retail"]);
+    if (gifts.length) stats.push([String(gifts.length), gifts.length === 1 ? "gift" : "gifts"]);
+
+    const headH = 176;
+    const tagH = 44 + 104 + 52 + (stats.length ? 108 : 0) + 40;
+    const tagBottom = C.pad + headH + tagH;
+    const cy = tagBottom + 104;
+    const listH = rows.reduce((s, r) => s + r.height, 0) + 12;
+    const H = Math.ceil(cy + listH + 70 + C.pad);
+
+    const scale = Math.min(1, Math.sqrt(MAX_CANVAS_PIXELS / (C.w * H)));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(C.w * scale);
+    canvas.height = Math.round(H * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = C.paper;
+    ctx.fillRect(0, 0, C.w, H);
+
+    // Header
+    const x0 = C.pad;
+    const inner = C.w - C.pad * 2;
+    ctx.fillStyle = C.ink;
+    cardFont(ctx, 850, 84, "expanded");
+    ctx.fillText("Black Friday", x0, C.pad + 76);
+    ctx.fillStyle = C.muted;
+    cardFont(ctx, 550, 34);
+    const when = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+    ctx.fillText(`What we bought · ${when}`, x0, C.pad + 130);
+
+    // Price tag with the total spent
+    const ty = C.pad + headH;
+    const notch = 56;
+    ctx.fillStyle = C.tag;
+    ctx.beginPath();
+    ctx.moveTo(x0 + notch, ty);
+    ctx.arcTo(x0 + inner, ty, x0 + inner, ty + tagH, 36);
+    ctx.arcTo(x0 + inner, ty + tagH, x0, ty + tagH, 36);
+    ctx.lineTo(x0 + notch, ty + tagH);
+    ctx.lineTo(x0, ty + tagH - notch);
+    ctx.lineTo(x0, ty + notch);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = C.paper;
+    ctx.beginPath();
+    ctx.arc(x0 + 46, ty + tagH / 2, 17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.12)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const tx = x0 + 112;
+    ctx.fillStyle = C.tagInk;
+    cardFont(ctx, 820, 104, "semi-expanded");
+    ctx.fillText(money(spent, true), tx, ty + 44 + 88);
+    cardFont(ctx, 560, 36);
+    ctx.fillText(`spent on ${paid.length} ${paid.length === 1 ? "thing" : "things"}`, tx, ty + 44 + 104 + 40);
+    let sx = tx;
+    for (const [big, small] of stats) {
+      const sy = ty + 44 + 104 + 52 + 56;
+      cardFont(ctx, 760, 48, "semi-expanded");
+      ctx.fillStyle = C.tagInk;
+      ctx.fillText(big, sx, sy);
+      const bw = ctx.measureText(big).width;
+      cardFont(ctx, 520, 32);
+      ctx.globalAlpha = 0.72;
+      ctx.fillText(small, sx, sy + 42);
+      const lw = ctx.measureText(small).width;
+      ctx.globalAlpha = 1;
+      sx += Math.max(bw, lw) + 64;
+    }
+
+    // Purchases
+    cardFont(ctx, 800, 44, "expanded");
+    ctx.fillStyle = C.ink;
+    ctx.fillText("Purchases", x0 + 4, tagBottom + 80);
+    ctx.fillStyle = C.card;
+    roundRect(ctx, x0, cy, inner, listH, 36);
+    ctx.fill();
+
+    let y = cy + 6;
+    rows.forEach((r, i) => {
+      const px = x0 + C.inset;
+      const py = y + (r.height - C.photo) / 2;
+      if (i > 0) {
+        ctx.fillStyle = C.line;
+        ctx.fillRect(px + C.photo + C.gap, y, inner - C.inset - C.photo - C.gap, 2);
+      }
+      // Photo, fitted inside a rounded white square
+      const ph = photos[i];
+      ctx.save();
+      roundRect(ctx, px, py, C.photo, C.photo, 26);
+      ctx.fillStyle = ph ? "#ffffff" : C.fill;
+      ctx.fill();
+      ctx.clip();
+      if (ph) {
+        const iw = ph.naturalWidth || ph.width;
+        const ih = ph.naturalHeight || ph.height;
+        const k = Math.min((C.photo - 12) / iw, (C.photo - 12) / ih);
+        const dw = iw * k;
+        const dh = ih * k;
+        ctx.drawImage(ph, px + (C.photo - dw) / 2, py + (C.photo - dh) / 2, dw, dh);
+      } else {
+        ctx.fillStyle = C.muted;
+        cardFont(ctx, 800, 56, "expanded");
+        ctx.textAlign = "center";
+        ctx.fillText((r.it.title || "?").trim().charAt(0).toUpperCase(), px + C.photo / 2, py + C.photo / 2 + 20);
+        ctx.textAlign = "left";
+      }
+      ctx.restore();
+      if (ph) {
+        roundRect(ctx, px + 1, py + 1, C.photo - 2, C.photo - 2, 25);
+        ctx.strokeStyle = C.line;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Text block, centered against the photo
+      const tx2 = px + C.photo + C.gap;
+      let ly = y + (r.height - r.textH) / 2;
+      ctx.fillStyle = C.ink;
+      cardFont(ctx, 650, 40);
+      for (const line of r.title) {
+        ctx.fillText(line, tx2, ly + 40);
+        ly += 50;
+      }
+      cardFont(ctx, 500, 31);
+      ctx.fillStyle = C.muted;
+      for (const line of [...r.label, ...r.metaLines]) {
+        ctx.fillText(line, tx2, ly + 36);
+        ly += 44;
+      }
+
+      // Right column
+      const rx = x0 + inner - C.inset;
+      ctx.textAlign = "right";
+      if (r.p.gift) {
+        cardFont(ctx, 700, 30);
+        const gw = ctx.measureText("Gift").width + 44;
+        ctx.fillStyle = C.tag;
+        roundRect(ctx, rx - gw, y + r.height / 2 - 26, gw, 52, 26);
+        ctx.fill();
+        ctx.fillStyle = C.tagInk;
+        ctx.fillText("Gift", rx - 22, y + r.height / 2 + 11);
+      } else {
+        const twoLines = !!r.savedText;
+        cardFont(ctx, 760, 44, "semi-expanded");
+        ctx.fillStyle = C.ink;
+        ctx.fillText(r.priceText, rx, y + r.height / 2 + (twoLines ? -6 : 15));
+        if (twoLines) {
+          cardFont(ctx, 650, 30);
+          ctx.fillStyle = C.ok;
+          ctx.fillText(r.savedText, rx, y + r.height / 2 + 40);
+        }
+      }
+      ctx.textAlign = "left";
+      y += r.height;
+    });
+
+    // Footer
+    cardFont(ctx, 520, 28);
+    ctx.fillStyle = C.faint;
+    ctx.textAlign = "center";
+    ctx.fillText(`${rows.length} ${rows.length === 1 ? "purchase" : "purchases"} · ${PEOPLE.jonathan.name} & ${PEOPLE.rachel.name}`, C.w / 2, cy + listH + 62);
+    ctx.textAlign = "left";
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw new Error("This phone couldn't make the image.");
+    return { blob, missing: photos.filter((ph, i) => rows[i].src && !ph).length };
+  }
+
+  function openShareCard() {
+    let file = null;
+    let url = null;
+    pushSheet({
+      full: true,
+      onClose: () => url && URL.revokeObjectURL(url),
+      render(body, head) {
+        sheetHead(head, { left: ["Close", popSheet], title: "Share purchases", right: null });
+        const status = h("p", { class: "status-line" }, "Making the image…");
+        const shareBtn = h("button", { class: "btn primary block", type: "button", disabled: true, onclick: () => file && shareCardFile(file) }, "Share image");
+        const preview = h("div", { class: "share-preview" });
+        body.append(h("div", { class: "share-actions" }, shareBtn), status, preview);
+        makeShareCard()
+          .then(({ blob, missing }) => {
+            file = new File([blob], `black-friday-bought-${today()}.png`, { type: "image/png" });
+            url = URL.createObjectURL(blob);
+            preview.replaceChildren(h("img", { src: url, alt: "Image of the Bought list" }));
+            shareBtn.disabled = false;
+            status.textContent =
+              (missing ? `${missing} ${missing === 1 ? "photo" : "photos"} couldn't load, so ${missing === 1 ? "it shows" : "they show"} a letter. ` : "") +
+              "You can also press and hold the image to save it.";
+          })
+          .catch((e) => {
+            status.textContent = e.message || "Couldn't make the image.";
+            status.classList.add("bad");
+          });
+      },
+    });
+  }
+
+  async function shareCardFile(file) {
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        return;
+      } catch (e) {
+        if (e.name === "AbortError") return;
+      }
+    }
+    const a = h("a", { href: URL.createObjectURL(file), download: file.name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    toast("Image saved to Downloads.");
   }
 
   // ---------- Sheets ----------

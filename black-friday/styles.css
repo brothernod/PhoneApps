@@ -429,3 +429,11 @@ a.btn { text-decoration: none; }
   .sheet { max-width: 640px; margin: 0 auto; }
   .sheet-wrap { justify-content: center; }
 }
+
+/* ---------- Share card ---------- */
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 8px; }
+.section-head .section-title { margin: 0 2px; }
+.share-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 4px 8px 10px; }
+.share-actions { margin: 4px 0 12px; }
+.share-preview { border-radius: 14px; overflow: hidden; background: var(--card); min-height: 120px; }
+.share-preview img { display: block; width: 100%; height: auto; -webkit-touch-callout: default; }

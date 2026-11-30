@@ -189,6 +189,10 @@ export default {
         return json(await preview(target));
       }
 
+      // Product photos from other stores, passed through so the share card can draw them.
+      // A canvas can't export an image drawn from a site that doesn't allow it.
+      if (path === "/api/photo" && request.method === "GET") return await proxyPhoto(url.searchParams.get("url"));
+
       return fail(404, "Unknown route");
     } catch (err) {
       return fail(500, err?.message || "Server error");
@@ -206,6 +210,37 @@ const BROWSER_HEADERS = {
   Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
   "Accept-Language": "en-US,en;q=0.9",
 };
+
+const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+
+async function proxyPhoto(target) {
+  let u;
+  try {
+    u = new URL(target || "");
+  } catch {
+    return fail(400, "Missing photo link");
+  }
+  if (!/^https?:$/.test(u.protocol)) return fail(400, "Only web links work here.");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(u.toString(), {
+      headers: { ...BROWSER_HEADERS, Accept: "image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.5" },
+      redirect: "follow",
+      signal: controller.signal,
+    });
+    const mime = (res.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    if (!res.ok || !mime.startsWith("image/")) return fail(502, "The store didn't send a photo.");
+    if (Number(res.headers.get("Content-Length") || 0) > MAX_PHOTO_BYTES) return fail(413, "Photo is too large");
+    const bytes = await res.arrayBuffer();
+    if (bytes.byteLength > MAX_PHOTO_BYTES) return fail(413, "Photo is too large");
+    return new Response(bytes, { headers: { "Content-Type": mime, "Cache-Control": "private, max-age=86400", ...CORS } });
+  } catch {
+    return fail(504, "The store didn't respond.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function preview(target) {
   let u;
