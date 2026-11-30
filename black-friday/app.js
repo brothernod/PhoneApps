@@ -502,7 +502,7 @@
     const subParts = sub || [
       h("span", { class: "price" }, r ? moneyRange(r) : "No price yet"),
       qtyOf(it) > 1 ? h("span", { class: "qty" }, `×${qtyOf(it)}`) : null,
-      chosen ? h("span", { class: "chip picked" }, chosen.label) : null,
+      chosen?.label ? h("span", { class: "chip picked", title: chosen.label }, chosen.label) : null,
       !chosen && cands.length === 0 ? h("span", { class: "chip" }, "Still choosing") : null,
       !chosen && cands.length > 1 ? h("span", { class: "chip" }, `${cands.length} options`) : null,
       votes?.split ? h("span", { class: "chip split" }, "You disagree") : null,
