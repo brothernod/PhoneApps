@@ -1,5 +1,5 @@
 {
-  "checked": "2026-11-29T09:11:17Z",
+  "checked": "2026-11-30T09:11:05Z",
   "items": {
     "heater": {
       "best": {
@@ -7,20 +7,20 @@
         "store": "Dyson",
         "url": "https://www.dyson.com/air-treatment/air-purifiers/purifier-hot-cool-gen1-hp10/white",
         "optionId": "heater-hp10",
-        "note": "HP10 $399.99 (was $529.99) on Dyson.com, in stock; Target same $399.99. HP1 $449.99 Best Buy Black Friday deal (Abt $449.99 w/ rebate to Dec 19)"
+        "note": "HP10 $399.99 (was $529.99) at Dyson.com, in stock; Home Depot $599.99, Best Buy no longer sells it new. HP1 $449.99 Best Buy Black Friday deal (no end date)"
       },
       "options": {
         "heater-hp10": {
           "price": 399.99,
           "store": "Dyson",
           "url": "https://www.dyson.com/air-treatment/air-purifiers/purifier-hot-cool-gen1-hp10/white",
-          "seen": "2026-11-29"
+          "seen": "2026-11-30"
         },
         "heater-hp1": {
           "price": 449.99,
           "store": "Best Buy",
-          "url": "https://www.bestbuy.com/product/dyson-purifier-hot-cool-hp1-white-white/J3ZCSY28JF",
-          "seen": "2026-11-29"
+          "url": "https://www.bestbuy.com/product/dyson-purifier-hot-cool-hp1-white/J3ZCSY28JF/sku/6628306/reviews",
+          "seen": "2026-11-30"
         }
       }
     },
@@ -30,31 +30,14 @@
         "store": "Newegg",
         "url": "https://www.newegg.com/p/2FT-0008-004B9",
         "optionId": "ups-cp1500",
-        "note": "Everyday price (list $399.95); same $359.95 sold by CDW, Adorama, Connection (in stock); no Black Friday cut"
+        "note": "Everyday price (list $399.95), sold by Newegg; same $359.95 at CDW and Connection (in stock); Best Buy ~$391; no Cyber Monday cut"
       },
       "options": {
         "ups-cp1500": {
           "price": 359.95,
           "store": "Newegg",
           "url": "https://www.newegg.com/p/2FT-0008-004B9",
-          "seen": "2026-11-29"
-        }
-      }
-    },
-    "leaks": {
-      "best": {
-        "price": 20.99,
-        "store": "Best Buy",
-        "url": "https://www.bestbuy.com/product/t1-water-leak-sensor-requires-aqara-hub-supports-apple-homekit-alexa-google-smartthings-white/JJ8RHCJC7G/sku/6568826/reviews",
-        "optionId": "leak-t1",
-        "note": "Single sensor, from Best Buy listing data (stock not confirmed); needs Aqara hub. Target only via 3rd-party seller ($27.99); Lowe's out of stock"
-      },
-      "options": {
-        "leak-t1": {
-          "price": 20.99,
-          "store": "Best Buy",
-          "url": "https://www.bestbuy.com/product/t1-water-leak-sensor-requires-aqara-hub-supports-apple-homekit-alexa-google-smartthings-white/JJ8RHCJC7G/sku/6568826/reviews",
-          "seen": "2026-11-29"
+          "seen": "2026-11-30"
         }
       }
     },
@@ -64,14 +47,14 @@
         "store": "SmartWings",
         "url": "https://www.smartwingshome.com/products/smartwings-motorized-light-filtering-roller-shades-70-blackout-safari",
         "optionId": "blinds-sw",
-        "note": "$179.99 start price less 10% Black Friday sitewide, auto-applied (15% over $1,500); size-dependent; no end date posted"
+        "note": "$179.99 start price less 10% Black Friday sitewide (15% over $1,500); size-dependent; no end date posted"
       },
       "options": {
         "blinds-sw": {
           "price": 161.99,
           "store": "SmartWings",
           "url": "https://www.smartwingshome.com/products/smartwings-motorized-light-filtering-roller-shades-70-blackout-safari",
-          "seen": "2026-11-29"
+          "seen": "2026-11-30"
         }
       }
     },
@@ -81,31 +64,31 @@
         "store": "ameriDroid",
         "url": "https://ameridroid.com/products/aqara-door-and-window-sensor-p2",
         "optionId": "door-p2",
-        "note": "Regular price, in stock; Best Buy no longer sells it new"
+        "note": "Regular price, in stock; Best Buy no longer sells it new, Lowe's out of stock"
       },
       "options": {
         "door-p2": {
           "price": 29.95,
           "store": "ameriDroid",
           "url": "https://ameridroid.com/products/aqara-door-and-window-sensor-p2",
-          "seen": "2026-11-29"
+          "seen": "2026-11-30"
         }
       }
     },
     "printer": {
       "best": {
-        "price": 789.0,
-        "store": "Bambu Lab",
-        "url": "https://us.store.bambulab.com/products/x2d",
+        "price": 789.99,
+        "store": "Best Buy",
+        "url": "https://www.bestbuy.com/product/bambu-lab-x2d-ams-combo-3d-printer-gray/CZSQ27566S",
         "optionId": "printer-x2d",
-        "note": "Combo $789 (reg $899) through Dec 1, 2 AM ET per Slickdeals/Dealmoon (store page not readable); Best Buy $789.99 confirmed today"
+        "note": "Cyber Deal $789.99 (save $110), confirmed on Best Buy page; Bambu store $789 per Makers101, sale ends Dec 1, 2 AM ET"
       },
       "options": {
         "printer-x2d": {
-          "price": 789.0,
-          "store": "Bambu Lab",
-          "url": "https://us.store.bambulab.com/products/x2d",
-          "seen": "2026-11-29"
+          "price": 789.99,
+          "store": "Best Buy",
+          "url": "https://www.bestbuy.com/product/bambu-lab-x2d-ams-combo-3d-printer-gray/CZSQ27566S",
+          "seen": "2026-11-30"
         }
       }
     },
@@ -113,16 +96,16 @@
       "best": {
         "price": 79.0,
         "store": "Amazon",
-        "url": "https://www.cultofmac.com/deals/apple-airtag-4-pack-black-friday-deal",
+        "url": "https://www.macrumors.com/2026/11/29/best-cyber-week-apple-deals/",
         "optionId": "airtags-2",
-        "note": "2nd-gen 4-pack $79 at Amazon (Nov 27) and Best Buy (Nov 28 tracker); not confirmed on store pages; no end date"
+        "note": "2nd-gen 4-pack $79 at Amazon per MacRumors (Nov 29), not confirmed on Amazon page; Walmart $89 sold by Walmart (low stock)"
       },
       "options": {
         "airtags-2": {
           "price": 79.0,
           "store": "Amazon",
-          "url": "https://www.cultofmac.com/deals/apple-airtag-4-pack-black-friday-deal",
-          "seen": "2026-11-29"
+          "url": "https://www.macrumors.com/2026/11/29/best-cyber-week-apple-deals/",
+          "seen": "2026-11-30"
         }
       }
     },
@@ -132,61 +115,61 @@
         "store": "Best Buy",
         "url": "https://www.bestbuy.com/product/honeywell-home-smart-thermostat-compatible-wireless-room-sensor-white/JJ8Z85C38G/sku/6669002",
         "optionId": "72c46e17-e4c",
-        "note": "XRSENSOR 1-pack; Best Buy stock not shown; Honeywell Store $49.99 (was $64.99), in stock"
+        "note": "XRSENSOR-1PK/E, sold by Best Buy, stock not shown; Honeywell Store $49.99 (was $64.99), in stock"
       },
       "options": {
         "72c46e17-e4c": {
           "price": 44.99,
           "store": "Best Buy",
           "url": "https://www.bestbuy.com/product/honeywell-home-smart-thermostat-compatible-wireless-room-sensor-white/JJ8Z85C38G/sku/6669002",
-          "seen": "2026-11-29"
+          "seen": "2026-11-30"
         }
       }
     },
     "bed": {
       "best": {
-        "price": 1119.0,
-        "store": "Article",
-        "url": "https://www.article.com/product/29606/lenia-king-upholstered-bed-walnut-and-flou-moss",
-        "optionId": "b7934baa-09c",
-        "note": "Lenia King $1,119 (was $1,399); Ria King $1,356.48 Home Depot; Thuma Classic $1,395 (King collection page); Azara $1,979.65 Sportique; Catalina King $2,978 Haiku Designs ships Jan 2027 ($3,309 AURA in stock)"
+        "price": 1356.48,
+        "store": "Home Depot",
+        "url": "https://homedepot.com/p/Ria-Caramelized-Wood-Frame-King-Platform-Bed-ECO016CA/316522909",
+        "optionId": "07d3df80-6dc",
+        "note": "Ria King $1,356.48 Home Depot; Thuma Classic King $1,395; Article Lenia King back to $1,399 (was $1,119); Azara $1,979.65 Sportique; Sienna $2,409 AURA; Catalina $2,978 Haiku (ships Jan 2027) / $3,309 AURA in stock; Merax not checked (Amazon page blocked)"
       },
       "options": {
-        "b7934baa-09c": {
-          "price": 1119.0,
-          "store": "Article",
-          "url": "https://www.article.com/product/29606/lenia-king-upholstered-bed-walnut-and-flou-moss",
-          "seen": "2026-11-29"
-        },
         "07d3df80-6dc": {
           "price": 1356.48,
           "store": "Home Depot",
           "url": "https://homedepot.com/p/Ria-Caramelized-Wood-Frame-King-Platform-Bed-ECO016CA/316522909",
-          "seen": "2026-11-29"
+          "seen": "2026-11-30"
         },
         "56498f5a-269": {
           "price": 1395.0,
           "store": "Thuma",
           "url": "https://www.thuma.co/collections/king-collection",
-          "seen": "2026-11-29"
+          "seen": "2026-11-30"
+        },
+        "b7934baa-09c": {
+          "price": 1399.0,
+          "store": "Article",
+          "url": "https://www.article.com/product/29606/lenia-king-upholstered-bed-walnut-and-flou-moss",
+          "seen": "2026-11-30"
         },
         "c70292a7-32d": {
           "price": 1979.65,
           "store": "Sportique",
           "url": "https://sportique.com/products/greenington-azara-king-platform-bed-caramelized",
-          "seen": "2026-11-29"
+          "seen": "2026-11-30"
         },
         "641ed4bb-597": {
           "price": 2409.0,
           "store": "AURA Modern Home",
           "url": "https://auramodernhome.com/products/eastern-king-solid-bamboo-sienna-platform-bed-caramelized-by-greenington",
-          "seen": "2026-11-29"
+          "seen": "2026-11-30"
         },
         "8707d3f3-dd9": {
           "price": 3309.0,
           "store": "AURA Modern Home",
           "url": "https://auramodernhome.com/products/king-solid-bamboo-catalina-platform-bed-black-walnut-by-greenington",
-          "seen": "2026-11-29"
+          "seen": "2026-11-30"
         }
       }
     }
