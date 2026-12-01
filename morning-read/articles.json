@@ -106,7 +106,8 @@
       "why": "Hamel, one of the most trusted voices on LLM evals, puts Anthropic's new Claude Code eval commands through a real trial. It's a quick, honest look at where the agent helps and where you still have to look at the data yourself.",
       "tryThis": "Next time Claude Code proposes a test or eval for you, open the actual prompt or assertion it wrote and check it against a few real outputs before trusting its summary.",
       "pickReason": "Short Claude Code piece from a source that values practical takeaways, kept brief since a few picks are still unread.",
-      "createdAt": "2026-11-26T10:20:00Z"
+      "createdAt": "2026-11-26T10:20:00Z",
+      "somedayAt": "2026-12-01T10:21:13Z"
     },
     {
       "id": "2026-11-27",
@@ -133,7 +134,20 @@
       "tryThis": "Pick one repeatable chore your team does (e.g. a batch-job release checklist or an Ansible role scaffold) and write it as a single SKILL.md with a clear input, output and a verification step; have a junior dev try it in Claude Code.",
       "pickReason": "Short (~7 min) practical piece useful at work and for teaching others — the kind that's been landing.",
       "createdAt": "2026-11-30T10:20:00Z"
+    },
+    {
+      "id": "2026-12-01",
+      "date": "2026-12-01",
+      "title": "JDK 27: The quiet before the storm",
+      "url": "https://www.infoworld.com/article/4229750/jdk-27-the-quiet-before-the-storm.html",
+      "source": "InfoWorld (Simon Ritter, Azul)",
+      "minutes": 7,
+      "topic": "java",
+      "why": "A JVM insider's quick tour of what actually changed in JDK 27 and why it was a quiet release. The useful bits for batch work: G1 is now the default GC everywhere (no more automatic Serial on small VMs) and compact object headers are on by default. It also sets up what's coming in JDK 28, like value objects.",
+      "tryThis": "Check what GC your batch jobs actually run on today (java -Xlog:gc -version, or look at a job's GC log). If any small RHEL VMs silently use Serial, note that a future upgrade will flip them to G1 and plan a quick memory/pause test.",
+      "pickReason": "Java hadn't come up in a week; 7 min fits the 6–10 min sweet spot.",
+      "createdAt": "2026-12-01T10:21:13Z"
     }
   ],
-  "updatedAt": "2026-11-30T10:20:00Z"
+  "updatedAt": "2026-12-01T10:21:13Z"
 }
