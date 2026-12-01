@@ -6,7 +6,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.44'; // bump with CACHE in sw.js on every release
+const VERSION = '1.45'; // bump with CACHE in sw.js on every release
 const YARD_COLORS = ['#FFA8D2', '#C9AEFF', '#93D7FF', '#93F0C8', '#FFE77A', '#FFBE8F', '#FF9C9C', '#EFB2F7', '#86E6EA', '#CDF78A'];
 const YARD_NAMES = ['pink', 'purple', 'blue', 'mint', 'yellow', 'orange', 'red', 'lavender', 'teal', 'lime']; // how Sniff names each yard color
 // Yard colors are shuffled per puzzle (v1.31). Every shipped board grew yard k from row k's corgi, so
@@ -1240,6 +1240,9 @@ function win() {
   const opened = !wasOpen && bonusUnlocked(); // this was the summit: Bonus Yards just opened
   if (opened) ensureBonus();
   const more = isBonus || opened;
+  // Today's daily: offer the next mode whose daily isn't done yet (in tab order, wrapping), e.g. Cozy → Hard.
+  const t = todayISO(), ms = modesFor(), at = ms.indexOf(mode());
+  const nextMode = G.kind === 'd' && G.key === t ? [...ms.slice(at + 1), ...ms.slice(0, at)].find((m) => !prog(`${MODES[m].d}:${t}`)?.solved) : null;
   const pid = G.pid;
   const winSheet = () => {
     if (G?.pid !== pid || !$('play').classList.contains('on')) return; // they already left the board
@@ -1251,7 +1254,12 @@ function win() {
       ${opened ? `<div class="earn">🦴 Bonus Yards are open!<span>Endless extra boards, ${isKid() ? 5 : 3} coins each</span></div>` : ''}
       ${hasNext ? '<button class="cta" id="next">Next hold 🧗‍♀️</button>' : ''}
       ${more ? `<button class="cta" id="nextb">${isBonus ? 'Next bonus yard' : 'Try a bonus yard'} 🦴</button>` : ''}
-      <button class="cta ${hasNext || more ? 'alt' : ''}" id="home3">Home</button>`);
+      ${nextMode ? `<button class="cta" id="nextm">${MODES[nextMode].label} daily ▶</button>` : ''}
+      <button class="cta ${hasNext || more || nextMode ? 'alt' : ''}" id="home3">Home</button>`);
+    if (nextMode) $('nextm').onclick = () => {
+      closeSheet(); useMode(nextMode);
+      if (nextMode === 'extreme' && !db.seenExtreme) { renderHome(); extremeIntro(); } else play(`${MODES[nextMode].d}:${t}`);
+    };
     if (hasNext) $('next').onclick = () => { closeSheet(); play(C(nextLvl)); };
     if (more) $('nextb').onclick = () => { closeSheet(); playBonus(); };
     $('home3').onclick = () => { closeSheet(); renderHome(); };

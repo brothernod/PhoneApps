@@ -32,11 +32,12 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `tools/pool-9.json` | 9×9 boards used on every other Sunday |
 | `tools/scenes.py` | Draws the scenes and writes `scenes.js` |
 
-## Switching modes on home (v1.44)
+## Switching modes on home (v1.44–1.45)
 
 - **Swipe** left or right anywhere on the home screen to go to the next or previous mode, in tab order (Cozy → Hard → Extreme; kids Chill → Cozy → Hard). Tapping a tab still works. The daily/Climb/Bonus cards and the stats follow the finger and slide over; past the last mode they rubber-band and stay.
 - A switch needs 70px, or a quick 30px flick. Vertical drags, swipes that start within 24px of the screen edge (Safari's back/forward gesture) and anything with a sheet open are ignored. Reduced motion switches without the slide.
 - **✓ on a tab** = that mode's daily for today is solved (same mint check as the done daily card).
+- **Next daily on the win sheet (v1.45):** after solving *today's* daily, the win sheet offers the next mode whose daily isn't done yet, in tab order and wrapping ("🔥 Hard daily ▶"). It switches the home mode too, so Back lands on that mode. Past days and the Climb don't get it. First time into Extreme shows the Extreme intro on home instead.
 
 ## Regenerate or extend puzzles
 
