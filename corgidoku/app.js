@@ -6,7 +6,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.43'; // bump with CACHE in sw.js on every release
+const VERSION = '1.44'; // bump with CACHE in sw.js on every release
 const YARD_COLORS = ['#FFA8D2', '#C9AEFF', '#93D7FF', '#93F0C8', '#FFE77A', '#FFBE8F', '#FF9C9C', '#EFB2F7', '#86E6EA', '#CDF78A'];
 const YARD_NAMES = ['pink', 'purple', 'blue', 'mint', 'yellow', 'orange', 'red', 'lavender', 'teal', 'lime']; // how Sniff names each yard color
 // Yard colors are shuffled per puzzle (v1.31). Every shipped board grew yard k from row k's corgi, so
@@ -265,6 +265,59 @@ function streak() {
 const solvedCount = () => Object.entries(db.progress).filter(([k, p]) => p.solved && [MODES[mode()].d, MODES[mode()].c, MODES[mode()].b, WMODE[mode()]].includes(k.split(':')[0])).length;
 const climbLevel = () => { let i = 1; while (i <= PUZ.campaign.length && prog(C(i))?.solved) i++; return i; };
 
+// ---------- switching modes on home (v1.44) ----------
+// Swipe left/right anywhere on home to go to the next/previous mode (same order as the tabs), or tap
+// a tab. The mode-dependent cards (.menu, .stats) follow the finger, then slide out and the new
+// mode's cards slide in from the side the finger came from. Tabs show ✓ once today's daily is done.
+const SLIDE = '.menu,.stats';
+const modeStep = (dir) => { const ms = modesFor(); return ms[ms.indexOf(mode()) + dir] || null; };
+function pickMode(m, dir) {
+  if (!m || m === mode()) return;
+  const ms = modesFor();
+  dir ||= Math.sign(ms.indexOf(m) - ms.indexOf(mode())) || 1;
+  const go = () => {
+    useMode(m); renderHome();
+    if (!reduceMotion()) $('home').querySelectorAll(SLIDE).forEach((el) => { el.style.setProperty('--sx', `${dir * 70}px`); el.classList.add('slin'); el.addEventListener('animationend', () => el.classList.remove('slin'), { once: true }); });
+    if (mode() === 'extreme' && !db.seenExtreme) extremeIntro();
+  };
+  const out = [...$('home').querySelectorAll(SLIDE)];
+  if (reduceMotion() || !out.length) return go();
+  out.forEach((el) => { el.style.transition = 'transform .13s ease-in, opacity .13s ease-in'; el.style.transform = `translateX(${-dir * 90}px)`; el.style.opacity = '0'; });
+  setTimeout(go, 130);
+}
+function homeSwipe() {
+  const h = $('home');
+  let on = false, lock = null, sx = 0, sy = 0, dx = 0, t0 = 0, live = [];
+  const reset = (anim) => live.forEach((el) => { el.style.transition = anim ? 'transform .2s ease-out, opacity .2s ease-out' : ''; el.style.transform = ''; el.style.opacity = ''; });
+  h.addEventListener('touchstart', (e) => {
+    on = false;
+    if (e.touches.length !== 1 || !h.classList.contains('on') || document.body.classList.contains('sheeted') || h.classList.contains('wipage')) return;
+    const p = e.touches[0];
+    if (p.clientX < 24 || p.clientX > innerWidth - 24) return; // leave Safari's edge swipe (back/forward) alone
+    on = true; lock = null; sx = p.clientX; sy = p.clientY; dx = 0; t0 = performance.now(); live = [...h.querySelectorAll(SLIDE)];
+  }, { passive: true });
+  h.addEventListener('touchmove', (e) => {
+    if (!on) return;
+    const p = e.touches[0]; dx = p.clientX - sx; const dy = p.clientY - sy;
+    if (!lock && Math.hypot(dx, dy) > 10) lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+    if (lock !== 'x') return;
+    e.preventDefault();
+    if (reduceMotion()) return;
+    const x = modeStep(dx < 0 ? 1 : -1) ? dx : dx / 4; // rubber band past the first/last mode
+    live.forEach((el) => { el.style.transition = 'none'; el.style.transform = `translateX(${x}px)`; el.style.opacity = String(1 - Math.min(Math.abs(x) / 500, 0.4)); });
+  }, { passive: false });
+  const end = () => {
+    if (!on) return;
+    on = false;
+    if (lock !== 'x') return;
+    const dir = dx < 0 ? 1 : -1, next = modeStep(dir), fast = Math.abs(dx) / (performance.now() - t0) > 0.4;
+    if (next && (Math.abs(dx) > 70 || (fast && Math.abs(dx) > 30))) pickMode(next, dir);
+    else reset(true);
+  };
+  h.addEventListener('touchend', end);
+  h.addEventListener('touchcancel', () => { if (on && lock === 'x') reset(true); on = false; });
+}
+
 // ---------- home ----------
 function renderHome() {
   const t = todayISO();
@@ -279,7 +332,8 @@ function renderHome() {
     ${isKid() ? '' : `<button class="coins" id="go-coins" aria-label="${db.coins} coins">${coin(db.coins)}</button>`}
     <div class="title">Corgidoku</div>
     <div class="subtitle">Cheddar's puzzle yard for ${esc(nm())}</div>
-    <div class="modes${modesFor().length > 2 ? ' three' : ''}">${modesFor().map((k) => `<button class="mode${k === mode() ? ' on' : ''}" data-m="${k}">${MODES[k].label}</button>`).join('')}</div>
+    <div class="modes${modesFor().length > 2 ? ' three' : ''}">${modesFor().map((k) => { const dn = !!prog(`${MODES[k].d}:${t}`)?.solved;
+      return `<button class="mode${k === mode() ? ' on' : ''}" data-m="${k}"${dn ? ` aria-label="${MODES[k].label.split(' ')[1]}, today's puzzle done"` : ''}>${MODES[k].label}${dn ? '<i class="dn">✓</i>' : ''}</button>`; }).join('')}</div>
     <div class="hero-row"><div class="kidname${nm().length > 8 ? ' long' : ''}" style="--kc:${me().color || 'var(--pink)'}">${esc(nm())}</div>
       <div class="hero kid">${cheddarLoaf(look)}</div></div>
     ${isKid() ? piggyBank() : ''}
@@ -316,7 +370,7 @@ function renderHome() {
   if ($('go-wild')) $('go-wild').onclick = renderWild;
   if ($('go-coins')) $('go-coins').onclick = () => renderCloset();
   if ($('go-piggy')) $('go-piggy').onclick = () => { const g = item(db.goal); g && !db.owned.includes(g.id) ? renderCloset(g.slot, g.id) : renderCloset(); };
-  document.querySelectorAll('.mode').forEach((b) => (b.onclick = () => { if (b.dataset.m !== mode()) { useMode(b.dataset.m); renderHome(); if (mode() === 'extreme' && !db.seenExtreme) extremeIntro(); } }));
+  document.querySelectorAll('.mode').forEach((b) => (b.onclick = () => pickMode(b.dataset.m)));
   // Tap the version to drop any cached copy and reload fresh.
   $('ver').onclick = async () => {
     $('ver').textContent = 'refreshing…';
@@ -1814,7 +1868,7 @@ if (reduceMotion()) for (const it of ITEMS) if (it.art.includes('<animate')) it.
 // Wild Week puzzles. Optional: if they can't load, the rest of the game still works.
 const wildLoad = fetch('wild.json').then((r) => r.json()).then((d) => { WDATA = d; }).catch(() => {});
 Promise.all([...Object.entries(MODES).map(([k, m]) => fetch(m.file).then((r) => r.json()).then((d) => { DATA[k] = d; })), wildLoad])
-  .then(() => { useMode(mode()); applyScene(); renderHome(); modesFor().forEach((m) => ensureBonus(m)); loadLessons(); })
+  .then(() => { useMode(mode()); applyScene(); renderHome(); homeSwipe(); modesFor().forEach((m) => ensureBonus(m)); loadLessons(); })
   .catch(() => { $('home').innerHTML = '<p style="margin-top:40vh;font-weight:800">Cheddar couldn\'t find the puzzles. Check your connection and reopen.</p>'; });
 
 document.addEventListener('visibilitychange', () => {
