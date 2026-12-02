@@ -1,5 +1,5 @@
 {
-  "exported": "2026-11-30T03:16:46Z",
+  "exported": "2026-12-02T12:17:23Z",
   "items": [
     {
       "id": "heater",
@@ -21,57 +21,6 @@
           "label": "Dyson Purifier Hot+Cool Gen1 HP10",
           "url": "https://www.amazon.com/dp/B0CDQW6Q7W",
           "price": 399.99
-        }
-      ]
-    },
-    {
-      "id": "leaks",
-      "title": "Leak detectors",
-      "qty": 4,
-      "low": 20,
-      "high": 35,
-      "regular": null,
-      "chosen": null,
-      "options": [
-        {
-          "id": "leak-t1",
-          "label": "Aqara Water Leak Sensor T1",
-          "url": "https://www.target.com/p/aqara-smart-water-leak-sensor-t1-white/-/A-92777096",
-          "price": null
-        }
-      ]
-    },
-    {
-      "id": "blinds",
-      "title": "Smart blinds",
-      "qty": 1,
-      "low": 180,
-      "high": 300,
-      "regular": null,
-      "chosen": null,
-      "options": [
-        {
-          "id": "blinds-sw",
-          "label": "SmartWings 70% blackout roller (Matter/Thread)",
-          "url": "https://www.smartwingshome.com/products/smartwings-motorized-light-filtering-roller-shades-70-blackout-safari",
-          "price": 179.99
-        }
-      ]
-    },
-    {
-      "id": "doorsensor",
-      "title": "Garage-to-house door sensor",
-      "qty": 1,
-      "low": 25,
-      "high": 35,
-      "regular": null,
-      "chosen": null,
-      "options": [
-        {
-          "id": "door-p2",
-          "label": "Aqara Door & Window Sensor P2",
-          "url": "https://ameridroid.com/products/aqara-door-and-window-sensor-p2",
-          "price": 29.95
         }
       ]
     },
@@ -110,48 +59,19 @@
       ]
     },
     {
-      "id": "dbcd3615-f19",
-      "title": "Honeywell Home X Series Sensor (Not Compatible with T9/T10 thermostats) - Amazon.com",
-      "qty": 3,
-      "low": 44.98,
-      "high": null,
-      "regular": null,
-      "chosen": null,
-      "options": [
-        {
-          "id": "72c46e17-e4c",
-          "label": "Honeywell Home X Series Sensor (Not Compatible with T9/T10 thermostats) - Amazon.com",
-          "url": "https://a.co/d/0idX0DNn",
-          "price": 44.98
-        }
-      ]
-    },
-    {
-      "id": "3293ad61-52d",
-      "title": "King sheets",
+      "id": "ups",
+      "title": "UPS for the network rack",
       "qty": 1,
-      "low": null,
-      "high": null,
-      "regular": null,
-      "chosen": null,
+      "low": 360,
+      "high": 400,
+      "regular": 399.95,
+      "chosen": "ups-cp1500",
       "options": [
         {
-          "id": "2559edb0-394",
-          "label": "Brushed Flannel Core Sheet Set",
-          "url": "https://www.brooklinen.com/products/flannel-core-sheet-set?variant=42253869580378",
-          "price": null
-        },
-        {
-          "id": "69b2452f-56c",
-          "label": "Luxe Sateen Hardcore Sheet Bundle",
-          "url": "https://www.brooklinen.com/products/luxe-hardcore-sheet-bundle?variant=43380354547802",
-          "price": null
-        },
-        {
-          "id": "5bf43172-4bd",
-          "label": "Washed European Linen Hardcore Sheet Bundle",
-          "url": "https://www.brooklinen.com/products/washed-linen-hardcore-sheet-bundle?variant=41886429872218",
-          "price": null
+          "id": "ups-cp1500",
+          "label": "CyberPower CP1500PFCRM2U (2U, pure sine)",
+          "url": "https://www.cdw.com/product/cyberpower-cp1500pfcrm2u-pfc-sinewave-ups-systems/7130945",
+          "price": 359.95
         }
       ]
     },
@@ -162,26 +82,8 @@
       "low": 400,
       "high": 3000,
       "regular": null,
-      "chosen": null,
+      "chosen": "d876424b-602",
       "options": [
-        {
-          "id": "c2a7b654-854",
-          "label": "Merax King Size Bamboo Platform Bed Frame with Tall Headboard, Natural | Mid-Century Modern Solid Bedframe Full-Size, Wood Slat Support, No",
-          "url": "https://a.co/d/0gEPqmNj",
-          "price": 366.99
-        },
-        {
-          "id": "8707d3f3-dd9",
-          "label": "Catalina Platform Bed in Black Walnut by Greenington",
-          "url": "https://thesleepstoreusa.com/products/catalina-platform-bed-in-black-walnut-by-greenington",
-          "price": 3039
-        },
-        {
-          "id": "56498f5a-269",
-          "label": "The Classic Bed - Modern Platform Bed Frame | Thuma",
-          "url": "https://www.thuma.co/products/classic-bed",
-          "price": 1095
-        },
         {
           "id": "b7934baa-09c",
           "label": "Lenia King Upholstered Bed - Walnut and Flou Moss",
@@ -195,16 +97,10 @@
           "price": 2579
         },
         {
-          "id": "07d3df80-6dc",
-          "label": "Ria Caramelized Platform Bed",
-          "url": "https://viesso.com/products/ria-caramelized-platform-bed",
-          "price": 1645
-        },
-        {
-          "id": "641ed4bb-597",
-          "label": "Sienna Caramelized Bamboo Platform Bed Frame",
-          "url": "https://futonland.com/product/sienna-caramelized-platform-bed",
-          "price": 2409
+          "id": "d876424b-602",
+          "label": "Cooper King Low Profile Bed - Natural Oak",
+          "url": "https://www.article.com/product/26890/cooper-king-low-profile-bed-natural-oak",
+          "price": 999
         }
       ]
     },
@@ -224,33 +120,10 @@
           "price": 799.99
         },
         {
-          "id": "4749c94a-eaa",
-          "label": "Kirkland Signature by Stearns & Foster 14\" Tight Top Lakeridge Mattress",
-          "url": "https://www.costco.com/.product.4000414778.html",
-          "price": 949.99
-        },
-        {
           "id": "2232055d-cdc",
           "label": "Kirkland Signature by Stearns & Foster 14.5\" Pillow Top Lakeridge Mattress",
           "url": "https://www.costco.com/.product.4000277076.html",
           "price": 1199.99
-        }
-      ]
-    },
-    {
-      "id": "ups",
-      "title": "UPS for the network rack",
-      "qty": 1,
-      "low": 360,
-      "high": 400,
-      "regular": 399.95,
-      "chosen": "ups-cp1500",
-      "options": [
-        {
-          "id": "ups-cp1500",
-          "label": "CyberPower CP1500PFCRM2U (2U, pure sine)",
-          "url": "https://www.cdw.com/product/cyberpower-cp1500pfcrm2u-pfc-sinewave-ups-systems/7130945",
-          "price": 359.95
         }
       ]
     }
