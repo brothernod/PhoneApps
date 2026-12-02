@@ -423,6 +423,7 @@ document.addEventListener("click",e=>{
     api("/api/rev").then(()=>{saveCfg();history.replaceState(null,"",linkFor(S.who));push();startSync();}).catch(err=>{[S.api,S.key]=prev;m.textContent=err.message;});return;}
   if(t.id==="sync-off"){S.api=null;S.key=null;S.remote=false;clearInterval(S.timer);try{localStorage.removeItem(CFG)}catch(e){}history.replaceState(null,"",location.href.split("#")[0]);render();return;}
   if(t.id==="admin-check"){adminCheck();return;}
+  if(t.id==="copy-export"){const v=exportText();$("#export-text").value=v;copy(v,$("#export-msg"),"Copied. Paste it into Claude.");return;}
   if(t.id==="admin-refresh"){api("/api/state").then(d=>{AD.status=d;render();}).catch(err=>{AD.msg=err.message;render();});return;}
   if(t.dataset.sharelink){shareLinkTo(t.dataset.sharelink);return;}
   if(t.dataset.copyadmin){copy(adminLink(t.dataset.copyadmin),$("#msg-"+t.dataset.copyadmin),"Link copied");return;}
@@ -447,7 +448,24 @@ function viewAdmin(){
     <label class="fine" for="admin-key">Key (TRIP_KEY)</label><input type="text" id="admin-key" value="${esc(AD.key)}" autocapitalize="off" autocorrect="off" spellcheck="false">
     <div class="row"><button class="btn" id="admin-check">Check and make links</button><span class="fine" id="admin-msg">${esc(AD.msg)}</span></div></div>
     ${AD.checked!==null?`<div class="cost">${card("rachel")}${card("brittany")}</div>`:""}
+    ${(AD.checked||S.api)?`<div class="panel"><span class="eyebrow">Their answers</span><h2>Share the results with Claude</h2><p class="fine">Everything they've answered so far, in plain words, plus each person's top 3, the combined top 3 and their picks. Copy it and paste it into your Claude chat to get bonus ideas that fit.</p><textarea id="export-text" readonly style="min-height:160px">${esc(exportText())}</textarea><div class="row"><button class="btn pink" id="copy-export">Copy answers for Claude</button><span class="fine" id="export-msg"></span></div></div>`:""}
     ${AD.checked?`<div class="panel"><span class="eyebrow">This phone</span><p class="fine">This phone is now synced too, without being Rachel or Brittany, so you can open "Our top 3" to watch their answers come in.</p><div class="row"><button class="btn alt" id="admin-refresh">Refresh status</button></div></div>`:""}`;
+}
+function exportText(){
+  const L=[`Trip Finder answers, exported ${new Date().toLocaleString()}`,""];
+  for(const p of Object.keys(PEOPLE)){
+    const A=S.answers[p]||{};const fin=done(p);
+    L.push(`${PEOPLE[p].name}${fin?"":" (not finished yet)"}:`);
+    for(const q of QUIZ){const a=A[q.id];let txt;
+      if(q.multi)txt=a==null?"(no answer)":(a.length?a.map(i=>q.opts[i].t).join(", "):"none of these");
+      else txt=a==null?"(no answer)":q.opts[a].t;
+      L.push(`- ${q.q} → ${txt}`);}
+    if(fin)L.push(`- Her top 3: ${ranked(score(A,p)).slice(0,3).map(x=>`${D(x.id).name} (${x.pct}%)`).join(", ")}`);
+    L.push(`- Final pick: ${S.votes[p]?D(S.votes[p]).name:"not yet"}`);
+    L.push("");
+  }
+  if(done("rachel")&&done("brittany"))L.push(`Combined top 3: ${combined().slice(0,3).map(x=>`${D(x.id).name} (${x.pct}%)`).join(", ")}`);
+  return L.join("\n");
 }
 const done2=a=>QUIZ.filter(q=>!q.multi).every(q=>a&&a[q.id]!=null);
 async function adminCheck(){
