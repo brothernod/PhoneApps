@@ -397,8 +397,8 @@ function viewCompare(){
 function render(){
   document.querySelectorAll(".who button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.who===S.who)));
   document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===S.tab)));
-  ["quiz","results","places","compare"].forEach(t=>$("#view-"+t).hidden=t!==S.tab);
-  if(S.tab==="quiz")viewQuiz(); if(S.tab==="results")viewResults(); if(S.tab==="places")viewPlaces(); if(S.tab==="compare")viewCompare();
+  ["quiz","results","places","compare","admin"].forEach(t=>$("#view-"+t).hidden=t!==S.tab);
+  if(S.tab==="quiz")viewQuiz(); if(S.tab==="results")viewResults(); if(S.tab==="places")viewPlaces(); if(S.tab==="compare")viewCompare(); if(S.tab==="admin")viewAdmin();
 }
 function setWho(w){S.who=w;if(S.api)history.replaceState(null,"",linkFor(w));S.step=done(w)?QUIZ.length:0;persist();render();}
 document.addEventListener("click",e=>{
@@ -422,14 +422,55 @@ document.addEventListener("click",e=>{
     const prev=[S.api,S.key];S.api=apiUrl;S.key=key;m.textContent="Checking…";
     api("/api/rev").then(()=>{saveCfg();history.replaceState(null,"",linkFor(S.who));push();startSync();}).catch(err=>{[S.api,S.key]=prev;m.textContent=err.message;});return;}
   if(t.id==="sync-off"){S.api=null;S.key=null;S.remote=false;clearInterval(S.timer);try{localStorage.removeItem(CFG)}catch(e){}history.replaceState(null,"",location.href.split("#")[0]);render();return;}
+  if(t.id==="admin-check"){adminCheck();return;}
+  if(t.id==="admin-refresh"){api("/api/state").then(d=>{AD.status=d;render();}).catch(err=>{AD.msg=err.message;render();});return;}
+  if(t.dataset.sharelink){shareLinkTo(t.dataset.sharelink);return;}
+  if(t.dataset.copyadmin){copy(adminLink(t.dataset.copyadmin),$("#msg-"+t.dataset.copyadmin),"Link copied");return;}
   if(t.id==="copy-code"){const v=$("#mycode").value;const m=$("#copy-msg");navigator.clipboard?.writeText(v).then(()=>m.textContent="Copied").catch(()=>{$("#mycode").select();m.textContent="Selected. Copy it from your keyboard menu."});return;}
   if(t.id==="load-code"){const m=$("#load-msg");try{const o=JSON.parse(decodeURIComponent(escape(atob($("#paste-code").value.trim()))));if(!PEOPLE[o.w]||typeof o.a!=="object")throw 0;if(o.w===S.who){m.textContent="That's your own code.";return;}S.answers[o.w]=o.a;S.votes[o.w]=o.v||null;persist();render();}catch(err){m.textContent="That code didn't work. Copy the whole thing and try again.";}return;}
 });
+/* ---------- admin: Jonathan sets up sync and makes each person's link ---------- */
+const AD={api:"",key:"",checked:null,msg:"",status:null};
+function adminLink(p){const base=location.href.split("#")[0];return `${base}#${new URLSearchParams({api:AD.api,k:AD.key,me:p})}`}
+function viewAdmin(){
+  const ia=$("#admin-api"),ik=$("#admin-key");if(ia&&ik&&AD.msg!=="Checking…"&&!AD.checked){AD.api=ia.value.trim();AD.key=ik.value.trim();}
+  if(!AD.api&&S.api){AD.api=S.api;AD.key=S.key;}
+  const el=$("#view-admin");
+  const st=p=>{const a=AD.status?.people?.[p];if(!a)return "hasn't opened it yet";return done2(a.answers)?(a.vote?`quiz done, picked ${D(a.vote)?.name||a.vote}`:"quiz done"):"started the quiz"};
+  const card=p=>`<div class="person"><div class="who-l"><span>${PEOPLE[p].name}'s link</span>${AD.status?`<span class="fine">${esc(st(p))}</span>`:""}</div>
+    <input type="text" id="link-${p}" readonly value="${esc(adminLink(p))}">
+    <div class="row"><button class="btn${p==="rachel"?" pink":""}" id="share-${p}" data-sharelink="${p}">Send to ${PEOPLE[p].name}</button><button class="btn alt" id="copy-${p}" data-copyadmin="${p}">Copy</button><span class="fine" id="msg-${p}"></span></div>
+    <p class="fine">Opening it on her phone starts the quiz as ${PEOPLE[p].name}, already synced. Saving it to her home screen keeps it handy.</p></div>`;
+  el.innerHTML=`<div class="panel"><span class="eyebrow">Setup for Jonathan</span><h2>Make Rachel's and Brittany's links</h2>
+    <p class="fine">Enter the Worker address from the "Deploy girls' trip worker" run summary and your TRIP_KEY secret. Each link carries the key after the #, which never reaches GitHub, so only send them by text.</p>
+    <label class="fine" for="admin-api">Worker address</label><input type="text" id="admin-api" placeholder="https://girls-trip.yourname.workers.dev" value="${esc(AD.api)}" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label class="fine" for="admin-key">Key (TRIP_KEY)</label><input type="text" id="admin-key" value="${esc(AD.key)}" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <div class="row"><button class="btn" id="admin-check">Check and make links</button><span class="fine" id="admin-msg">${esc(AD.msg)}</span></div></div>
+    ${AD.checked!==null?`<div class="cost">${card("rachel")}${card("brittany")}</div>`:""}
+    ${AD.checked?`<div class="panel"><span class="eyebrow">This phone</span><p class="fine">This phone is now synced too, without being Rachel or Brittany, so you can open "Our top 3" to watch their answers come in.</p><div class="row"><button class="btn alt" id="admin-refresh">Refresh status</button></div></div>`:""}`;
+}
+const done2=a=>QUIZ.filter(q=>!q.multi).every(q=>a&&a[q.id]!=null);
+async function adminCheck(){
+  const raw=$("#admin-api").value.trim();const fromLink=parseLink(raw);
+  AD.api=(fromLink?fromLink.api:raw).replace(/\/+$/,"");AD.key=fromLink?fromLink.key:$("#admin-key").value.trim();
+  if(!/^https?:\/\//.test(AD.api)||!AD.key){AD.msg="Enter the https:// worker address and the key.";AD.checked=null;render();return;}
+  AD.msg="Checking…";$("#admin-msg").textContent=AD.msg;
+  const prev=[S.api,S.key];S.api=AD.api;S.key=AD.key;
+  try{AD.status=await api("/api/state");AD.checked=true;AD.msg="Connected. The links are ready.";saveCfg();startSync();}
+  catch(err){[S.api,S.key]=prev;AD.checked=false;AD.status=null;AD.msg=err.message+" The links below use what you typed, so check them before sending.";}
+  render();
+}
+async function shareLinkTo(p){const url=adminLink(p),m=$("#msg-"+p);
+  const text=`${PEOPLE[p].name}, here's your trip quiz for Feb 9–13. Takes 2 minutes: ${url}`;
+  if(navigator.share){try{await navigator.share({title:"Trip Finder",text});return}catch(e){if(e&&e.name==="AbortError")return}}
+  copy(text,m,"Copied. Paste it into a text.");}
+
 let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(paintAll,150)});
 (function boot(){
   const l=parseLink(location.hash);let saved=null;try{saved=JSON.parse(localStorage.getItem(CFG))}catch(e){}
   if(l){S.api=l.api;S.key=l.key;if(l.me)S.who=l.me;saveCfg();persist();}
   else if(saved&&saved.api&&saved.key){S.api=saved.api;S.key=saved.key;if(S.who)history.replaceState(null,"",linkFor(S.who));}
   if(S.who&&done(S.who))S.step=QUIZ.length;
+  if(location.hash==="#admin")S.tab="admin";
   render();startSync();
 })();
