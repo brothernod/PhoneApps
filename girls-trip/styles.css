@@ -204,3 +204,6 @@ nav.tabs button[aria-selected="true"]{background:var(--lagoon);color:#06201C}
 textarea,input[type=text]{background:var(--paper2);border-color:var(--line);color:var(--ink)}
 #open-admin{min-height:40px;font-size:.85rem}
 .sync .dot.on{background:var(--lagoon);box-shadow:0 0 8px var(--lagoon)}
+.book{margin:10px 0;padding:10px 12px;border-radius:12px;background:rgba(255,214,107,.07);border:1px solid rgba(255,214,107,.3);font-size:.9rem}
+.book b{color:var(--sun);font-family:var(--mono);font-weight:500;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
+.book ul{margin:6px 0 0;padding-left:18px}.book li{margin:3px 0}
