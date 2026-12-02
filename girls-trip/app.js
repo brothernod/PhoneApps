@@ -368,7 +368,7 @@ function destCard(d,open){
     <div class="kv"><span>Airlines</span><span style="font-family:var(--body)">${esc(f.air)}</span></div>
     <a href="${gf(f.from,f.to)}" target="_blank" rel="noopener">Check live fare ↗</a></div>`};
   return `<article class="dest" id="dest-${d.id}">
-   <div class="post"><canvas data-dest="${d.id}" aria-hidden="true"></canvas>${photoTag(d.id)}${m!=null?`<span class="match"><b>${m}%</b>match</span>`:""}<div class="stamp"><h3>${esc(d.name)}</h3><p>${esc(d.tagline)}</p></div></div>
+   <div class="post"><canvas data-dest="${d.id}" aria-hidden="true"></canvas>${photoTag(d.id)}${m!=null?`<span class="match"><b>${m}%</b> match</span>`:""}<div class="stamp"><h3>${esc(d.name)}</h3><p>${esc(d.tagline)}</p></div></div>
    <div class="dbody">
     <div class="tags">${d.tags.map(t=>`<span class="chip ${/Passport|Priciest|joins/.test(t)?"warn":/No passport|Cheapest|Shortest/.test(t)?"teal":""}">${esc(t)}</span>`).join("")}</div>
     <p class="pitch">${esc(d.pitch)}</p>
@@ -394,10 +394,79 @@ function viewCompare(){
   el.innerHTML=`<div class="panel"><span class="eyebrow">Side by side</span><p class="fine">Middle of each estimate: flight plus each person's half of lodging and car. Door-to-door is home to front door one way, including airport time.</p></div>
    <div class="cmp"><table><thead><tr><th>Place</th><th style="text-align:right">Rachel</th><th style="text-align:right">Brittany</th><th style="text-align:right">Door to door (R / B)</th><th>Highlights</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
+/* ---------- the night map: two flight paths that meet at the winning place ---------- */
+const AP={BWI:[-76.67,39.18],IAD:[-77.46,38.95],TPA:[-82.53,27.98],SJU:[-66.0,18.44],CUN:[-86.88,21.04],MBJ:[-77.91,18.5],SJO:[-84.2,9.99],MSY:[-90.26,29.99]};
+const LAND=[
+ [[-73.9,41.2],[-73.9,40.6],[-74.1,39.6],[-75.0,38.8],[-75.9,37.2],[-75.5,35.2],[-76.7,34.7],[-78.5,33.8],[-79.9,32.7],[-81.1,31.5],[-81.4,30.3],[-80.6,28.4],[-80.0,26.7],[-80.2,25.4],[-81.1,25.1],[-81.8,26.1],[-82.7,27.7],[-82.8,29.0],[-83.7,29.9],[-84.9,29.7],[-86.5,30.4],[-88.0,30.6],[-89.4,30.2],[-89.4,29.2],[-90.2,29.1],[-91.5,29.5],[-92.5,29.6],[-92.5,41.2]],
+ [[-92.5,18.5],[-91.0,18.7],[-90.4,19.9],[-90.3,21.0],[-89.0,21.4],[-87.6,21.5],[-86.8,21.2],[-86.9,20.8],[-87.5,19.8],[-87.8,18.4],[-88.3,17.5],[-88.3,16.0],[-87.5,15.8],[-85.9,15.9],[-84.3,15.8],[-83.3,15.0],[-83.4,13.0],[-83.6,11.0],[-83.0,10.0],[-82.2,9.2],[-81.2,8.8],[-80.0,9.3],[-78.5,9.4],[-77.4,8.6],[-77.4,7.5],[-92.5,7.5]],
+ [[-84.9,21.9],[-83.0,22.9],[-81.0,23.1],[-79.0,22.4],[-77.0,21.2],[-75.6,20.7],[-74.2,20.2],[-75.7,19.9],[-77.7,19.9],[-78.5,21.5],[-81.0,22.0],[-82.5,22.0]],
+ [[-74.4,19.9],[-72.8,19.9],[-71.0,19.9],[-69.9,19.6],[-68.4,18.6],[-69.2,18.4],[-70.7,18.2],[-71.4,17.6],[-72.6,18.2],[-74.4,18.4]],
+ [[-67.2,18.5],[-65.6,18.4],[-65.7,18.0],[-67.2,18.0]],
+ [[-78.3,18.4],[-77.0,18.5],[-76.2,18.0],[-77.3,17.8],[-78.3,18.2]],
+ [[-77.4,8.6],[-75.5,10.5],[-74.0,11.2],[-71.5,12.4],[-70.0,11.6],[-68.0,10.5],[-63.5,10.6],[-63.5,7.5],[-77.4,7.5]]
+];
+const MW=390,MH=360;
+const proj=([lon,lat])=>[(lon+92)/28*MW,(41-lat)/33*MH];
+function arcPath(a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);let nx=-dy/L,ny=dx/L;if(ny>0){nx=-nx;ny=-ny}
+  const c=[(a[0]+b[0])/2+nx*L*.28,(a[1]+b[1])/2+ny*L*.28];
+  let len=0,prev=a;for(let i=1;i<=24;i++){const t=i/24,p=[(1-t)*(1-t)*a[0]+2*(1-t)*t*c[0]+t*t*b[0],(1-t)*(1-t)*a[1]+2*(1-t)*t*c[1]+t*t*b[1]];len+=Math.hypot(p[0]-prev[0],p[1]-prev[1]);prev=p}
+  const t=.55,mid=[(1-t)*(1-t)*a[0]+2*(1-t)*t*c[0]+t*t*b[0],(1-t)*(1-t)*a[1]+2*(1-t)*t*c[1]+t*t*b[1]];
+  const tan=[2*(1-t)*(c[0]-a[0])+2*t*(b[0]-c[0]),2*(1-t)*(c[1]-a[1])+2*t*(b[1]-c[1])];
+  return{d:`M${a[0].toFixed(1)} ${a[1].toFixed(1)} Q${c[0].toFixed(1)} ${c[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`,len:Math.ceil(len),mid,ang:Math.atan2(tan[1],tan[0])*180/Math.PI+90}}
+const PLANE='M0 -7 L2 -2 L8 1 L8 3 L2 1.5 L1.5 6 L3.5 7.5 L3.5 9 L0 8 L-3.5 9 L-3.5 7.5 L-1.5 6 L-2 1.5 L-8 3 L-8 1 L-2 -2Z';
+function winner(){
+  if(done("rachel")&&done("brittany"))return{id:combined()[0].id,why:"Your combined #1"};
+  if(S.who&&done(S.who))return{id:ranked(score(S.answers[S.who],S.who))[0].id,why:`${PEOPLE[S.who].name}'s #1 so far`};
+  return null;
+}
+function lbl(p,text,color,dy){const right=p[0]>MW-120;return `<text class="lbl" x="${(p[0]+(right?-10:10)).toFixed(1)}" y="${(p[1]+dy).toFixed(1)}" fill="${color}" text-anchor="${right?"end":"start"}">${esc(text)}</text>`}
+function heroMap(){
+  const w=winner();const key=w?w.id+"|"+w.why:"none";
+  if(S.mapKey===key)return;S.mapKey=key;
+  const el=$("#hero-map");if(!el)return;
+  const land=LAND.map(poly=>`<path d="M${poly.map(proj).map(p=>p.map(v=>v.toFixed(1)).join(" ")).join(" L")}Z" fill="url(#dots)"/>`).join("");
+  const stars=[[30,40],[250,30],[300,90],[360,60],[210,140],[330,200],[260,250],[370,330],[160,330],[20,300],[120,60],[345,140]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${.7+(i%3)*.25}" fill="#8FA3D9"/>`).join("");
+  let body="",cap="";
+  if(w){const d=D(w.id),ra=d.flights.rachel.from,ba=d.flights.brittany.from,dest=proj(AP[d.flights.rachel.to]);
+    const A=proj(AP[ra]),B=proj(AP[ba]),r=arcPath(A,dest),b=arcPath(B,dest);
+    body=`<path class="arc" style="--len:${r.len}" d="${r.d}" stroke="#4FF3E0" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#glow)"/>
+      <path class="arc b" style="--len:${b.len}" d="${b.d}" stroke="#FF5FA2" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#glow)"/>
+      <path class="plane" d="${PLANE}" fill="#EAF0FF" transform="translate(${r.mid[0].toFixed(1)} ${r.mid[1].toFixed(1)}) rotate(${r.ang.toFixed(0)})"/>
+      <path class="plane" d="${PLANE}" fill="#EAF0FF" transform="translate(${b.mid[0].toFixed(1)} ${b.mid[1].toFixed(1)}) rotate(${b.ang.toFixed(0)})"/>
+      <circle cx="${dest[0].toFixed(1)}" cy="${dest[1].toFixed(1)}" r="40" fill="url(#halo)"/>
+      <circle class="pulse" cx="${dest[0].toFixed(1)}" cy="${dest[1].toFixed(1)}" r="10" fill="none" stroke="#FFD66B" stroke-width="1.5"/>
+      <circle cx="${dest[0].toFixed(1)}" cy="${dest[1].toFixed(1)}" r="5.5" fill="#FFD66B" filter="url(#glow)"/>
+      <circle cx="${A[0].toFixed(1)}" cy="${A[1].toFixed(1)}" r="4.5" fill="#4FF3E0" filter="url(#glow)"/>
+      <circle cx="${B[0].toFixed(1)}" cy="${B[1].toFixed(1)}" r="4.5" fill="#FF5FA2" filter="url(#glow)"/>
+      ${lbl(A,`RACHEL · ${ra} · ${d.flights.rachel.ft.split(" /")[0]}`,"#4FF3E0",4)}
+      ${lbl(B,`BRITTANY · ${ba} · ${d.flights.brittany.ft}`,"#FF5FA2",4)}
+      ${lbl(dest,d.flights.rachel.to,"#FFD66B",-12)}`;
+    cap=`<div><span class="eyebrow">${esc(w.why)} · you meet in</span><div style="font-family:var(--display);font-weight:800;font-size:1.9rem;line-height:1;letter-spacing:-.02em">${esc(d.name)}</div></div>`;
+  }else{
+    const A=proj(AP.BWI),B=proj(AP.TPA),q=[268,236],r=arcPath(A,q),b=arcPath(B,q);
+    body=`<path d="${r.d}" stroke="#4FF3E0" stroke-width="1.5" fill="none" stroke-dasharray="3 7" opacity=".7"/>
+      <path d="${b.d}" stroke="#FF5FA2" stroke-width="1.5" fill="none" stroke-dasharray="3 7" opacity=".7"/>
+      <circle class="pulse" cx="${A[0].toFixed(1)}" cy="${A[1].toFixed(1)}" r="8" fill="none" stroke="#4FF3E0" stroke-width="1.5"/>
+      <circle class="pulse" cx="${B[0].toFixed(1)}" cy="${B[1].toFixed(1)}" r="8" fill="none" stroke="#FF5FA2" stroke-width="1.5"/>
+      <circle cx="${A[0].toFixed(1)}" cy="${A[1].toFixed(1)}" r="4.5" fill="#4FF3E0" filter="url(#glow)"/>
+      <circle cx="${B[0].toFixed(1)}" cy="${B[1].toFixed(1)}" r="4.5" fill="#FF5FA2" filter="url(#glow)"/>
+      <text x="${q[0]}" y="${q[1]+9}" text-anchor="middle" font-family="Unbounded, sans-serif" font-weight="800" font-size="28" fill="#FFD66B" filter="url(#glow)">?</text>
+      ${lbl(A,"RACHEL · DC AREA","#4FF3E0",4)}${lbl(B,"BRITTANY · TAMPA","#FF5FA2",4)}`;
+    cap=`<div><span class="eyebrow">Two cities, one trip</span><div style="font-family:var(--display);font-weight:800;font-size:1.5rem;line-height:1.05;letter-spacing:-.02em">Where do you meet?</div></div>`;
+  }
+  el.innerHTML=`<svg viewBox="0 0 ${MW} ${MH}" role="img" aria-label="${w?esc("Map: Rachel and Brittany's flight paths meeting in "+D(w.id).name):"Map of the DC area and Tampa"}">
+    <defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <radialGradient id="halo"><stop offset="0" stop-color="#FFD66B" stop-opacity=".5"/><stop offset="1" stop-color="#FFD66B" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#2A3D72"/></pattern>
+    <linearGradient id="mfade" x1="0" y1="0" x2="0" y2="1"><stop offset=".6" stop-color="#060A1A" stop-opacity="0"/><stop offset="1" stop-color="#060A1A" stop-opacity=".95"/></linearGradient></defs>
+    ${stars}${land}${body}<rect width="${MW}" height="${MH}" fill="url(#mfade)" pointer-events="none"/></svg><div class="map-cap">${cap}</div>`;
+}
+
 function render(){
   document.querySelectorAll(".who button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.who===S.who)));
   document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===S.tab)));
   ["quiz","results","places","compare","admin"].forEach(t=>$("#view-"+t).hidden=t!==S.tab);
+  heroMap();
   if(S.tab==="quiz")viewQuiz(); if(S.tab==="results")viewResults(); if(S.tab==="places")viewPlaces(); if(S.tab==="compare")viewCompare(); if(S.tab==="admin")viewAdmin();
 }
 function setWho(w){S.who=w;if(S.api)history.replaceState(null,"",linkFor(w));S.step=done(w)?QUIZ.length:0;persist();render();}
