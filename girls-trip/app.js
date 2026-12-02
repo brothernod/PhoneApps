@@ -1,0 +1,435 @@
+const PEOPLE={rachel:{name:"Rachel",home:"Gaithersburg, MD"},brittany:{name:"Brittany",home:"St. Pete, FL"}};
+const gf=(from,to)=>"https://www.google.com/travel/flights?q="+encodeURIComponent(`Flights to ${to} from ${from} on 2027-02-09 through 2027-02-13 nonstop`);
+
+/* scene: palette for the painted postcard (sky top, sky bottom, land, accent) + motif */
+const DEST=[
+{id:"pr",name:"Puerto Rico",where:"El Yunque, Fajardo & Old San Juan",
+ tagline:"Rainforest, a glowing bay, and a cave window over a valley",
+ scene:{sky:["#F6C58B","#E77B6A"],land:"#1E5B3E",land2:"#2F7A4F",motif:"rainforest"},
+ passport:false,
+ pitch:"No passport, the cheapest flights for both of you, and the only US rainforest. Puerto Rico has 17 bird species found nowhere else, and you can see several in one morning at El Yunque. Kayaking a bioluminescent bay at night is the kind of thing neither of you has likely done.",
+ tags:["No passport","17 endemic birds","Bio bay kayak","Cave hike","Old San Juan forts"],
+ flights:{rachel:{from:"BWI",to:"SJU",air:"Southwest, Spirit, Frontier",ft:"3h 45m",dd:"~7h 30m",lo:240,hi:380},
+          brittany:{from:"TPA",to:"SJU",air:"Southwest, Spirit, Frontier, JetBlue",ft:"2h 40m",dd:"~5h 30m",lo:170,hi:290}},
+ lodging:{total:720,desc:"2-bedroom casita near Río Grande / Luquillo, 4 nights (~$180/night)"},
+ car:{total:300,desc:"Compact car, 4 days + gas & tolls"},
+ daily:"$70–110/day each (bio bay tour ~$65, El Yunque entry $2)",
+ watch:"El Yunque's El Portal road uses timed-entry tickets on recreation.gov; book them when they open. Bio bays are dimmest near a full moon; Feb 2027 new moon is Feb 6, so Feb 9–13 is excellent.",
+ birds:"Puerto Rican tody, Puerto Rican woodpecker, Puerto Rican spindalis, Puerto Rican lizard-cuckoo, elfin-woods warbler (rare).",
+ days:[
+  ["Tue Feb 9","Land in San Juan, pick up the car, 40 min east to your casita. Sunset walk on Luquillo, dinner at the Luquillo kioskos (food stalls)."],
+  ["Wed Feb 10","Early start at El Yunque for the dawn bird chorus: Big Tree Trail, Yokahú Tower, Mt. Britton for cloud-forest views. Slow afternoon. Night: guided kayak into Laguna Grande bio bay in Fajardo."],
+  ["Thu Feb 11","Day trip west (1h 20m): guided hike to Cueva Ventana, a cave that opens like a window over the Río Grande de Arecibo valley. Lunch in the karst country, stop at the Arecibo Observatory science center on the way back."],
+  ["Fri Feb 12","Morning at Las Cabezas de San Juan nature reserve (mangroves, lighthouse, wading birds). Afternoon in Old San Juan: El Morro, blue cobblestones, a food tour or mofongo dinner."],
+  ["Sat Feb 13","Easy morning, coffee at a hacienda or Piñones mangrove boardwalk, then the 40-minute drive to SJU."]
+ ],
+ photoq:"El Yunque rainforest Cueva Ventana Puerto Rico",
+ w:{birds:2,caves:2,wild:2,culture:2,nightlife:1,hot:1,mild:1,cheap:2,easydrive:1,driving:1,noBorder:3,biolum:3,pack:1,mix:2}},
+
+{id:"yuc",name:"Yucatán",where:"Valladolid, Río Lagartos & the cenotes",
+ tagline:"Swim in cave cenotes, then boat past thousands of flamingos",
+ scene:{sky:["#BFE3E8","#7CC3C9"],land:"#2E6C49",land2:"#D86A8E",motif:"flamingo"},
+ passport:true,
+ pitch:"Fly into Cancún but skip it entirely. Two hours inland, Valladolid is a colonial town surrounded by cenotes: limestone caves full of clear water you can swim in. Río Lagartos has one of the biggest flamingo colonies in the Americas, and February is peak season. The lowest total cost of any option.",
+ tags:["Flamingos","Cave swims","Maya ruins","Cheapest lodging","Passport"],
+ flights:{rachel:{from:"BWI",to:"CUN",air:"Southwest, Frontier; United from IAD",ft:"3h 35m",dd:"~10h (incl. 2h drive)",lo:320,hi:470},
+          brittany:{from:"TPA",to:"CUN",air:"Southwest, Spirit, Frontier",ft:"1h 55m",dd:"~8h (incl. 2h drive)",lo:230,hi:360}},
+ lodging:{total:440,desc:"Boutique hotel or colonial house in Valladolid, 4 nights (~$110/night)"},
+ car:{total:300,desc:"Compact car with Mexican liability insurance, 5 days + gas & toll"},
+ daily:"$50–80/day each (flamingo boat ~$70 per boat, Chichén Itzá ~$40)",
+ watch:"Toll highway 180D from Cancún to Valladolid is fast and easy; avoid driving after dark. Buy full liability insurance with the car.",
+ birds:"American flamingo, Yucatan jay, turquoise-browed motmot, Yucatan wren (endemic, at Río Lagartos), roseate spoonbill.",
+ days:[
+  ["Tue Feb 9","Land in Cancún, pick up the car, 2 hours on the toll road to Valladolid. First swim at Cenote Zací, right in town. Dinner on the main square."],
+  ["Wed Feb 10","Leave early for Río Lagartos (1h). Sunrise boat with a local guide through the flamingo colony, spoonbills and crocodiles. Pink lagoons at Las Coloradas. Afternoon climb at Ek Balam ruins and swim in its cenote."],
+  ["Thu Feb 11","Chichén Itzá right at 8am opening, before the tour buses. Afternoon in the underground cave cenotes Xkekén and Samulá, where a shaft of light hits the water."],
+  ["Fri Feb 12","Morning birding walk with a local guide around Ek Balam or the Yalahau trails. Afternoon day trip to Izamal, the all-yellow town, or a slow afternoon at a hacienda pool."],
+  ["Sat Feb 13","Breakfast, then drive back to Cancún (2h) for afternoon flights."]
+ ],
+ photoq:"Rio Lagartos flamingos Valladolid cenote Samula",
+ w:{birds:3,caves:3,wild:2,culture:2,hot:2,cheap:3,driving:2,pack:2,swimcave:3,flamingo:3}},
+
+{id:"jam",name:"Jamaica",where:"Montego Bay hills, Cockpit Country & Black River",
+ tagline:"Hummingbirds landing on your finger, caves, and a river safari",
+ scene:{sky:["#FFE29A","#F2A65A"],land:"#245C2E",land2:"#3E8A3E",motif:"hills"},
+ passport:true,
+ pitch:"Skip the all-inclusive strip. Jamaica has more endemic birds than any other Caribbean island (about 30), and at Rocklands Bird Sanctuary the national bird, the doctor bird hummingbird, will drink from a feeder in your hand. Add a crocodile river safari, a cave, waterfalls, and a glowing lagoon at night.",
+ tags:["~30 endemic birds","Hand-feed hummingbirds","Caves","River safari","Passport","Brittany joins Wed"],
+ flights:{rachel:{from:"BWI",to:"MBJ",air:"Southwest",ft:"3h 35m",dd:"~8h 30m",lo:360,hi:520},
+          brittany:{from:"TPA",to:"MBJ",air:"Breeze (Wed & Sat only)",ft:"2h 05m",dd:"~6h 45m (arrives Wed)",lo:220,hi:360}},
+ lodging:{total:420,desc:"Hillside villa or guesthouse above Montego Bay, 3 nights together (~$140/night; add ~$140 if Rachel comes Tuesday)"},
+ car:{total:400,desc:"Local driver-guide for 2 days instead of a rental (driving is on the left)"},
+ daily:"$60–100/day each (Rocklands ~$20, Black River safari ~$30, Luminous Lagoon ~$40)",
+ watch:"Brittany's only Tampa nonstop is Breeze on Wednesdays and Saturdays (about 11:30am out, 2:30pm back), so she flies Wed Feb 10 and the trip is 3 nights together. Rachel can come Tuesday for a solo bird day or fly Wednesday too.",
+ birds:"Red-billed streamertail (doctor bird), Jamaican tody, Jamaican mango, Jamaican oriole, Jamaican woodpecker, orangequit.",
+ days:[
+  ["Tue Feb 9","Rachel only (optional): land in Montego Bay, settle into the villa, and do a dawn-to-dusk bird day with a local guide in Cockpit Country. Or skip it and fly Wednesday with Brittany."],
+  ["Wed Feb 10","Brittany lands about 1:30pm. Late afternoon at Rocklands Bird Sanctuary for the 4pm feeding, when doctor birds and orangequits come to your hand."],
+  ["Thu Feb 11","Green Grotto Caves on the north coast in the morning, then a driver day south: Black River safari through the mangroves (crocodiles, egrets, herons), then swim at YS Falls. Optional rum tasting at Appleton Estate on the way back."],
+  ["Fri Feb 12","Slow morning, then Martha Brae bamboo rafting. After dark: swim in the Luminous Lagoon at Glistening Waters near Falmouth."],
+  ["Sat Feb 13","Breakfast with a view, short ride to MBJ."]
+ ],
+ photoq:"Rocklands Bird Sanctuary Jamaica doctor bird YS Falls",
+ w:{birds:3,caves:2,wild:3,culture:1,hot:2,mix:2,nodrive:2,biolum:2,handsoff:1}},
+
+{id:"cr",name:"Costa Rica",where:"Arenal Volcano & La Fortuna",
+ tagline:"A real volcano, hot springs, and the best birding on this list",
+ scene:{sky:["#CFE5DA","#8EC2A9"],land:"#1F4D35",land2:"#3B7356",motif:"volcano"},
+ passport:true,
+ pitch:"The strongest pick for birding: over 900 species in a country the size of West Virginia. Base at La Fortuna under Arenal Volcano for hanging bridges through the canopy, a lava-field hike, and natural hot springs at night. The catch is flights: Rachel's is long and Brittany's Tampa nonstop flies only Wednesdays and Saturdays.",
+ tags:["900+ bird species","Volcano","Hot springs","Hanging bridges","Passport","Brittany joins Wed"],
+ flights:{rachel:{from:"IAD",to:"SJO",air:"United",ft:"4h 10m out / 5h 30m back",dd:"~8h 30m",lo:450,hi:650},
+          brittany:{from:"TPA",to:"SJO",air:"Breeze (Wed & Sat)",ft:"3h 15m",dd:"~6h 45m (arrives Wed)",lo:250,hi:400}},
+ lodging:{total:500,desc:"1 night near the airport, 2 in La Fortuna, 1 near the airport (~$125/night)"},
+ car:{total:380,desc:"Small SUV with required insurance, 4 days + gas"},
+ daily:"$70–110/day each (bird guide ~$60, hanging bridges ~$30, hot springs $30–70)",
+ watch:"Breeze flies Tampa–San José only Wed and Sat (6:40am out, 8:55am back), so Brittany would fly Wed Feb 10 and the trip is effectively 3 nights together. Rachel's return is about 5.5 hours. Confirm United's Dulles–San José days for Feb.",
+ birds:"Resplendent quetzal (possible), keel-billed toucan, montezuma oropendola, many hummingbirds and tanagers, sunbittern.",
+ days:[
+  ["Tue Feb 9","Rachel lands at San José and stays near the airport in Alajuela. Coffee-farm tour or an early night."],
+  ["Wed Feb 10","Pick up Brittany at 8am. Drive to La Fortuna (~3h) via La Paz Waterfall Gardens, with its hummingbird garden. Evening soak in the hot springs."],
+  ["Thu Feb 11","6am guided birding on the Arenal Observatory Lodge grounds. Mistico Hanging Bridges, then the 1968 lava-flow trail in Arenal Volcano National Park. Night walk for frogs and sloths."],
+  ["Fri Feb 12","Morning at La Fortuna Waterfall. After lunch, drive back toward the airport (~3h) and stay in Alajuela."],
+  ["Sat Feb 13","Brittany's 8:55am flight. Rachel's afternoon flight."]
+ ],
+ photoq:"Arenal Volcano La Fortuna hanging bridges toucan",
+ w:{birds:3,wild:3,mild:3,pack:2,driving:2,hotsprings:3,stretch:1,caves:0}},
+
+{id:"nola",name:"New Orleans",where:"Fat Tuesday, the swamp & Cajun country",
+ tagline:"Land on Mardi Gras day, then swamps and spoonbills",
+ scene:{sky:["#4B3A78","#C25A8C"],land:"#2A2448",land2:"#E3B341",motif:"city"},
+ passport:false,
+ pitch:"Feb 9, 2027 is Mardi Gras day. Fly in early, catch the Zulu and Rex parades, then the city goes quiet on Ash Wednesday and it's yours. The second half is swamps: the Barataria boardwalk, a small-boat swamp tour, and a day trip to Lake Martin, a cypress rookery full of herons, egrets and spoonbills. The shortest travel day for both of you, with no passport.",
+ tags:["Mardi Gras day","Swamp tour","Rookery birding","No passport","Shortest flights","Cool weather"],
+ flights:{rachel:{from:"BWI",to:"MSY",air:"Southwest, Frontier",ft:"2h 45m",dd:"~5h 45m",lo:280,hi:450},
+          brittany:{from:"TPA",to:"MSY",air:"Southwest, Spirit",ft:"1h 45m",dd:"~4h 30m",lo:200,hi:350}},
+ lodging:{total:960,desc:"Marigny / Bywater apartment: Fat Tuesday night ~$360, then ~$200/night"},
+ car:{total:110,desc:"One-day rental for the Lake Martin trip; streetcar and rideshare otherwise"},
+ daily:"$80–120/day each (swamp tour ~$50, great food everywhere)",
+ watch:"Fat Tuesday lodging books up first, so this is the one to decide on soonest. Mid-February highs are around 65°F, so pack layers.",
+ birds:"Roseate spoonbill, great and snowy egrets, little blue heron, anhinga, prothonotary warbler (arriving in March), wintering ducks.",
+ days:[
+  ["Tue Feb 9","Early flights in. Mardi Gras day: Zulu and Rex parades on St. Charles in the morning, costumes in the Marigny in the afternoon. Brass bands on Frenchmen Street at night."],
+  ["Wed Feb 10","Ash Wednesday quiet. Morning boardwalk birding at the Barataria Preserve. Afternoon small-boat swamp tour through cypress and gators."],
+  ["Thu Feb 11","Rent a car for the day. Lake Martin rookery near Breaux Bridge at sunrise (2h drive), boudin and crawfish étouffée, zydeco if anything is on."],
+  ["Fri Feb 12","Garden District walk, City Park and the sculpture garden, a cooking class or a food tour. Dinner somewhere old and fancy."],
+  ["Sat Feb 13","Beignets, then fly home."]
+ ],
+ photoq:"Mardi Gras New Orleans Barataria Preserve Lake Martin rookery",
+ w:{culture:3,nightlife:3,cold:3,noBorder:3,nodrive:2,birds:1,wild:1,festival:3,mix:1,shortflight:1}}
+];
+
+const QUIZ=[
+ {id:"morning",q:"Pick the morning you'd be most excited about.",opts:[
+  {t:"A sunrise boat through thousands of flamingos",s:"Pink everywhere, crocodiles on the bank",w:{flamingo:3,birds:1}},
+  {t:"A misty forest trail hunting a bird I've never seen",s:"Binoculars up, coffee in a thermos",w:{birds:2,mild:1,wild:1}},
+  {t:"Climbing into a cave with old drawings on the walls",s:"Shafts of light, cool rock",w:{caves:3}},
+  {t:"A brass band and a parade at 8am",s:"Costumes, crowds, beads",w:{festival:3,culture:1}}]},
+ {id:"birding",q:"How big a part of this trip should birding be?",opts:[
+  {t:"The main event. I'd hire a guide for a dawn outing.",w:{birds:3}},
+  {t:"A great bonus, a few good spots",w:{birds:1.5}},
+  {t:"Not a priority",w:{birds:-1,culture:1}}]},
+ {id:"water",q:"Pick one water experience.",opts:[
+  {t:"Swim in an underground cave pool",s:"Cenotes",w:{swimcave:3}},
+  {t:"Kayak a bay that glows when you paddle",s:"Bioluminescence",w:{biolum:3}},
+  {t:"Soak in hot springs under a volcano",w:{hotsprings:3}},
+  {t:"I'd rather stay dry",w:{dry:1,cold:1}}]},
+ {id:"weather",q:"What weather do you want in February?",opts:[
+  {t:"Hot and sunny, 80s",w:{hot:2}},
+  {t:"Warm days, cool misty mornings",w:{mild:2}},
+  {t:"Jacket weather is fine (60s)",w:{cold:2}},
+  {t:"Don't care",w:{}}]},
+ {id:"passport",q:"Passport and customs?",opts:[
+  {t:"I'd rather skip it",w:{noBorder:2.5}},
+  {t:"No problem either way",w:{}}]},
+ {id:"budget",q:"How do you feel about cost?",opts:[
+  {t:"As cheap as possible",w:{cheap:3,stretch:-2}},
+  {t:"Around $1,000 for flight + my half of lodging",w:{cheap:1}},
+  {t:"I'll stretch for the right place",w:{stretch:2}}]},
+ {id:"drive",q:"Who's driving?",opts:[
+  {t:"I'll happily drive a rental anywhere",w:{driving:2}},
+  {t:"Short, easy drives only",w:{easydrive:2}},
+  {t:"Someone else, please",w:{nodrive:2,handsoff:1}}]},
+ {id:"pace",q:"What pace?",opts:[
+  {t:"Pack it in, I'll rest at home",w:{pack:2}},
+  {t:"Big mornings, slow afternoons",w:{mix:2}},
+  {t:"Night owl: food, music, people",w:{nightlife:2,culture:1}}]},
+ {id:"travel",q:"How much does travel time matter to you?",opts:[
+  {t:"A lot. Shorter is better.",w:{_travel:3}},
+  {t:"Somewhat",w:{_travel:1.5}},
+  {t:"Not much if the place is great",w:{}}]},
+ {id:"been",q:"Which of these have you already done?",multi:true,hint:"Pick any. These get pushed down your list so you find something new.",opts:DEST.map(d=>({t:d.name,s:d.where,dest:d.id}))}
+];
+
+/* door-to-door minutes, for the travel-time question */
+const DD={pr:{rachel:450,brittany:330},yuc:{rachel:600,brittany:480},jam:{rachel:510,brittany:405},cr:{rachel:510,brittany:405},nola:{rachel:345,brittany:270}};
+
+const cost=(d,p)=>{const f=d.flights[p];const share=Math.round((d.lodging.total+d.car.total)/2);return{lo:f.lo+share,hi:f.hi+share,mid:Math.round((f.lo+f.hi)/2)+share,share}};
+
+function score(answers,person){
+  const res={};
+  for(const d of DEST){
+    let s=0;
+    for(const q of QUIZ){
+      const a=answers[q.id]; if(a==null) continue;
+      if(q.multi){ for(const i of a){ if(q.opts[i].dest===d.id) s-=6; } continue; }
+      const w=q.opts[a].w;
+      for(const k in w){
+        if(k==="_travel"){ const all=DEST.map(x=>DD[x.id][person]); const mn=Math.min(...all),mx=Math.max(...all); s+=w[k]*(1-(DD[d.id][person]-mn)/(mx-mn)); }
+        else s+=w[k]*((d.w[k]||0)/3)*1.0;
+      }
+    }
+    /* gentle budget nudge: cheaper always helps a little, as Rachel asked */
+    const c=cost(d,person).mid; s+= (1100-c)/400;
+    res[d.id]=s;
+  }
+  return res;
+}
+const ranked=sc=>{const ids=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]);const mx=sc[ids[0]],mn=sc[ids[ids.length-1]];return ids.map(id=>({id,s:sc[id],pct:Math.round(55+45*((sc[id]-mn)/((mx-mn)||1)))}))};
+const D=id=>DEST.find(d=>d.id===id);
+
+/* ---------- state ---------- */
+const S={who:null,tab:"quiz",step:0,answers:{rachel:{},brittany:{},},votes:{rachel:null,brittany:null},remote:false,api:null,key:null,timer:null};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+(function load(){const l=store.get("tripfinder");if(l){S.who=l.who||null;S.answers=Object.assign(S.answers,l.answers||{});S.votes=Object.assign(S.votes,l.votes||{})}})();
+const persist=()=>store.set("tripfinder",{who:S.who,answers:S.answers,votes:S.votes});
+const done=p=>QUIZ.filter(q=>!q.multi).every(q=>S.answers[p][q.id]!=null);
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- sync through the Cloudflare worker ----------
+   Same pattern as black-friday: the link carries #api=<worker>&k=<key>&me=<person>.
+   The part after # never reaches GitHub. Each phone polls about every 8 seconds. */
+const CFG="girls-trip-sync";
+function parseLink(str){if(!str)return null;const i=str.indexOf("#");const p=new URLSearchParams(i>=0?str.slice(i+1):str);const api=p.get("api"),key=p.get("k");if(!api||!key)return null;const me=p.get("me");return{api:api.replace(/\/+$/,""),key,me:PEOPLE[me]?me:""}}
+function linkFor(person){const base=location.href.split("#")[0];return `${base}#${new URLSearchParams({api:S.api,k:S.key,me:person})}`}
+function saveCfg(){try{localStorage.setItem(CFG,JSON.stringify({api:S.api,key:S.key}))}catch(e){}}
+async function api(path,opts={}){
+  const headers={Authorization:"Bearer "+S.key,...(opts.headers||{})};
+  if(typeof opts.body==="string")headers["Content-Type"]="application/json";
+  let res;try{res=await fetch(S.api+path,{...opts,headers})}catch(e){throw new Error("Can't reach the sync server. Check your connection.")}
+  let body=null;try{body=await res.json()}catch(e){}
+  if(!res.ok)throw new Error(body?.error||`The sync server answered ${res.status}.`);
+  return body;
+}
+let rev=-1,pushT=null,pending=false;
+async function pull(){
+  const d=await api("/api/state");rev=d.rev;
+  const before=JSON.stringify([S.answers,S.votes]);
+  for(const p of Object.keys(PEOPLE)){const v=d.people?.[p];if(!v)continue;if(p===S.who&&pending)continue;S.answers[p]=v.answers||{};S.votes[p]=v.vote||null;}
+  const was=S.remote;S.remote=true;persist();
+  if(!was||before!==JSON.stringify([S.answers,S.votes]))render();
+}
+async function poll(){
+  if(document.hidden||!S.api||pending)return;
+  try{const r=await api("/api/rev");if(r.rev!==rev)await pull();else if(!S.remote){S.remote=true;render();}}
+  catch(e){if(S.remote){S.remote=false;render();}}
+}
+function startSync(){if(!S.api)return;pull().catch(()=>{S.remote=false;render();});clearInterval(S.timer);S.timer=setInterval(poll,8000);}
+function push(){
+  persist();
+  if(!S.api||!S.who)return;
+  clearTimeout(pushT);pending=true;
+  pushT=setTimeout(async()=>{
+    try{const r=await api("/api/answers/"+S.who,{method:"PUT",body:JSON.stringify({answers:S.answers[S.who],vote:S.votes[S.who]})});
+      if(r.rev===rev+1)rev=r.rev;else rev=-1;S.remote=true;}
+    catch(e){S.remote=false;render();}
+    pending=false;
+  },400);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
+
+/* ---------- photos (Wikimedia Commons, hotlinked) ---------- */
+const PHOTOS={
+ pr:[["Cueva_Ventana_in_Puerto_Rico.jpg","Cueva Ventana"],["El_Yunque_Puerto_Rico.jpg","El Yunque"]],
+ yuc:[["Flamingoes_at_Ría_Lagartos.jpg","Flamingos at Ría Lagartos"],["Cenote_Samula,_Valladolid,_Yucatán_(23693946974).jpg","Cenote Samulá"]],
+ jam:[["Red-billed_streamertail(_Trochilus_polytmus)_adult_male_2.jpg","Doctor bird (red-billed streamertail)"],["Icterus_leucopteryx_Turpial_Jamaiquino_Jamaican_Oriole_(15352565110).jpg","Jamaican oriole"]],
+ cr:[["Arenal_Volcano_as_seen_from_Monteverde.jpg","Arenal Volcano"],["Pharomachrus_mocinno_Monteverde_01.jpg","Resplendent quetzal, Monteverde"]],
+ nola:[["Jean_LaFitte_-_swamp.jpg","Swamp at Jean Lafitte"],["Barataria_Preserve,_Jean_Lafitte_National_Historical_Park_and_Preserve,_Louisiana.jpg","Barataria Preserve"]]
+};
+const photoUrl=f=>"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(f)+"?width=960";
+const photoPage=f=>"https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(f);
+S.photo={};
+function photoTag(id){const p=PHOTOS[id];if(!p)return "";const i=(S.photo[id]||0)%p.length;
+  return `<img src="${photoUrl(p[i][0])}" alt="${esc(p[i][1])}" loading="lazy" referrerpolicy="no-referrer" data-photo="${id}"><span class="shade"></span>${p.length>1?`<button class="next" id="next-${id}" data-next="${id}">Next photo</button>`:""}`}
+function photoCredit(id){const p=PHOTOS[id];if(!p)return "";const i=(S.photo[id]||0)%p.length;return `<p class="credit">Photo: <a href="${photoPage(p[i][0])}" target="_blank" rel="noopener">${esc(p[i][1])}, Wikimedia Commons</a></p>`}
+document.addEventListener("load",e=>{if(e.target.dataset?.photo)e.target.classList.add("ok")},true);
+document.addEventListener("error",e=>{if(e.target.dataset?.photo)e.target.remove()},true);
+
+/* ---------- painted postcards ---------- */
+function paint(cv,d){
+  const r=cv.getBoundingClientRect();const dpr=Math.min(2,window.devicePixelRatio||1);
+  const W=cv.width=Math.max(320,Math.round(r.width*dpr)),H=cv.height=Math.round(W/2);
+  const g=cv.getContext("2d");const sc=d.scene;
+  const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,sc.sky[0]);sky.addColorStop(1,sc.sky[1]);g.fillStyle=sky;g.fillRect(0,0,W,H);
+  let seed=d.id.length*97+d.id.charCodeAt(0);const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  g.fillStyle="rgba(255,255,255,.55)";g.beginPath();g.arc(W*0.78,H*0.28,H*0.11,0,7);g.fill();
+  const ridge=(y,amp,col,n)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,H);for(let i=0;i<=n;i++){const x=i/n*W;g.lineTo(x,y+Math.sin(i*1.3+seed%7)*amp*0.5+(rnd()-.5)*amp)}g.lineTo(W,H);g.fill()};
+  const m=sc.motif;
+  if(m==="volcano"){g.fillStyle=sc.land2;g.beginPath();g.moveTo(W*.2,H);g.lineTo(W*.47,H*.22);g.lineTo(W*.53,H*.22);g.lineTo(W*.85,H);g.fill();
+    g.fillStyle="rgba(255,255,255,.7)";for(let i=0;i<5;i++){g.beginPath();g.arc(W*(.5+i*.03),H*(.17-i*.03),H*(.04+i*.012),0,7);g.fill()}
+    ridge(H*.78,H*.08,sc.land,24);}
+  else if(m==="cliffs"){g.fillStyle="#2C7FB8";g.fillRect(0,H*.62,W,H);g.fillStyle=sc.land;g.beginPath();g.moveTo(0,H*.5);g.lineTo(W*.35,H*.45);g.lineTo(W*.42,H*.62);g.lineTo(W*.42,H);g.lineTo(0,H);g.fill();
+    g.fillStyle=sc.land2;g.beginPath();g.moveTo(W*.6,H);g.lineTo(W*.66,H*.52);g.lineTo(W,H*.48);g.lineTo(W,H);g.fill();
+    g.fillStyle="rgba(255,255,255,.8)";for(let i=0;i<14;i++){g.fillRect(W*(.43+rnd()*.2),H*(.64+rnd()*.3),W*.03,2)}
+    g.strokeStyle="#3D6B35";g.lineWidth=Math.max(2,W/180);for(let i=0;i<6;i++){const x=W*(.05+rnd()*.28),y=H*.5;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-H*.12);g.stroke()}}
+  else if(m==="flamingo"){g.fillStyle="#5FB3B3";g.fillRect(0,H*.6,W,H);ridge(H*.58,H*.04,sc.land,30);g.fillStyle="#5FB3B3";g.fillRect(0,H*.66,W,H);
+    for(let i=0;i<38;i++){const x=rnd()*W,y=H*(.7+rnd()*.25),s=H*(.025+rnd()*.02);g.fillStyle=sc.land2;g.beginPath();g.ellipse(x,y,s*1.3,s*.7,0,0,7);g.fill();g.fillRect(x+s,y-s*2.2,s*.25,s*2);g.strokeStyle=sc.land2;g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x,y+s*2);g.stroke()}}
+  else if(m==="rainforest"){ridge(H*.45,H*.18,"#3E7F5A",18);ridge(H*.62,H*.12,sc.land2,26);
+    for(let i=0;i<26;i++){g.fillStyle=i%2?sc.land:"#16452F";const x=rnd()*W,y=H*(.68+rnd()*.3),r=H*(.06+rnd()*.06);g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+    g.fillStyle="rgba(255,255,255,.35)";g.fillRect(0,H*.5,W,H*.04);}
+  else if(m==="hills"){ridge(H*.42,H*.16,"#5A9A4A",14);ridge(H*.58,H*.14,sc.land2,18);ridge(H*.74,H*.1,sc.land,22);
+    g.fillStyle="rgba(255,255,255,.85)";g.fillRect(W*.62,H*.55,W*.012,H*.25);}
+  else if(m==="city"){g.fillStyle=sc.land;for(let i=0;i<16;i++){const w=W*(.04+rnd()*.05),h=H*(.18+rnd()*.3),x=i/16*W;g.fillRect(x,H-h-H*.12,w,h+H*.12)}
+    for(let i=0;i<80;i++){g.fillStyle=["#E3B341","#7B4BB3","#2E9E5B"][i%3];g.beginPath();g.arc(rnd()*W,rnd()*H*.55,H*.008+rnd()*H*.01,0,7);g.fill()}
+    g.fillStyle="#1A1636";g.fillRect(0,H*.9,W,H*.1);}
+  const v=g.createLinearGradient(0,H*.45,0,H);v.addColorStop(0,"rgba(0,0,0,0)");v.addColorStop(1,"rgba(0,0,0,.5)");g.fillStyle=v;g.fillRect(0,0,W,H);
+}
+function paintAll(){document.querySelectorAll("canvas[data-dest]").forEach(cv=>paint(cv,D(cv.dataset.dest)))}
+
+/* ---------- views ---------- */
+function syncLine(){
+  const other=S.who==="rachel"?"brittany":"rachel";
+  const od=done(other);
+  return `<p class="sync"><span class="dot ${S.remote?"on":""}"></span>${S.remote?"Synced. You'll see each other's answers within a few seconds.":S.api?"Can't reach the sync server right now. Answers are saved on this phone.":"Answers save on this phone. Turn on sync below, or swap share codes."} ${S.who?`${PEOPLE[other].name}: ${od?"quiz done":"not finished yet"}.`:""}</p>`;
+}
+function viewQuiz(){
+  const el=$("#view-quiz");
+  if(!S.who){el.innerHTML=`<div class="panel"><h2>Who's taking the quiz?</h2><p class="q hint">Your answers stay separate, and the combined top 3 appears once you've both finished.</p>
+   <div class="row"><button class="btn pink" id="pick-rachel" data-who="rachel">I'm Rachel</button><button class="btn" id="pick-brittany" data-who="brittany">I'm Brittany</button></div></div>`;return;}
+  const A=S.answers[S.who];
+  if(S.step>=QUIZ.length){
+    el.innerHTML=`<div class="panel"><h2>All done, ${PEOPLE[S.who].name}.</h2><p>Your top 3 and the combined picks are ready.</p><div class="row"><button class="btn pink" id="go-results">See our top 3</button><button class="btn alt" id="restart">Retake the quiz</button></div>${syncLine()}</div>`;return;}
+  const q=QUIZ[S.step];const pct=Math.round(S.step/QUIZ.length*100);
+  const sel=A[q.id];
+  el.innerHTML=`<div class="panel q">
+    <div class="row"><span class="eyebrow">${PEOPLE[S.who].name} · question ${S.step+1} of ${QUIZ.length}</span></div>
+    <div class="progress"><i style="width:${pct}%"></i></div>
+    <h2>${esc(q.q)}</h2>${q.hint?`<p class="hint">${esc(q.hint)}</p>`:""}
+    <div class="opts">${q.opts.map((o,i)=>{const on=q.multi?(sel||[]).includes(i):sel===i;return `<button class="opt ${q.multi?"multi":""}" id="opt-${q.id}-${i}" data-i="${i}" aria-pressed="${on}"><span class="tick"></span><span><b>${esc(o.t)}</b>${o.s?`<span class="sub">${esc(o.s)}</span>`:""}</span></button>`}).join("")}</div>
+    <div class="row"><button class="btn alt" id="q-back" ${S.step===0?"disabled":""}>Back</button><span class="spacer"></span>
+    <button class="btn" id="q-next" ${(!q.multi&&sel==null)?"disabled":""}>${S.step===QUIZ.length-1?"See my results":(q.multi&&!(sel||[]).length?"None of these":"Next")}</button></div>
+  </div>`;
+}
+function pickRow(r,i,p){const d=D(r.id);const c=p?cost(d,p):null;
+  const sub=p?`${d.flights[p].from}→${d.flights[p].to} ${d.flights[p].ft} · ~$${c.mid.toLocaleString()}`:`Rachel ~$${cost(d,"rachel").mid.toLocaleString()} · Brittany ~$${cost(d,"brittany").mid.toLocaleString()}`;
+  return `<button class="pick" id="pick-${p||"both"}-${r.id}" data-open="${r.id}"><span class="rank">${i+1}</span><span class="nm">${esc(d.name)}<small>${esc(sub)}</small><span class="bar"><i style="width:${r.pct}%"></i></span></span><span class="mono">${r.pct}%</span></button>`}
+function combined(){const a=score(S.answers.rachel,"rachel"),b=score(S.answers.brittany,"brittany");const ra=ranked(a),rb=ranked(b);const pa={},pb={};ra.forEach(x=>pa[x.id]=x.pct);rb.forEach(x=>pb[x.id]=x.pct);
+  const sc={};DEST.forEach(d=>{sc[d.id]=(pa[d.id]+pb[d.id])/2-Math.abs(pa[d.id]-pb[d.id])*0.15});
+  return Object.keys(sc).sort((x,y)=>sc[y]-sc[x]).map(id=>({id,pct:Math.round(sc[id]),ra:pa[id],rb:pb[id]}));}
+function shareCode(){try{return btoa(unescape(encodeURIComponent(JSON.stringify({w:S.who,a:S.answers[S.who],v:S.votes[S.who]}))))}catch(e){return""}}
+function viewResults(){
+  const el=$("#view-results");const rd=done("rachel"),bd=done("brittany");
+  const col=p=>{if(!done(p))return `<div class="panel"><span class="eyebrow">${PEOPLE[p].name}'s top 3</span><p class="fine">${PEOPLE[p].name} hasn't finished the quiz yet.</p></div>`;
+    const r=ranked(score(S.answers[p],p)).slice(0,3);return `<div class="panel"><span class="eyebrow">${PEOPLE[p].name}'s top 3</span><div class="podium">${r.map((x,i)=>pickRow(x,i,p)).join("")}</div></div>`};
+  let both="";
+  if(rd&&bd){const c=combined().slice(0,3);const top=D(c[0].id);
+    both=`<div class="panel" style="border-color:var(--flamingo)"><span class="eyebrow">Combined top 3</span><h2>${esc(top.name)} is your best overlap.</h2><p class="fine">Ranked by how much you both liked each place, with a small penalty when one of you liked it a lot more than the other.</p>
+    <div class="podium">${c.map((x,i)=>pickRow(x,i,null)).join("")}</div>${voteBlock(c.map(x=>x.id))}</div>`;}
+  else both=`<div class="panel"><span class="eyebrow">Combined top 3</span><p>Appears once both of you finish the quiz.${!S.who?" Pick your name at the top to start.":""}</p></div>`;
+  el.innerHTML=both+`<div class="cols">${col("rachel")}${col("brittany")}</div>`+sharePanel();
+}
+function voteBlock(ids){
+  const mine=S.who?S.votes[S.who]:null;
+  const v=p=>S.votes[p]?D(S.votes[p]).name:"not yet";
+  const agree=S.votes.rachel&&S.votes.rachel===S.votes.brittany;
+  return `<div style="display:grid;gap:8px;margin-top:4px"><span class="eyebrow">Ready to call it?</span>
+   ${S.who?`<div class="vote">${DEST.map(d=>`<button id="vote-${d.id}" data-vote="${d.id}" aria-pressed="${mine===d.id}">${esc(d.name)}</button>`).join("")}</div>`:""}
+   <p class="fine">Rachel's pick: <b>${esc(v("rachel"))}</b> · Brittany's pick: <b>${esc(v("brittany"))}</b></p>
+   ${agree?`<p class="chip pink" style="justify-self:start">It's a match: ${esc(D(S.votes.rachel).name)}! Book the flights.</p>`:""}</div>`;
+}
+function sharePanel(){
+  if(!S.who) return "";
+  const other=S.who==="rachel"?"brittany":"rachel";
+  const links=S.api?`<div class="row"><button class="btn" id="copy-other-link" data-copylink="${other}">Copy ${PEOPLE[other].name}'s link</button><button class="btn alt" id="copy-my-link" data-copylink="${S.who}">Copy my link</button><span class="fine" id="link-msg"></span></div><p class="fine">Text ${PEOPLE[other].name} her link. It opens the app already synced and already knows it's her. In Safari, Share > Add to Home Screen keeps it handy.</p>`:"";
+  const setup=`<details${S.api?"":" open"}><summary>${S.api?"Sync settings":"Turn on sync"}</summary><div class="setup" style="margin-top:10px">
+    <p class="fine">Paste a trip link, or enter the worker address and key from the GitHub Actions run.</p>
+    <label class="fine" for="sync-api">Worker address</label><input type="text" id="sync-api" placeholder="https://girls-trip.yourname.workers.dev" value="${esc(S.api||"")}" autocapitalize="off" autocorrect="off">
+    <label class="fine" for="sync-key">Key (TRIP_KEY)</label><input type="text" id="sync-key" value="${esc(S.key||"")}" autocapitalize="off" autocorrect="off">
+    <div class="row"><button class="btn" id="sync-save">Connect</button>${S.api?`<button class="btn alt" id="sync-off">Turn off sync</button>`:""}<span class="fine" id="sync-msg"></span></div></div></details>`;
+  return `<div class="panel">${syncLine()}${links}${setup}<details${S.remote||S.api?"":" open"}><summary>Swap answers with a share code</summary>
+   <div style="display:grid;gap:8px;margin-top:10px"><p class="fine">Works without sync. Copy your code and text it to the other person. She pastes it below.</p>
+   <textarea id="mycode" readonly>${esc(shareCode())}</textarea><div class="row"><button class="btn alt" id="copy-code">Copy my code</button><span class="fine" id="copy-msg"></span></div>
+   <label class="fine" for="paste-code">Paste the other person's code</label><textarea id="paste-code" placeholder="Paste here"></textarea>
+   <div class="row"><button class="btn" id="load-code">Load their answers</button><span class="fine" id="load-msg"></span></div></div></details></div>`;
+}
+async function copy(text,msgEl,ok){try{await navigator.clipboard.writeText(text);msgEl.textContent=ok}catch(e){msgEl.textContent=text}}
+function destCard(d,open){
+  const pr=S.who;const rr=done("rachel")?ranked(score(S.answers.rachel,"rachel")):null;
+  const m=(rr&&done("brittany"))?combined().find(x=>x.id===d.id).pct:(pr&&done(pr)?ranked(score(S.answers[pr],pr)).find(x=>x.id===d.id).pct:null);
+  const person=p=>{const f=d.flights[p],c=cost(d,p);const flag=c.mid<=1000?"":c.mid<=2000?" (over $1k goal)":" (over cap)";
+    return `<div class="person"><div class="who-l"><span>${PEOPLE[p].name}</span><span class="mono" style="color:var(--muted);font-weight:500">${f.from}→${f.to}</span></div>
+    <div class="big">$${c.lo.toLocaleString()}–${c.hi.toLocaleString()}</div><div class="fine">est. flight + her half of lodging${d.car.total?" & car":""}${flag}</div>
+    <div class="kv"><span>Round-trip flight</span><span>$${f.lo}–${f.hi}</span></div>
+    <div class="kv"><span>Half of lodging + car</span><span>$${c.share}</span></div>
+    <div class="kv"><span>Nonstop flight</span><span>${f.ft}</span></div>
+    <div class="kv"><span>Door to door, one way</span><span>${f.dd}</span></div>
+    <div class="kv"><span>Airlines</span><span style="font-family:var(--body)">${esc(f.air)}</span></div>
+    <a href="${gf(f.from,f.to)}" target="_blank" rel="noopener">Check live fare ↗</a></div>`};
+  return `<article class="dest" id="dest-${d.id}">
+   <div class="post"><canvas data-dest="${d.id}" aria-hidden="true"></canvas>${photoTag(d.id)}${m!=null?`<span class="match">${m}% match</span>`:""}<div class="stamp"><h3>${esc(d.name)}</h3><p>${esc(d.tagline)}</p></div></div>
+   <div class="dbody">
+    <div class="tags">${d.tags.map(t=>`<span class="chip ${/Passport|Priciest|joins/.test(t)?"warn":/No passport|Cheapest|Shortest/.test(t)?"teal":""}">${esc(t)}</span>`).join("")}</div>
+    <p class="pitch">${esc(d.pitch)}</p>
+    ${photoCredit(d.id)}
+    <div class="links"><a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(d.photoq)}" target="_blank" rel="noopener">See photos of ${esc(d.name)} ↗</a></div>
+    <div class="cost">${person("rachel")}${person("brittany")}</div>
+    <p class="fine"><b>Shared:</b> ${esc(d.lodging.desc)}, ~$${d.lodging.total} total. ${esc(d.car.desc)}, ~$${d.car.total} total. Food and activities: ${esc(d.daily)}.</p>
+    <details ${open?"open":""}><summary>Day-by-day plan, Feb 9–13</summary><div class="days" style="margin-top:12px">${d.days.map(([a,b])=>`<div class="day"><div class="d">${esc(a)}</div><p>${esc(b)}</p></div>`).join("")}</div></details>
+    <p class="birds"><b>Birds to look for:</b> ${esc(d.birds)}</p>
+    <p class="watch"><b>Check before booking:</b> ${esc(d.watch)}</p>
+   </div></article>`;
+}
+function viewPlaces(){
+  const el=$("#view-places");
+  let order=DEST.map(d=>d.id);
+  if(done("rachel")&&done("brittany")) order=combined().map(x=>x.id); else if(S.who&&done(S.who)) order=ranked(score(S.answers[S.who],S.who)).map(x=>x.id);
+  el.innerHTML=order.map((id,i)=>destCard(D(id),i===0)).join("");
+  requestAnimationFrame(paintAll);
+}
+function viewCompare(){
+  const el=$("#view-compare");
+  const rows=DEST.map(d=>{const a=cost(d,"rachel"),b=cost(d,"brittany");return `<tr><td><b>${esc(d.name)}</b><br><span class="fine">${d.passport?"Passport":"No passport"}</span></td><td class="n">$${a.mid.toLocaleString()}<br><span class="fine">${d.flights.rachel.ft.split(" /")[0]}</span></td><td class="n">$${b.mid.toLocaleString()}<br><span class="fine">${d.flights.brittany.ft}</span></td><td class="n">${d.flights.rachel.dd}<br>${d.flights.brittany.dd}</td><td>${esc(d.tags.slice(0,3).join(", "))}</td></tr>`}).join("");
+  el.innerHTML=`<div class="panel"><span class="eyebrow">Side by side</span><p class="fine">Middle of each estimate: flight plus each person's half of lodging and car. Door-to-door is home to front door one way, including airport time.</p></div>
+   <div class="cmp"><table><thead><tr><th>Place</th><th style="text-align:right">Rachel</th><th style="text-align:right">Brittany</th><th style="text-align:right">Door to door (R / B)</th><th>Highlights</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function render(){
+  document.querySelectorAll(".who button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.who===S.who)));
+  document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===S.tab)));
+  ["quiz","results","places","compare"].forEach(t=>$("#view-"+t).hidden=t!==S.tab);
+  if(S.tab==="quiz")viewQuiz(); if(S.tab==="results")viewResults(); if(S.tab==="places")viewPlaces(); if(S.tab==="compare")viewCompare();
+}
+function setWho(w){S.who=w;if(S.api)history.replaceState(null,"",linkFor(w));S.step=done(w)?QUIZ.length:0;persist();render();}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,a");if(!t)return;
+  if(t.dataset.who){setWho(t.dataset.who);return;}
+  if(t.dataset.tab){S.tab=t.dataset.tab;render();window.scrollTo({top:0});return;}
+  if(t.classList.contains("opt")){const q=QUIZ[S.step];const i=+t.dataset.i;const A=S.answers[S.who];
+    if(q.multi){const cur=new Set(A[q.id]||[]);cur.has(i)?cur.delete(i):cur.add(i);A[q.id]=[...cur];render();}
+    else{A[q.id]=i;push();S.step++;render();} push();return;}
+  if(t.id==="q-next"){const q=QUIZ[S.step];if(q.multi&&!S.answers[S.who][q.id])S.answers[S.who][q.id]=[];S.step++;push();if(S.step>=QUIZ.length){S.tab="results";}render();window.scrollTo({top:0});return;}
+  if(t.id==="q-back"){S.step=Math.max(0,S.step-1);render();return;}
+  if(t.id==="restart"){S.step=0;render();return;}
+  if(t.id==="go-results"){S.tab="results";render();return;}
+  if(t.dataset.open){S.tab="places";render();setTimeout(()=>{const c=document.getElementById("dest-"+t.dataset.open);if(c){c.querySelector("details").open=true;c.scrollIntoView({behavior:"smooth"});}},30);return;}
+  if(t.dataset.vote){S.votes[S.who]=S.votes[S.who]===t.dataset.vote?null:t.dataset.vote;push();render();return;}
+  if(t.dataset.next){S.photo[t.dataset.next]=(S.photo[t.dataset.next]||0)+1;const card=document.getElementById("dest-"+t.dataset.next);const det=card.querySelector("details").open;card.outerHTML=destCard(D(t.dataset.next),det);paintAll();return;}
+  if(t.dataset.copylink){copy(linkFor(t.dataset.copylink),$("#link-msg"),"Link copied");return;}
+  if(t.id==="sync-save"){const m=$("#sync-msg");const raw=$("#sync-api").value.trim();const fromLink=parseLink(raw);
+    const apiUrl=(fromLink?fromLink.api:raw).replace(/\/+$/,"");const key=fromLink?fromLink.key:$("#sync-key").value.trim();
+    if(!/^https:\/\//.test(apiUrl)||!key){m.textContent="Enter the https:// worker address and the key.";return;}
+    const prev=[S.api,S.key];S.api=apiUrl;S.key=key;m.textContent="Checking…";
+    api("/api/rev").then(()=>{saveCfg();history.replaceState(null,"",linkFor(S.who));push();startSync();}).catch(err=>{[S.api,S.key]=prev;m.textContent=err.message;});return;}
+  if(t.id==="sync-off"){S.api=null;S.key=null;S.remote=false;clearInterval(S.timer);try{localStorage.removeItem(CFG)}catch(e){}history.replaceState(null,"",location.href.split("#")[0]);render();return;}
+  if(t.id==="copy-code"){const v=$("#mycode").value;const m=$("#copy-msg");navigator.clipboard?.writeText(v).then(()=>m.textContent="Copied").catch(()=>{$("#mycode").select();m.textContent="Selected. Copy it from your keyboard menu."});return;}
+  if(t.id==="load-code"){const m=$("#load-msg");try{const o=JSON.parse(decodeURIComponent(escape(atob($("#paste-code").value.trim()))));if(!PEOPLE[o.w]||typeof o.a!=="object")throw 0;if(o.w===S.who){m.textContent="That's your own code.";return;}S.answers[o.w]=o.a;S.votes[o.w]=o.v||null;persist();render();}catch(err){m.textContent="That code didn't work. Copy the whole thing and try again.";}return;}
+});
+let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(paintAll,150)});
+(function boot(){
+  const l=parseLink(location.hash);let saved=null;try{saved=JSON.parse(localStorage.getItem(CFG))}catch(e){}
+  if(l){S.api=l.api;S.key=l.key;if(l.me)S.who=l.me;saveCfg();persist();}
+  else if(saved&&saved.api&&saved.key){S.api=saved.api;S.key=saved.key;if(S.who)history.replaceState(null,"",linkFor(S.who));}
+  if(S.who&&done(S.who))S.step=QUIZ.length;
+  render();startSync();
+})();
