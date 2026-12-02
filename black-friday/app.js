@@ -1172,7 +1172,8 @@
       spec.render(body, head, entry);
       body.scrollTop = scrollTop;
       const opts2 = body.querySelector(".options");
-      if (opts2) opts2.scrollLeft = optsLeft;
+      // Keep the carousel where it was, unless the picked option changed and moved to the front.
+      if (opts2) opts2.scrollLeft = opts && opts.dataset.lead !== opts2.dataset.lead ? 0 : optsLeft;
     };
     S.sheets.push(entry);
     entry.draw();
@@ -1354,8 +1355,9 @@
     }
     return h(
       "div",
-      { class: "options" },
-      cands.map((c) => optionCard(it, c)),
+      { class: "options", "data-lead": it.chosen || "" },
+      // The picked option goes first; the rest keep the order they were added in.
+      [...cands].sort((a, b) => (b.id === it.chosen) - (a.id === it.chosen)).map((c) => optionCard(it, c)),
       h("button", { class: "opt add", type: "button", onclick: () => editOption(it.id, null), html: ICON.plus + "<span>Add option</span>" })
     );
   }

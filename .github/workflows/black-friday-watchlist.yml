@@ -2,6 +2,8 @@ name: Black Friday watchlist export
 
 # Twice a day through December, copy the products on the list (names, links, prices only;
 # no notes) into black-friday/data/watchlist.json so the daily price check knows what to hunt.
+# Only ideas that at least one of you has sorted into a tier (Must / Want / Maybe) are exported;
+# ideas still under "Not sorted yet" for both of you aren't price-checked.
 on:
   schedule:
     - cron: "0 8,22 * 11,12 *"   # 3 AM and 5 PM Eastern (before the 4 AM price check)
@@ -29,8 +31,10 @@ jobs:
         run: |
           curl -fsS -H "Authorization: Bearer $KEY" https://black-friday.brothernod.workers.dev/api/state -o /tmp/state.json
           mkdir -p black-friday/data
-          jq '{exported: (now | todate), items: [.items[]
+          jq '([(.ranks // {})[] | (.must // []), (.want // []), (.maybe // []) | .[]] | unique) as $sorted
+              | {exported: (now | todate), items: [.items[]
                 | select(.status != "bought" and .status != "passed")
+                | select(.id as $id | $sorted | index($id))
                 | select((.cands // []) | length > 0)
                 | {id, title, qty, low, high, regular, chosen,
                    options: [.cands[] | {id, label, url, price}]}]}' /tmp/state.json > /tmp/watch.json
