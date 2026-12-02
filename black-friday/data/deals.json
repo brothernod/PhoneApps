@@ -24,57 +24,6 @@
         }
       }
     },
-    "leaks": {
-      "best": {
-        "price": 27.0,
-        "store": "Vesternet",
-        "url": "https://vesternet.com/en-us/collections/brands-aqara/products/aqara-water-leak-sensor-t1",
-        "optionId": "leak-t1",
-        "note": "Yesterday's price (ships from UK, duties incl.); still in stock today at £24, US total shown only at checkout. Aztek Computers $33.31 (special order, 1-2 wks); Target only third-party; Best Buy no longer sells new"
-      },
-      "options": {
-        "leak-t1": {
-          "price": 27.0,
-          "store": "Vesternet",
-          "url": "https://vesternet.com/en-us/collections/brands-aqara/products/aqara-water-leak-sensor-t1",
-          "seen": "2026-12-01"
-        }
-      }
-    },
-    "blinds": {
-      "best": {
-        "price": 161.99,
-        "store": "SmartWings",
-        "url": "https://www.smartwingshome.com/collections/roller-shades",
-        "optionId": "blinds-sw",
-        "note": "$179.99 start price less 10% Cyber Monday sitewide (applied in cart, 15% over $1,500), banner still up Dec 2, no end date; size-dependent"
-      },
-      "options": {
-        "blinds-sw": {
-          "price": 161.99,
-          "store": "SmartWings",
-          "url": "https://www.smartwingshome.com/collections/roller-shades",
-          "seen": "2026-12-02"
-        }
-      }
-    },
-    "doorsensor": {
-      "best": {
-        "price": 29.95,
-        "store": "ameriDroid",
-        "url": "https://ameridroid.com/products/aqara-door-and-window-sensor-p2",
-        "optionId": "door-p2",
-        "note": "Regular price, in stock, shipping extra; Aqara store $29.99; Best Buy no longer sells new, Lowe's out of stock"
-      },
-      "options": {
-        "door-p2": {
-          "price": 29.95,
-          "store": "ameriDroid",
-          "url": "https://ameridroid.com/products/aqara-door-and-window-sensor-p2",
-          "seen": "2026-12-02"
-        }
-      }
-    },
     "printer": {
       "best": {
         "price": 789.99,
@@ -105,40 +54,6 @@
           "price": 79.0,
           "store": "Best Buy",
           "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3",
-          "seen": "2026-12-02"
-        }
-      }
-    },
-    "dbcd3615-f19": {
-      "best": {
-        "price": 44.99,
-        "store": "Best Buy",
-        "url": "https://www.bestbuy.com/site/6669002.p",
-        "optionId": "72c46e17-e4c",
-        "note": "XRSENSOR-1PK/E; same $44.99 at Honeywell Home store (XRSENSOR-1PK/U, in stock); Honeywell Store $49.99"
-      },
-      "options": {
-        "72c46e17-e4c": {
-          "price": 44.99,
-          "store": "Best Buy",
-          "url": "https://www.bestbuy.com/site/6669002.p",
-          "seen": "2026-12-02"
-        }
-      }
-    },
-    "3293ad61-52d": {
-      "best": {
-        "price": 229.0,
-        "store": "Brooklinen",
-        "url": "https://www.brooklinen.com/products/flannel-core-sheet-set?variant=40296534835290",
-        "optionId": "2559edb0-394",
-        "note": "Flannel Core King $229 list (per MattressClarity, Nov 11; Brooklinen page shows no prices); 25% off with code BFCM26 ≈ $171.75. Washed Linen Hardcore Bundle is 50% off until 8 AM ET Dec 3 but looks out of stock; Luxe Sateen Hardcore Bundle 25% with code, also looks out of stock; no King price found for either"
-      },
-      "options": {
-        "2559edb0-394": {
-          "price": 229.0,
-          "store": "Brooklinen",
-          "url": "https://www.brooklinen.com/products/flannel-core-sheet-set?variant=40296534835290",
           "seen": "2026-12-02"
         }
       }
