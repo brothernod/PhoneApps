@@ -368,7 +368,7 @@ function destCard(d,open){
     <div class="kv"><span>Airlines</span><span style="font-family:var(--body)">${esc(f.air)}</span></div>
     <a href="${gf(f.from,f.to)}" target="_blank" rel="noopener">Check live fare ↗</a></div>`};
   return `<article class="dest" id="dest-${d.id}">
-   <div class="post"><canvas data-dest="${d.id}" aria-hidden="true"></canvas>${photoTag(d.id)}${m!=null?`<span class="match">${m}% match</span>`:""}<div class="stamp"><h3>${esc(d.name)}</h3><p>${esc(d.tagline)}</p></div></div>
+   <div class="post"><canvas data-dest="${d.id}" aria-hidden="true"></canvas>${photoTag(d.id)}${m!=null?`<span class="match"><b>${m}%</b>match</span>`:""}<div class="stamp"><h3>${esc(d.name)}</h3><p>${esc(d.tagline)}</p></div></div>
    <div class="dbody">
     <div class="tags">${d.tags.map(t=>`<span class="chip ${/Passport|Priciest|joins/.test(t)?"warn":/No passport|Cheapest|Shortest/.test(t)?"teal":""}">${esc(t)}</span>`).join("")}</div>
     <p class="pitch">${esc(d.pitch)}</p>
