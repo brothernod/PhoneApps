@@ -120,7 +120,8 @@
       "why": "A field report from Anthropic's in-person workshop tour for small-business owners, mostly trades and logistics firms. It lays out what actually moved people: security questions first, a guided hands-on build, and hearing peers' solutions. It's a ready-made blueprint for how you'd run your own sessions.",
       "tryThis": "Sketch a 90-minute workshop outline using its pattern: 15 min on data/privacy, 45 min guided build of one real reporting workflow, 30 min of attendees sharing problems — then test it on one local owner or a coworker.",
       "pickReason": "ai-teach hadn't come up since Nov 20, which you finished and tagged work/teach; kept it ~8 min.",
-      "createdAt": "2026-11-27T10:16:00Z"
+      "createdAt": "2026-11-27T10:16:00Z",
+      "somedayAt": "2026-12-02T10:20:00Z"
     },
     {
       "id": "2026-11-30",
@@ -147,7 +148,20 @@
       "tryThis": "Check what GC your batch jobs actually run on today (java -Xlog:gc -version, or look at a job's GC log). If any small RHEL VMs silently use Serial, note that a future upgrade will flip them to G1 and plan a quick memory/pause test.",
       "pickReason": "Java hadn't come up in a week; 7 min fits the 6–10 min sweet spot.",
       "createdAt": "2026-12-01T10:21:13Z"
+    },
+    {
+      "id": "2026-12-02",
+      "date": "2026-12-02",
+      "title": "Why are good developers so wary of agentic development?",
+      "url": "https://martinfowler.com/rachels-ramblings/good-devs-wary.html",
+      "source": "martinfowler.com (Rachel Laycock, Thoughtworks CTO)",
+      "minutes": 8,
+      "topic": "ai-eng",
+      "why": "Thoughtworks' CTO describes a week-long experiment where agents wrote all the code, and what the humans actually spent their time on: domain modeling, boundaries and the feedback harness. It reframes developer skepticism as hard-won production instinct rather than resistance, which is useful whether you're the skeptic, managing one, or pitching AI to leaders.",
+      "tryThis": "Next time an agent-driven change lands, treat a red build as a stop-and-fix signal: add one acceptance or contract test around a batch job's boundary before letting the agent continue, and use the article's 'built is not the same as working in production' line with your junior devs.",
+      "pickReason": "Kept it in the 6–10 min sweet spot from a primary source, with an angle that's useful at work and for teaching — the kinds of value you've tagged.",
+      "createdAt": "2026-12-02T10:20:00Z"
     }
   ],
-  "updatedAt": "2026-12-01T10:21:13Z"
+  "updatedAt": "2026-12-02T10:20:00Z"
 }
