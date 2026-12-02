@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Trip Finder">
+  <meta name="theme-color" content="#FBFCF8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17221F" media="(prefers-color-scheme: dark)">
+  <title>Trip Finder</title>
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">Trip Finder<small>Rachel + Brittany · Feb 9–13, 2027</small></div>
+    <div class="who" role="group" aria-label="Who is using this">
+      <button id="who-rachel" data-who="rachel" aria-pressed="false">Rachel</button>
+      <button id="who-brittany" data-who="brittany" aria-pressed="false">Brittany</button>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Sections"><div class="wrap" role="tablist">
+    <button role="tab" id="tab-quiz" data-tab="quiz" aria-selected="true">Quiz</button>
+    <button role="tab" id="tab-results" data-tab="results" aria-selected="false">Our top 3</button>
+    <button role="tab" id="tab-places" data-tab="places" aria-selected="false">All 5 places</button>
+    <button role="tab" id="tab-compare" data-tab="compare" aria-selected="false">Compare</button>
+  </div></nav>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <span class="eyebrow">Tue Feb 9 → Sat Feb 13 · 4 nights · nonstop flights only</span>
+    <h1>Somewhere new, not a beach chair, and good for birds.</h1>
+    <p>Each of you takes a 2-minute quiz. You'll get your own top 3, then a combined top 3 once both of you are done. Every place has a nonstop from the DC area and from Tampa, a day-by-day plan for these exact dates, and a per-person cost.</p>
+    <div class="facts">
+      <span class="chip teal">Rachel: BWI / IAD / DCA</span>
+      <span class="chip pink">Brittany: TPA</span>
+      <span class="chip">Goal under $1,000 each · cap $2,000</span>
+    </div>
+  </div>
+
+  <section class="view" id="view-quiz" aria-labelledby="tab-quiz"></section>
+  <section class="view" id="view-results" aria-labelledby="tab-results" hidden></section>
+  <section class="view" id="view-places" aria-labelledby="tab-places" hidden></section>
+  <section class="view" id="view-compare" aria-labelledby="tab-compare" hidden></section>
+
+  <p class="fine" style="margin-top:24px">All prices are estimates researched Dec 2, 2026: typical round-trip economy fares for these dates booked about 10 weeks out, plus whole-place rentals (Airbnb or small hotel) split two ways and a shared car where you'd want one. Food and activities aren't included; each card lists a rough daily figure. Tap "Check live fare" before booking. Flight days of the week were checked against airline schedules where published; the ones still worth confirming are flagged on each card.</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
