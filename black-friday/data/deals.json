@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-02T11:41:30Z",
+  "checked": "2026-12-03T09:10:14Z",
   "items": {
     "heater": {
       "best": {
@@ -7,37 +7,37 @@
         "store": "Dyson",
         "url": "https://www.dyson.com/air-treatment/air-purifiers/purifier-hot-cool-gen1-hp10/white",
         "optionId": "heater-hp10",
-        "note": "HP10 back down to $399.99 at Dyson.com (was $529.99), in stock, no end date; same $399.99 at Target (sold by Target). HP1 $449.99 Best Buy (3-Day Sale ends Dec 7); Walmart HP1 $449.95 out of stock"
+        "note": "HP10 $399.99 at Dyson.com (was $529.99), in stock, no end date; same $399.99 at Target (sold by Target). HP1 $449.99 Best Buy (3-Day Sale ends Dec 7); Walmart HP1 $449.95 is sold by Dyson via marketplace; Target HP1 $529.99"
       },
       "options": {
         "heater-hp1": {
           "price": 449.99,
           "store": "Best Buy",
           "url": "https://www.bestbuy.com/product/dyson-purifier-hot-cool-hp1-white-white/J3ZCSY28JF",
-          "seen": "2026-12-02"
+          "seen": "2026-12-03"
         },
         "heater-hp10": {
           "price": 399.99,
           "store": "Dyson",
           "url": "https://www.dyson.com/air-treatment/air-purifiers/purifier-hot-cool-gen1-hp10/white",
-          "seen": "2026-12-02"
+          "seen": "2026-12-03"
         }
       }
     },
     "printer": {
       "best": {
-        "price": 789.99,
+        "price": 799.99,
         "store": "Best Buy",
-        "url": "https://www.bestbuy.com/product/bambu-lab-x2d-combo-3d-printer-gray/CZSQ27566S/sku/6675713?sb_share_source=PDP&loc=pdp_page",
+        "url": "https://www.bestbuy.com/product/bambu-lab-x2d-ams-combo-3d-printer-gray/CZSQ27566S/sku/6675713",
         "optionId": "printer-x2d",
-        "note": "Cyber Deal $789.99 (save $110) still on Best Buy page Dec 2, sold by Best Buy, no end date; another Best Buy page shows $899.99, so check the cart. Bambu store sale ended Dec 1; ~$899 elsewhere"
+        "note": "Best Buy page today shows Save $100 off $899.99 (financing implies $799.99; up from $789.99 on Dec 2, page metadata still says $899.99, so check the cart). Bambu store sale ended Dec 1; Micro Center listed no price"
       },
       "options": {
         "printer-x2d": {
-          "price": 789.99,
+          "price": 799.99,
           "store": "Best Buy",
-          "url": "https://www.bestbuy.com/product/bambu-lab-x2d-combo-3d-printer-gray/CZSQ27566S/sku/6675713?sb_share_source=PDP&loc=pdp_page",
-          "seen": "2026-12-02"
+          "url": "https://www.bestbuy.com/product/bambu-lab-x2d-ams-combo-3d-printer-gray/CZSQ27566S/sku/6675713",
+          "seen": "2026-12-03"
         }
       }
     },
@@ -45,80 +45,16 @@
       "best": {
         "price": 79.0,
         "store": "Best Buy",
-        "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3",
+        "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3/sku/6377586",
         "optionId": "airtags-2",
-        "note": "2nd-gen 4-pack $79 (save $20) confirmed on Best Buy page, ship or pickup, no end date; Amazon also $79 per Dec 1 roundups; Walmart $89 (low stock)"
+        "note": "2nd-gen 4-pack $79 (save $20) on Best Buy page, no end date; Amazon also $79 per MacRumors Dec 1; Walmart $89 (sold by Walmart, low stock)"
       },
       "options": {
         "airtags-2": {
           "price": 79.0,
           "store": "Best Buy",
-          "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3",
-          "seen": "2026-12-02"
-        }
-      }
-    },
-    "bed": {
-      "best": {
-        "price": 1356.48,
-        "store": "Home Depot",
-        "url": "https://homedepot.com/p/Ria-Caramelized-Wood-Frame-King-Platform-Bed-ECO016CA/316522909",
-        "optionId": "07d3df80-6dc",
-        "note": "Ria King now cheapest; Thuma Classic King $1,395; Article Lenia King sale ended, back to $1,399; Azara King $1,979.65 Sportique; Sienna EK $2,168.10 Modern Room Deco (code TODAY may take 10% off, unverified); Catalina King $2,978 Haiku (sold out, ships Jan 2027); Merax not checked (Amazon blocked)"
-      },
-      "options": {
-        "07d3df80-6dc": {
-          "price": 1356.48,
-          "store": "Home Depot",
-          "url": "https://homedepot.com/p/Ria-Caramelized-Wood-Frame-King-Platform-Bed-ECO016CA/316522909",
-          "seen": "2026-12-02"
-        },
-        "56498f5a-269": {
-          "price": 1395.0,
-          "store": "Thuma",
-          "url": "https://thuma.co/collections/king-collection",
-          "seen": "2026-12-02"
-        },
-        "b7934baa-09c": {
-          "price": 1399.0,
-          "store": "Article",
-          "url": "https://www.article.com/product/29606/lenia-king-upholstered-bed-walnut-and-flou-moss",
-          "seen": "2026-12-02"
-        },
-        "c70292a7-32d": {
-          "price": 1979.65,
-          "store": "Sportique",
-          "url": "https://sportique.com/products/greenington-azara-king-platform-bed-caramelized",
-          "seen": "2026-12-02"
-        },
-        "641ed4bb-597": {
-          "price": 2168.1,
-          "store": "Modern Room Deco",
-          "url": "https://www.modernroomdeco.com/products/greenington-sienna-eastern-king-platform-bed-caramelized",
-          "seen": "2026-12-02"
-        },
-        "8707d3f3-dd9": {
-          "price": 2978.0,
-          "store": "Haiku Designs",
-          "url": "https://haikudesigns.com/products/greenington-catalina-bed",
-          "seen": "2026-12-02"
-        }
-      }
-    },
-    "mattress": {
-      "best": {
-        "price": 1199.99,
-        "store": "Costco",
-        "url": "https://www.costco.com/p/-/kirkland-signature-by-stearns-foster-145-pillow-top-lakeridge-mattress/4000277076?preselect=bed+size:king&bvstate=pg:4/ct:r",
-        "optionId": "2232055d-cdc",
-        "note": "NOT on sale: King at regular $1,199.99 (per FinanceBuzz Nov 26; Costco page showed no price today), no instant savings on this item. Only Costco Direct multi-buy promo: buy 2+ Costco Direct items, save $100-$400, through Dec 28. Members only"
-      },
-      "options": {
-        "2232055d-cdc": {
-          "price": 1199.99,
-          "store": "Costco",
-          "url": "https://www.costco.com/p/-/kirkland-signature-by-stearns-foster-145-pillow-top-lakeridge-mattress/4000277076?preselect=bed+size:king&bvstate=pg:4/ct:r",
-          "seen": "2026-12-02"
+          "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3/sku/6377586",
+          "seen": "2026-12-03"
         }
       }
     },
@@ -128,13 +64,47 @@
         "store": "CDW",
         "url": "https://www.cdw.com/product/cyberpower-cp1500pfcrm2u-pfc-sinewave-ups-systems/7130945",
         "optionId": "ups-cp1500",
-        "note": "Everyday price (list $399.95); same $359.95 at Connection (in stock, ships 24-48 hrs); Staples $359.96"
+        "note": "Everyday price (list $399.95); same $359.95 at Newegg (sold by Newegg) and Connection (in stock, ships within 48 hrs); Zoro $474.99"
       },
       "options": {
         "ups-cp1500": {
           "price": 359.95,
           "store": "CDW",
           "url": "https://www.cdw.com/product/cyberpower-cp1500pfcrm2u-pfc-sinewave-ups-systems/7130945",
+          "seen": "2026-12-03"
+        }
+      }
+    },
+    "bed": {
+      "best": {
+        "price": 999.0,
+        "store": "Article",
+        "url": "https://www.article.com/product/26890/cooper-king-low-profile-bed-natural-oak",
+        "optionId": "d876424b-602",
+        "note": "Cooper King Natural Oak $999 at Article (sold only by Article), no sale shown, can be added to cart"
+      },
+      "options": {
+        "d876424b-602": {
+          "price": 999.0,
+          "store": "Article",
+          "url": "https://www.article.com/product/26890/cooper-king-low-profile-bed-natural-oak",
+          "seen": "2026-12-03"
+        }
+      }
+    },
+    "mattress": {
+      "best": {
+        "price": 1199.99,
+        "store": "Costco",
+        "url": "https://www.costco.com/p/-/kirkland-signature-by-stearns-foster-145-pillow-top-lakeridge-mattress/4000277076?preselect=bed+size:king&bvstate=pg:4/ct:r",
+        "optionId": "2232055d-cdc",
+        "note": "NOT on sale: King at regular $1,199.99 as last confirmed Dec 2 (Costco page couldn't be read today, no new sale found). Only Costco Direct multi-buy promo: buy 2+ Costco Direct items, save $100-$400, through Dec 28. Members only"
+      },
+      "options": {
+        "2232055d-cdc": {
+          "price": 1199.99,
+          "store": "Costco",
+          "url": "https://www.costco.com/p/-/kirkland-signature-by-stearns-foster-145-pillow-top-lakeridge-mattress/4000277076?preselect=bed+size:king&bvstate=pg:4/ct:r",
           "seen": "2026-12-02"
         }
       }
