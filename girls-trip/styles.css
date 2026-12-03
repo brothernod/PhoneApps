@@ -231,3 +231,6 @@ body:not([data-tab="quiz"]) .hero{display:none}
 .pinrow{display:flex;flex-wrap:wrap;gap:6px}
 .pinrow .chip{cursor:pointer;font:inherit;font-size:.82rem;font-weight:600;color:var(--ink)}
 .pinrow .chip.on{background:var(--sun);color:#1A1406;border-color:var(--sun)}
+/* size tabs to their labels so the space around each word is even (Quiz vs Compare) */
+nav.tabs .wrap{display:flex;justify-content:space-between;gap:2px;width:100%;box-sizing:border-box}
+nav.tabs button{flex:1 1 auto;padding:8px 10px;min-width:0}
