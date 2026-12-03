@@ -223,7 +223,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
    The part after # never reaches GitHub. Each phone polls about every 8 seconds. */
 const CFG="girls-trip-sync";
 function parseLink(str){if(!str)return null;const i=str.indexOf("#");const p=new URLSearchParams(i>=0?str.slice(i+1):str);const api=p.get("api"),key=p.get("k");if(!api||!key)return null;const me=p.get("me");return{api:api.replace(/\/+$/,""),key,me:PEOPLE[me]?me:""}}
-function linkFor(person){const base=location.href.split("#")[0];return `${base}#${new URLSearchParams({api:S.api,k:S.key,me:person})}`}
+function linkFor(person){const base=(location.origin+location.pathname);return `${base}#${new URLSearchParams({api:S.api,k:S.key,me:person})}`}
 function saveCfg(){try{localStorage.setItem(CFG,JSON.stringify({api:S.api,key:S.key}))}catch(e){}}
 async function api(path,opts={}){
   const headers={Authorization:"Bearer "+S.key,...(opts.headers||{})};
@@ -513,7 +513,7 @@ document.addEventListener("click",e=>{
     if(!/^https:\/\//.test(apiUrl)||!key){m.textContent="Enter the https:// worker address and the key.";return;}
     const prev=[S.api,S.key];S.api=apiUrl;S.key=key;m.textContent="Checking…";
     api("/api/rev").then(()=>{saveCfg();history.replaceState(null,"",linkFor(S.who));push();startSync();}).catch(err=>{[S.api,S.key]=prev;m.textContent=err.message;});return;}
-  if(t.id==="sync-off"){S.api=null;S.key=null;S.remote=false;clearInterval(S.timer);try{localStorage.removeItem(CFG)}catch(e){}history.replaceState(null,"",location.href.split("#")[0]);render();return;}
+  if(t.id==="sync-off"){S.api=null;S.key=null;S.remote=false;clearInterval(S.timer);try{localStorage.removeItem(CFG)}catch(e){}history.replaceState(null,"",(location.origin+location.pathname));render();return;}
   if(t.id==="admin-check"){adminCheck();return;}
   if(t.id==="copy-export"){const v=exportText();$("#export-text").value=v;copy(v,$("#export-msg"),"Copied. Paste it into Claude.");return;}
   if(t.id==="admin-refresh"){api("/api/state").then(d=>{AD.status=d;render();}).catch(err=>{AD.msg=err.message;render();});return;}
@@ -524,7 +524,7 @@ document.addEventListener("click",e=>{
 });
 /* ---------- admin: Jonathan sets up sync and makes each person's link ---------- */
 const AD={api:"",key:"",checked:null,msg:"",status:null};
-function adminLink(p){const base=location.href.split("#")[0];return `${base}#${new URLSearchParams({api:AD.api,k:AD.key,me:p})}`}
+function adminLink(p){const base=(location.origin+location.pathname);return `${base}#${new URLSearchParams({api:AD.api,k:AD.key,me:p})}`}
 function viewAdmin(){
   const ia=$("#admin-api"),ik=$("#admin-key");if(ia&&ik&&AD.msg!=="Checking…"&&!AD.checked){AD.api=ia.value.trim();AD.key=ik.value.trim();}
   if(!AD.api&&S.api){AD.api=S.api;AD.key=S.key;}
@@ -584,3 +584,11 @@ let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(paintAll,15
   if(location.hash==="#admin")S.tab="admin";
   render();startSync();
 })();
+
+/* Self-update: phones (especially home-screen apps) can hold an old copy.
+   If the live version is newer, reload from a fresh URL. Bump with version.json and the ?v= in index.html. */
+const APP_VERSION=18;
+function checkVersion(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
+  if(j&&j.v>APP_VERSION){const u=new URL(location.href);if(u.searchParams.get("v")===String(j.v))return;u.searchParams.set("v",j.v);location.replace(u.toString());}
+}).catch(()=>{});}
+checkVersion();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});

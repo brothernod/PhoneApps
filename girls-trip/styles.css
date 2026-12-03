@@ -138,7 +138,7 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));background:radi
 h1{font-weight:800;letter-spacing:-.02em;line-height:1.05;font-size:clamp(1.5rem,6vw,2.2rem)}
 h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.01em}
 .eyebrow{font-family:var(--mono);font-weight:500;letter-spacing:.12em;color:var(--sun)}
-header.top{background:rgba(6,10,26,.96);border-bottom:1px solid var(--line)}
+header.top{background:var(--bg);border-bottom:1px solid var(--line)}
 .brand{font-family:var(--display);font-weight:800;font-size:1rem;letter-spacing:.02em}
 .brand small{font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;white-space:nowrap;line-height:1.35}
 .brand{min-width:0}
@@ -208,3 +208,5 @@ textarea,input[type=text]{background:var(--paper2);border-color:var(--line);colo
 .book{margin:10px 0;padding:10px 12px;border-radius:12px;background:rgba(255,214,107,.07);border:1px solid rgba(255,214,107,.3);font-size:.9rem}
 .book b{color:var(--sun);font-family:var(--mono);font-weight:500;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
 .book ul{margin:6px 0 0;padding-left:18px}.book li{margin:3px 0}
+/* fade the page out under the floating tab bar so text doesn't peek around it */
+nav.tabs::before{content:"";position:absolute;left:0;right:0;top:-28px;bottom:0;background:linear-gradient(to bottom,rgba(6,10,26,0),var(--bg) 55%);z-index:-1;pointer-events:none}
