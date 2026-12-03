@@ -1,6 +1,6 @@
 # Trip Finder
 
-A quiz for Rachel and Brittany to pick a girls' trip for Tue Feb 9 – Sat Feb 13, 2027. Each of them answers 10 questions and gets a top 3. Once both are done, the app shows a combined top 3, and each can tap a final pick. When the picks match, it says so.
+A quiz for Rachel and Brittney to pick a girls' trip for Tue Feb 9 – Sat Feb 13, 2027. Each of them answers 10 questions and gets a top 3. Once both are done, the app shows a combined top 3, and each can tap a final pick. When the picks match, it says so.
 
 Five places, all with nonstop flights from the DC area and from Tampa: Puerto Rico, Yucatán, Jamaica, Costa Rica and New Orleans. Every place has a per-person cost (her own flight plus half the shared lodging and car), flight and door-to-door times for each of them, a day-by-day plan for those dates, birds to look for, and what to confirm before booking. Prices are estimates researched Dec 2, 2026.
 
@@ -21,7 +21,7 @@ The Cloudflare account and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID
 1. In this repo, go to **Settings > Secrets and variables > Actions** and add one secret: `TRIP_KEY`, any long random string. Use a different one from `BF_LIST_KEY`, so this link can't open the Black Friday list.
 2. Under **Actions > Deploy girls' trip worker**, tap **Run workflow**. The run summary shows the Worker address, for example `https://girls-trip.yourname.workers.dev`.
 3. Open the link above and tap **Setup and links (Jonathan)** at the bottom of the page (or open `…/girls-trip/#admin`). Enter the Worker address and `TRIP_KEY`, then tap **Check and make links**.
-4. Tap **Send to Rachel** and **Send to Brittany**. Each opens the share sheet with a ready-to-send text, and **Copy** is there too. Each link opens the app already synced, and it already knows who's who. No accounts needed.
+4. Tap **Send to Rachel** and **Send to Brittney**. Each opens the share sheet with a ready-to-send text, and **Copy** is there too. Each link opens the app already synced, and it already knows who's who. No accounts needed.
 5. The setup page shows whether each of them has opened the link, finished the quiz, and made a pick. Your phone stays synced without being either of them, so **Our top 3** shows their results as they come in.
 
 ## Running it locally
