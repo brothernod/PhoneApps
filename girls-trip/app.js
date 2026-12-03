@@ -266,11 +266,21 @@ const PHOTOS={
 const photoUrl=f=>"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(f)+"?width=960";
 const photoPage=f=>"https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(f);
 S.photo={};
-function photoTag(id){const p=PHOTOS[id];if(!p)return "";const i=(S.photo[id]||0)%p.length;
-  return `<img src="${photoUrl(p[i][0])}" alt="${esc(p[i][1])}" loading="lazy" referrerpolicy="no-referrer" data-photo="${id}"><span class="shade"></span>${p.length>1?`<button class="next" id="next-${id}" data-next="${id}">Next photo · ${i+1}/${p.length}</button>`:""}`}
-function photoCredit(id){const p=PHOTOS[id];if(!p)return "";const i=(S.photo[id]||0)%p.length;return `<p class="credit">Photo: <a href="${photoPage(p[i][0])}" target="_blank" rel="noopener">${esc(p[i][1])}, Wikimedia Commons</a></p>`}
+function photoTag(id){const p=PHOTOS[id];if(!p)return "";const n=p.length;
+  return `<div class="strip" data-strip="${id}" role="group" aria-roledescription="carousel" aria-label="Photos, swipe or tap for more">${p.map((f,i)=>`<img src="${photoUrl(f[0])}" alt="${esc(f[1])}" ${i?'loading="lazy"':""} referrerpolicy="no-referrer" data-photo="${id}" data-i="${i}" draggable="false">`).join("")}</div><span class="shade"></span>${n>1?`<span class="dots" id="dots-${id}" aria-hidden="true">${p.map((_,i)=>`<i${i===(S.photo[id]||0)?' class="on"':""}></i>`).join("")}</span>`:""}`}
+function photoCredit(id){const p=PHOTOS[id];if(!p)return "";const i=(S.photo[id]||0)%p.length;return `<p class="credit" id="credit-${id}">Photo ${i+1} of ${p.length}: <a href="${photoPage(p[i][0])}" target="_blank" rel="noopener">${esc(p[i][1])}, Wikimedia Commons</a></p>`}
+/* swipe = native horizontal scroll-snap (doesn't fight vertical scrolling); tap left third = back, elsewhere = next */
+function stripIndex(st){return Math.round(st.scrollLeft/Math.max(1,st.clientWidth))}
+function setPhoto(id,i){const p=PHOTOS[id];if(!p)return;i=((i%p.length)+p.length)%p.length;if(S.photo[id]===i)return;S.photo[id]=i;
+  const dots=document.getElementById("dots-"+id);if(dots)[...dots.children].forEach((d,k)=>d.classList.toggle("on",k===i));
+  const cr=document.getElementById("credit-"+id);if(cr)cr.outerHTML=photoCredit(id);}
+function restoreStrips(){document.querySelectorAll(".strip").forEach(st=>{const i=S.photo[st.dataset.strip]||0;if(i)st.scrollLeft=i*st.clientWidth;})}
+document.addEventListener("scroll",e=>{const st=e.target;if(st.classList&&st.classList.contains("strip"))setPhoto(st.dataset.strip,stripIndex(st));},true);
+document.addEventListener("click",e=>{const st=e.target.closest&&e.target.closest(".post");if(!st)return;const strip=st.querySelector(".strip");if(!strip||e.target.closest("a,button"))return;
+  const r=strip.getBoundingClientRect(),n=strip.children.length;let i=stripIndex(strip)+((e.clientX-r.left)<r.width/3?-1:1);i=(i+n)%n;
+  strip.scrollTo({left:i*strip.clientWidth,behavior:Math.abs(i-stripIndex(strip))>1?"auto":"smooth"});});
 document.addEventListener("load",e=>{if(e.target.dataset?.photo)e.target.classList.add("ok")},true);
-document.addEventListener("error",e=>{if(e.target.dataset?.photo)e.target.remove()},true);
+document.addEventListener("error",e=>{if(e.target.dataset?.photo)e.target.style.visibility="hidden"},true);
 
 /* ---------- painted postcards ---------- */
 function paint(cv,d){
@@ -404,7 +414,7 @@ function viewPlaces(){
   let order=DEST.map(d=>d.id);
   if(done("rachel")&&done("brittany")) order=combined().map(x=>x.id); else if(S.who&&done(S.who)) order=ranked(score(S.answers[S.who],S.who)).map(x=>x.id);
   const how=(done("rachel")&&done("brittany"))?"In order of your combined match.":(S.who&&done(S.who))?`In order of ${PEOPLE[S.who].name}'s match.`:"Take the quiz to sort these by match.";
-  el.innerHTML=`<div><span class="eyebrow">All 5 places</span><p class="fine" style="margin:4px 0 0">${how} Tap a photo for more, and open each plan for the day-by-day.</p></div>`+order.map((id,i)=>destCard(D(id),i===0)).join("");
+  el.innerHTML=`<div><span class="eyebrow">All 5 places</span><p class="fine" style="margin:4px 0 0">${how} Swipe or tap a photo for more, and open each plan for the day-by-day.</p></div>`+order.map((id,i)=>destCard(D(id),i===0)).join("");
   requestAnimationFrame(paintAll);
 }
 function viewCompare(){
@@ -487,6 +497,7 @@ function render(){
   ["quiz","results","places","compare","admin"].forEach(t=>$("#view-"+t).hidden=t!==S.tab);
   document.body.dataset.tab=S.tab;
   heroMap();
+  requestAnimationFrame(restoreStrips);
   if(S.tab==="quiz")viewQuiz(); if(S.tab==="results")viewResults(); if(S.tab==="places")viewPlaces(); if(S.tab==="compare")viewCompare(); if(S.tab==="admin")viewAdmin();
 }
 function setWho(w){S.who=w;if(S.api)history.replaceState(null,"",linkFor(w));S.step=done(w)?QUIZ.length:0;persist();render();}
@@ -503,7 +514,6 @@ document.addEventListener("click",e=>{
   if(t.id==="go-results"){S.tab="results";render();return;}
   if(t.dataset.open){S.tab="places";render();setTimeout(()=>{const c=document.getElementById("dest-"+t.dataset.open);if(c){c.querySelector("details").open=true;c.scrollIntoView({behavior:"smooth"});}},30);return;}
   if(t.dataset.vote){S.votes[S.who]=S.votes[S.who]===t.dataset.vote?null:t.dataset.vote;push();render();return;}
-  if(t.dataset.next){S.photo[t.dataset.next]=(S.photo[t.dataset.next]||0)+1;const card=document.getElementById("dest-"+t.dataset.next);const det=card.querySelector("details").open;card.outerHTML=destCard(D(t.dataset.next),det);paintAll();return;}
   if(t.dataset.copylink){copy(linkFor(t.dataset.copylink),$("#link-msg"),"Link copied");return;}
   if(t.id==="sync-save"){const m=$("#sync-msg");const raw=$("#sync-api").value.trim();const fromLink=parseLink(raw);
     const apiUrl=(fromLink?fromLink.api:raw).replace(/\/+$/,"");const key=fromLink?fromLink.key:$("#sync-key").value.trim();
@@ -584,7 +594,7 @@ let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(paintAll,15
 
 /* Self-update: phones (especially home-screen apps) can hold an old copy.
    If the live version is newer, reload from a fresh URL. Bump with version.json and the ?v= in index.html. */
-const APP_VERSION=21;
+const APP_VERSION=22;
 function checkVersion(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
   if(j&&j.v>APP_VERSION){const u=new URL(location.href);if(u.searchParams.get("v")===String(j.v))return;u.searchParams.set("v",j.v);location.replace(u.toString());}
 }).catch(()=>{});}
