@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
-  <link rel="stylesheet" href="styles.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=23">
 </head>
 <body>
 <header class="top">
@@ -28,8 +28,9 @@
   </div>
   <nav class="tabs" aria-label="Sections"><div class="wrap" role="tablist">
     <button role="tab" id="tab-quiz" data-tab="quiz" aria-selected="true">Quiz</button>
-    <button role="tab" id="tab-results" data-tab="results" aria-selected="false">Our top 3</button>
-    <button role="tab" id="tab-places" data-tab="places" aria-selected="false">All 5 places</button>
+    <button role="tab" id="tab-results" data-tab="results" aria-selected="false">Top 3</button>
+    <button role="tab" id="tab-map" data-tab="map" aria-selected="false">Map</button>
+    <button role="tab" id="tab-places" data-tab="places" aria-selected="false">Places</button>
     <button role="tab" id="tab-compare" data-tab="compare" aria-selected="false">Compare</button>
   </div></nav>
 </header>
@@ -49,6 +50,7 @@
 
   <section class="view" id="view-quiz" aria-labelledby="tab-quiz"></section>
   <section class="view" id="view-results" aria-labelledby="tab-results" hidden></section>
+  <section class="view" id="view-map" aria-labelledby="tab-map" hidden></section>
   <section class="view" id="view-places" aria-labelledby="tab-places" hidden></section>
   <section class="view" id="view-compare" aria-labelledby="tab-compare" hidden></section>
   <section class="view" id="view-admin" aria-label="Setup" hidden></section>
@@ -56,6 +58,6 @@
   <p class="fine" style="margin-top:24px">All prices are estimates researched Dec 2, 2026 for Wed Feb 10 – Sat Feb 13: typical round-trip economy fares for these dates booked about 10 weeks out, plus whole-place rentals (Airbnb or small hotel) split two ways and a shared car where you'd want one. Food and activities aren't included; each card lists a rough daily figure. Tap "Check live fare" before booking. Flight days of the week were checked against airline schedules where published; the ones still worth confirming are flagged on each card.</p>
   <p style="margin-top:16px"><button class="btn alt" id="open-admin" data-tab="admin" type="button">Setup and links (Jonathan)</button></p>
 </main>
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
