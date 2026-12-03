@@ -1,4 +1,4 @@
-const PEOPLE={rachel:{name:"Rachel",home:"Gaithersburg, MD"},brittany:{name:"Brittany",home:"St. Pete, FL"}};
+const PEOPLE={rachel:{name:"Rachel",home:"Gaithersburg, MD"},brittany:{name:"Brittney",home:"St. Pete, FL"}};
 const gf=(from,to)=>"https://www.google.com/travel/flights?q="+encodeURIComponent(`Flights to ${to} from ${from} on 2027-02-09 through 2027-02-13 nonstop`);
 
 /* scene: palette for the painted postcard (sky top, sky bottom, land, accent) + motif */
@@ -60,20 +60,20 @@ const DEST=[
  scene:{sky:["#FFE29A","#F2A65A"],land:"#245C2E",land2:"#3E8A3E",motif:"hills"},
  passport:true,
  pitch:"Skip the all-inclusive strip. Jamaica has more endemic birds than any other Caribbean island (about 30), and at Rocklands Bird Sanctuary the national bird, the doctor bird hummingbird, will drink from a feeder in your hand. Add a crocodile river safari, a cave, waterfalls, and a glowing lagoon at night under a dark new-moon sky.",
- tags:["~30 endemic birds","Hand-feed hummingbirds","Caves","River safari","Passport","Brittany joins Wed"],
+ tags:["~30 endemic birds","Hand-feed hummingbirds","Caves","River safari","Passport","Brittney joins Wed"],
  flights:{rachel:{from:"BWI",to:"MBJ",air:"Southwest",ft:"3h 35m",dd:"~8h 30m",lo:360,hi:520},
           brittany:{from:"TPA",to:"MBJ",air:"Breeze (Wed & Sat only)",ft:"2h 05m",dd:"~6h 45m (arrives Wed)",lo:220,hi:360}},
  lodging:{total:420,desc:"Hillside villa or guesthouse above Montego Bay, 3 nights together (~$140/night; add ~$140 if Rachel comes Tuesday)"},
  car:{total:450,desc:"Local driver-guide for 2 days instead of a rental (driving is on the left)"},
  daily:"$60–100/day each (Rocklands ~$20, Black River safari ~$30, Luminous Lagoon ~$40, rafting ~$75)",
- watch:"Hurricane Melissa hit western Jamaica hard in October 2025. Most attractions had reopened by spring 2026, with YS Falls back in January and the Black River safari boats running again by March, but confirm each stop is open when you book. Brittany's only Tampa nonstop is Breeze on Wednesdays and Saturdays (about 11:30am out), so the trip is 3 nights together.",
+ watch:"Hurricane Melissa hit western Jamaica hard in October 2025. Most attractions had reopened by spring 2026, with YS Falls back in January and the Black River safari boats running again by March, but confirm each stop is open when you book. Brittney's only Tampa nonstop is Breeze on Wednesdays and Saturdays (about 11:30am out), so the trip is 3 nights together.",
  birds:"Red-billed streamertail (doctor bird), Jamaican tody, Jamaican mango, orangequit, Jamaican woodpecker, yellow-billed and black-billed parrots, Jamaican lizard-cuckoo, chestnut-bellied cuckoo, arrowhead warbler, Jamaican spindalis, Jamaican owl at dusk.",
  cute:"Hummingbirds landing on your finger, crocodiles on the Black River, bats in the caves, and an optional ride where the horses swim out into the sea near Montego Bay (check it's running).",
  spots:"Rocklands Bird Sanctuary (feeding in the afternoon); Cockpit Country around Windsor and Barbecue Bottom Road with a local guide for parrots and cuckoos; the Black River morass for herons, egrets and crocodiles.",
- book:["Brittany's Breeze fare early: only two flights a week","Driver-guide for Thu and Fri","Cockpit Country bird guide if Rachel comes Tuesday","Luminous Lagoon night boat (Glistening Waters) and Martha Brae rafting"],
+ book:["Brittney's Breeze fare early: only two flights a week","Driver-guide for Thu and Fri","Cockpit Country bird guide if Rachel comes Tuesday","Luminous Lagoon night boat (Glistening Waters) and Martha Brae rafting"],
  days:[
-  ["Tue Feb 9","Rachel only (optional): land in Montego Bay and spend the afternoon birding Cockpit Country with a local guide, with a look into Windsor Great Cave. Or skip it and fly Wednesday with Brittany."],
-  ["Wed Feb 10","Brittany lands about 1:30pm. Straight to Rocklands Bird Sanctuary, 25 minutes from the airport, for the late-afternoon feeding, when doctor birds and orangequits come to your hand."],
+  ["Tue Feb 9","Rachel only (optional): land in Montego Bay and spend the afternoon birding Cockpit Country with a local guide, with a look into Windsor Great Cave. Or skip it and fly Wednesday with Brittney."],
+  ["Wed Feb 10","Brittney lands about 1:30pm. Straight to Rocklands Bird Sanctuary, 25 minutes from the airport, for the late-afternoon feeding, when doctor birds and orangequits come to your hand."],
   ["Thu Feb 11","South-coast day with your driver (about 1h 45m each way): YS Falls in the morning, then the Black River safari through the mangroves (crocodiles, egrets, herons). Optional rum tour at Appleton Estate on the way back."],
   ["Fri Feb 12","North-coast day: Green Grotto Caves in the morning, then Martha Brae bamboo rafting near Falmouth. After dark, swim or boat in the Luminous Lagoon at Glistening Waters, just down the road."],
   ["Sat Feb 13","Breakfast with a view, short ride to MBJ."]
@@ -85,24 +85,24 @@ const DEST=[
  tagline:"A real volcano, hot springs, sloths, and the best birding on this list",
  scene:{sky:["#CFE5DA","#8EC2A9"],land:"#1F4D35",land2:"#3B7356",motif:"volcano"},
  passport:true,
- pitch:"The strongest pick for birding (over 900 species in a country the size of West Virginia) and for cute animals: sloths, tree frogs, monkeys and toucans. Base at La Fortuna under Arenal Volcano for hanging bridges through the canopy, a lava-field hike, and natural hot springs at night. The catch is flights: Rachel's is the longest on the list and Brittany's Tampa nonstop flies only Wednesdays and Saturdays.",
- tags:["900+ bird species","Sloths","Volcano","Hot springs","Hanging bridges","Passport","Brittany joins Wed"],
+ pitch:"The strongest pick for birding (over 900 species in a country the size of West Virginia) and for cute animals: sloths, tree frogs, monkeys and toucans. Base at La Fortuna under Arenal Volcano for hanging bridges through the canopy, a lava-field hike, and natural hot springs at night. The catch is flights: Rachel's is the longest on the list and Brittney's Tampa nonstop flies only Wednesdays and Saturdays.",
+ tags:["900+ bird species","Sloths","Volcano","Hot springs","Hanging bridges","Passport","Brittney joins Wed"],
  flights:{rachel:{from:"IAD",to:"SJO",air:"United",ft:"~4h 45m",dd:"~8h 30m",lo:450,hi:650},
           brittany:{from:"TPA",to:"SJO",air:"Breeze (Wed & Sat)",ft:"3h 15m",dd:"~6h 45m (arrives Wed)",lo:250,hi:400}},
  lodging:{total:560,desc:"1 night near the airport, 2 in La Fortuna, 1 near the airport (~$140/night; February is peak dry season)"},
  car:{total:450,desc:"Small SUV with the mandatory insurance, 4 days + gas"},
  daily:"$70–110/day each (bird guide ~$60–80, hanging bridges ~$30, hot springs $30–70)",
- watch:"Breeze flies Tampa–San José only Wed and Sat (about 6:40am out, landing around 9am), so Brittany flies Wed Feb 10 and the trip is 3 nights together. Rental quotes in Costa Rica rarely include the mandatory insurance; budget for it. Rachel's flight is over the 4-hour goal.",
+ watch:"Breeze flies Tampa–San José only Wed and Sat (about 6:40am out, landing around 9am), so Brittney flies Wed Feb 10 and the trip is 3 nights together. Rental quotes in Costa Rica rarely include the mandatory insurance; budget for it. Rachel's flight is over the 4-hour goal.",
  birds:"Keel-billed toucan, collared aracari, crested guan, great curassow, snowcap and other hummingbirds, sunbittern on the rivers, Montezuma oropendola, many tanagers. Resplendent quetzal is possible around Poás on the drive, not at Arenal.",
  cute:"Sloths (a guided sloth walk in La Fortuna almost always finds a few), red-eyed tree frogs and poison-dart frogs on the night walk, howler monkeys, coatis and toucans.",
  spots:"Arenal Observatory Lodge grounds at dawn (sells day passes to non-guests); Mistico Hanging Bridges for canopy-level birds; La Paz Waterfall Gardens' hummingbird garden on the drive; the cloud forest near Vara Blanca for a shot at a quetzal.",
- book:["Brittany's Breeze fare: only two flights a week","Guided sloth walk and night frog walk in La Fortuna","SUV rental with insurance included in the quote","6am bird guide at Arenal Observatory Lodge","Hot springs entry (Ecotermales sells timed slots)"],
+ book:["Brittney's Breeze fare: only two flights a week","Guided sloth walk and night frog walk in La Fortuna","SUV rental with insurance included in the quote","6am bird guide at Arenal Observatory Lodge","Hot springs entry (Ecotermales sells timed slots)"],
  days:[
   ["Tue Feb 9","Rachel lands in San José and stays near the airport in Alajuela. Coffee-farm tour or an early night."],
-  ["Wed Feb 10","Pick up Brittany around 9am. Drive to La Fortuna (about 3½ hours) via Vara Blanca and La Paz Waterfall Gardens' hummingbird garden. Evening soak in the hot springs."],
+  ["Wed Feb 10","Pick up Brittney around 9am. Drive to La Fortuna (about 3½ hours) via Vara Blanca and La Paz Waterfall Gardens' hummingbird garden. Evening soak in the hot springs."],
   ["Thu Feb 11","6am guided birding on the Arenal Observatory Lodge grounds. Mistico Hanging Bridges, then the 1968 lava-flow trail in Arenal Volcano National Park. Night walk for frogs and sloths."],
   ["Fri Feb 12","Morning sloth walk, then La Fortuna Waterfall. After lunch, drive back toward the airport (about 3 hours) and stay in Alajuela."],
-  ["Sat Feb 13","Early flights home: Brittany's Breeze and Rachel's United."]
+  ["Sat Feb 13","Early flights home: Brittney's Breeze and Rachel's United."]
  ],
  photoq:"Arenal Volcano La Fortuna hanging bridges toucan",
  w:{cute:3,sloth:3,monkeys:2,handbird:1,birds:3,wild:3,mild:3,pack:2,driving:2,hotsprings:3,stretch:1,caves:0}},
@@ -317,7 +317,7 @@ function syncLine(){
 function viewQuiz(){
   const el=$("#view-quiz");
   if(!S.who){el.innerHTML=`<div class="panel"><h2>Who's taking the quiz?</h2><p class="q hint">Your answers stay separate, and the combined top 3 appears once you've both finished.</p>
-   <div class="row"><button class="btn pink" id="pick-rachel" data-who="rachel">I'm Rachel</button><button class="btn" id="pick-brittany" data-who="brittany">I'm Brittany</button></div></div>`;return;}
+   <div class="row"><button class="btn pink" id="pick-rachel" data-who="rachel">I'm Rachel</button><button class="btn" id="pick-brittany" data-who="brittany">I'm Brittney</button></div></div>`;return;}
   const A=S.answers[S.who];
   if(S.step>=QUIZ.length){
     el.innerHTML=`<div class="panel"><h2>All done, ${PEOPLE[S.who].name}.</h2><p>Your top 3 and the combined picks are ready.</p><div class="row"><button class="btn pink" id="go-results">See our top 3</button><button class="btn alt" id="restart">Retake the quiz</button></div>${syncLine()}</div>`;return;}
@@ -333,7 +333,7 @@ function viewQuiz(){
   </div>`;
 }
 function pickRow(r,i,p){const d=D(r.id);const c=p?cost(d,p):null;
-  const sub=p?`${d.flights[p].from}→${d.flights[p].to} ${d.flights[p].ft} · ~$${c.mid.toLocaleString()}`:`Rachel ~$${cost(d,"rachel").mid.toLocaleString()} · Brittany ~$${cost(d,"brittany").mid.toLocaleString()}`;
+  const sub=p?`${d.flights[p].from}→${d.flights[p].to} ${d.flights[p].ft} · ~$${c.mid.toLocaleString()}`:`Rachel ~$${cost(d,"rachel").mid.toLocaleString()} · Brittney ~$${cost(d,"brittany").mid.toLocaleString()}`;
   return `<button class="pick" id="pick-${p||"both"}-${r.id}" data-open="${r.id}"><span class="rank">${i+1}</span><span class="nm">${esc(d.name)}<small>${esc(sub)}</small><span class="bar"><i style="width:${r.pct}%"></i></span></span><span class="mono">${r.pct}%</span></button>`}
 function combined(){const a=score(S.answers.rachel,"rachel"),b=score(S.answers.brittany,"brittany");const ra=ranked(a),rb=ranked(b);const pa={},pb={};ra.forEach(x=>pa[x.id]=x.pct);rb.forEach(x=>pb[x.id]=x.pct);
   const sc={};DEST.forEach(d=>{sc[d.id]=(pa[d.id]+pb[d.id])/2-Math.abs(pa[d.id]-pb[d.id])*0.15});
@@ -356,7 +356,7 @@ function voteBlock(ids){
   const agree=S.votes.rachel&&S.votes.rachel===S.votes.brittany;
   return `<div style="display:grid;gap:8px;margin-top:4px"><span class="eyebrow">Ready to call it?</span>
    ${S.who?`<div class="vote">${DEST.map(d=>`<button id="vote-${d.id}" data-vote="${d.id}" aria-pressed="${mine===d.id}">${esc(d.name)}</button>`).join("")}</div>`:""}
-   <p class="fine">Rachel's pick: <b>${esc(v("rachel"))}</b> · Brittany's pick: <b>${esc(v("brittany"))}</b></p>
+   <p class="fine">Rachel's pick: <b>${esc(v("rachel"))}</b> · Brittney's pick: <b>${esc(v("brittany"))}</b></p>
    ${agree?`<p class="chip pink" style="justify-self:start">It's a match: ${esc(D(S.votes.rachel).name)}! Book the flights.</p>`:""}</div>`;
 }
 function sharePanel(){
@@ -415,7 +415,7 @@ function viewCompare(){
   const el=$("#view-compare");
   const rows=DEST.map(d=>{const a=cost(d,"rachel"),b=cost(d,"brittany");return `<tr><td><b>${esc(d.name)}</b><br><span class="fine">${d.passport?"Passport":"No passport"}</span></td><td class="n">$${a.mid.toLocaleString()}<br><span class="fine">${d.flights.rachel.ft.split(" /")[0]}</span></td><td class="n">$${b.mid.toLocaleString()}<br><span class="fine">${d.flights.brittany.ft}</span></td><td class="n">${d.flights.rachel.dd}<br>${d.flights.brittany.dd}</td><td>${esc(d.tags.slice(0,3).join(", "))}</td></tr>`}).join("");
   el.innerHTML=`<div class="panel"><span class="eyebrow">Side by side</span><p class="fine">Middle of each estimate: flight plus each person's half of lodging and car. Door-to-door is home to front door one way, including airport time.</p></div>
-   <div class="cmp"><table><thead><tr><th>Place</th><th style="text-align:right">Rachel</th><th style="text-align:right">Brittany</th><th style="text-align:right">Door to door (R / B)</th><th>Highlights</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+   <div class="cmp"><table><thead><tr><th>Place</th><th style="text-align:right">Rachel</th><th style="text-align:right">Brittney</th><th style="text-align:right">Door to door (R / B)</th><th>Highlights</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 /* ---------- the night map: two flight paths that meet at the winning place ---------- */
 const AP={BWI:[-76.67,39.18],IAD:[-77.46,38.95],TPA:[-82.53,27.98],SJU:[-66.0,18.44],CUN:[-86.88,21.04],MBJ:[-77.91,18.5],SJO:[-84.2,9.99],MSY:[-90.26,29.99]};
@@ -477,7 +477,7 @@ function heroMap(){
       ${lbl(A,"RACHEL · DC AREA","#4FF3E0",4)}${lbl(B,"BRITTANY · TAMPA","#FF5FA2",4)}`;
     cap=`<div><span class="eyebrow">Two cities, one trip</span><div style="font-family:var(--display);font-weight:800;font-size:1.5rem;line-height:1.05;letter-spacing:-.02em">Where do you meet?</div></div>`;
   }
-  el.innerHTML=`<svg viewBox="0 0 ${MW} ${MH}" role="img" aria-label="${w?esc("Map: Rachel and Brittany's flight paths meeting in "+D(w.id).name):"Map of the DC area and Tampa"}">
+  el.innerHTML=`<svg viewBox="0 0 ${MW} ${MH}" role="img" aria-label="${w?esc("Map: Rachel and Brittney's flight paths meeting in "+D(w.id).name):"Map of the DC area and Tampa"}">
     <defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <radialGradient id="halo"><stop offset="0" stop-color="#FFD66B" stop-opacity=".5"/><stop offset="1" stop-color="#FFD66B" stop-opacity="0"/></radialGradient>
     <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#2A3D72"/></pattern>
@@ -534,14 +534,14 @@ function viewAdmin(){
     <input type="text" id="link-${p}" readonly value="${esc(adminLink(p))}">
     <div class="row"><button class="btn${p==="rachel"?" pink":""}" id="share-${p}" data-sharelink="${p}">Send to ${PEOPLE[p].name}</button><button class="btn alt" id="copy-${p}" data-copyadmin="${p}">Copy</button><span class="fine" id="msg-${p}"></span></div>
     <p class="fine">Opening it on her phone starts the quiz as ${PEOPLE[p].name}, already synced. Saving it to her home screen keeps it handy.</p></div>`;
-  el.innerHTML=`<div class="panel"><span class="eyebrow">Setup for Jonathan</span><h2>Make Rachel's and Brittany's links</h2>
+  el.innerHTML=`<div class="panel"><span class="eyebrow">Setup for Jonathan</span><h2>Make Rachel's and Brittney's links</h2>
     <p class="fine">Enter the Worker address from the "Deploy girls' trip worker" run summary and your TRIP_KEY secret. Each link carries the key after the #, which never reaches GitHub, so only send them by text.</p>
     <label class="fine" for="admin-api">Worker address</label><input type="text" id="admin-api" placeholder="https://girls-trip.yourname.workers.dev" value="${esc(AD.api)}" autocapitalize="off" autocorrect="off" spellcheck="false">
     <label class="fine" for="admin-key">Key (TRIP_KEY)</label><input type="text" id="admin-key" value="${esc(AD.key)}" autocapitalize="off" autocorrect="off" spellcheck="false">
     <div class="row"><button class="btn" id="admin-check">Check and make links</button><span class="fine" id="admin-msg">${esc(AD.msg)}</span></div></div>
     ${AD.checked!==null?`<div class="cost">${card("rachel")}${card("brittany")}</div>`:""}
     ${(AD.checked||S.api)?`<div class="panel"><span class="eyebrow">Their answers</span><h2>Share the results with Claude</h2><p class="fine">Everything they've answered so far, in plain words, plus each person's top 3, the combined top 3 and their picks. Copy it and paste it into your Claude chat to get bonus ideas that fit.</p><textarea id="export-text" readonly style="min-height:160px">${esc(exportText())}</textarea><div class="row"><button class="btn pink" id="copy-export">Copy answers for Claude</button><span class="fine" id="export-msg"></span></div></div>`:""}
-    ${AD.checked?`<div class="panel"><span class="eyebrow">This phone</span><p class="fine">This phone is now synced too, without being Rachel or Brittany, so you can open "Our top 3" to watch their answers come in.</p><div class="row"><button class="btn alt" id="admin-refresh">Refresh status</button></div></div>`:""}`;
+    ${AD.checked?`<div class="panel"><span class="eyebrow">This phone</span><p class="fine">This phone is now synced too, without being Rachel or Brittney, so you can open "Our top 3" to watch their answers come in.</p><div class="row"><button class="btn alt" id="admin-refresh">Refresh status</button></div></div>`:""}`;
 }
 function exportText(){
   const L=[`Trip Finder answers, exported ${new Date().toLocaleString()}`,""];
