@@ -403,7 +403,8 @@ function viewPlaces(){
   const el=$("#view-places");
   let order=DEST.map(d=>d.id);
   if(done("rachel")&&done("brittany")) order=combined().map(x=>x.id); else if(S.who&&done(S.who)) order=ranked(score(S.answers[S.who],S.who)).map(x=>x.id);
-  el.innerHTML=order.map((id,i)=>destCard(D(id),i===0)).join("");
+  const how=(done("rachel")&&done("brittany"))?"In order of your combined match.":(S.who&&done(S.who))?`In order of ${PEOPLE[S.who].name}'s match.`:"Take the quiz to sort these by match.";
+  el.innerHTML=`<div><span class="eyebrow">All 5 places</span><p class="fine" style="margin:4px 0 0">${how} Tap a photo for more, and open each plan for the day-by-day.</p></div>`+order.map((id,i)=>destCard(D(id),i===0)).join("");
   requestAnimationFrame(paintAll);
 }
 function viewCompare(){
@@ -457,7 +458,7 @@ function heroMap(){
       <circle cx="${A[0].toFixed(1)}" cy="${A[1].toFixed(1)}" r="4.5" fill="#4FF3E0" filter="url(#glow)"/>
       <circle cx="${B[0].toFixed(1)}" cy="${B[1].toFixed(1)}" r="4.5" fill="#FF5FA2" filter="url(#glow)"/>
       ${lbl(A,`RACHEL · ${ra} · ${d.flights.rachel.ft.split(" /")[0]}`,"#4FF3E0",4)}
-      ${lbl(B,`BRITTANY · ${ba} · ${d.flights.brittany.ft}`,"#FF5FA2",4)}
+      ${lbl(B,`BRITTNEY · ${ba} · ${d.flights.brittany.ft}`,"#FF5FA2",4)}
       ${lbl(dest,d.flights.rachel.to,"#FFD66B",-12)}`;
     cap=`<div><span class="eyebrow">${esc(w.why)} · you meet in</span><div style="font-family:var(--display);font-weight:800;font-size:1.9rem;line-height:1;letter-spacing:-.02em">${esc(d.name)}</div></div>`;
   }else{
@@ -469,7 +470,7 @@ function heroMap(){
       <circle cx="${A[0].toFixed(1)}" cy="${A[1].toFixed(1)}" r="4.5" fill="#4FF3E0" filter="url(#glow)"/>
       <circle cx="${B[0].toFixed(1)}" cy="${B[1].toFixed(1)}" r="4.5" fill="#FF5FA2" filter="url(#glow)"/>
       <text x="${q[0]}" y="${q[1]+9}" text-anchor="middle" font-family="Unbounded, sans-serif" font-weight="800" font-size="28" fill="#FFD66B" filter="url(#glow)">?</text>
-      ${lbl(A,"RACHEL · DC AREA","#4FF3E0",4)}${lbl(B,"BRITTANY · TAMPA","#FF5FA2",4)}`;
+      ${lbl(A,"RACHEL · DC AREA","#4FF3E0",4)}${lbl(B,"BRITTNEY · TAMPA","#FF5FA2",4)}`;
     cap=`<div><span class="eyebrow">Two cities, one trip</span><div style="font-family:var(--display);font-weight:800;font-size:1.5rem;line-height:1.05;letter-spacing:-.02em">Where do you meet?</div></div>`;
   }
   el.innerHTML=`<svg viewBox="0 0 ${MW} ${MH}" role="img" aria-label="${w?esc("Map: Rachel and Brittney's flight paths meeting in "+D(w.id).name):"Map of the DC area and Tampa"}">
@@ -484,6 +485,7 @@ function render(){
   document.querySelectorAll(".who button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.who===S.who)));
   document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===S.tab)));
   ["quiz","results","places","compare","admin"].forEach(t=>$("#view-"+t).hidden=t!==S.tab);
+  document.body.dataset.tab=S.tab;
   heroMap();
   if(S.tab==="quiz")viewQuiz(); if(S.tab==="results")viewResults(); if(S.tab==="places")viewPlaces(); if(S.tab==="compare")viewCompare(); if(S.tab==="admin")viewAdmin();
 }
@@ -582,7 +584,7 @@ let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(paintAll,15
 
 /* Self-update: phones (especially home-screen apps) can hold an old copy.
    If the live version is newer, reload from a fresh URL. Bump with version.json and the ?v= in index.html. */
-const APP_VERSION=20;
+const APP_VERSION=21;
 function checkVersion(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
   if(j&&j.v>APP_VERSION){const u=new URL(location.href);if(u.searchParams.get("v")===String(j.v))return;u.searchParams.set("v",j.v);location.replace(u.toString());}
 }).catch(()=>{});}
