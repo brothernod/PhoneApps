@@ -213,3 +213,12 @@ nav.tabs::before{content:"";position:absolute;left:0;right:0;top:-28px;bottom:0;
 .eb2 span{display:block;white-space:nowrap}
 /* the map + intro is the home screen; other tabs start right at their own content */
 body:not([data-tab="quiz"]) .hero{display:none}
+/* swipeable photo strip */
+.post .strip{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;cursor:pointer}
+.post .strip::-webkit-scrollbar{display:none}
+.post .strip img{position:static;flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start;scroll-snap-stop:always;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.post .shade,.post .stamp,.post .match,.post .dots{pointer-events:none}
+.post .stamp{bottom:24px}
+.post .dots{position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;gap:6px}
+.post .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.45);transition:all .2s}
+.post .dots i.on{background:#fff;width:16px;border-radius:3px}
