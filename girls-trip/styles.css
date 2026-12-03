@@ -140,7 +140,8 @@ h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.01em}
 .eyebrow{font-family:var(--mono);font-weight:500;letter-spacing:.12em;color:var(--sun)}
 header.top{background:rgba(6,10,26,.96);border-bottom:1px solid var(--line)}
 .brand{font-family:var(--display);font-weight:800;font-size:1rem;letter-spacing:.02em}
-.brand small{font-family:var(--mono);font-size:.68rem;letter-spacing:.06em}
+.brand small{font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;white-space:nowrap;line-height:1.35}
+.brand{min-width:0}
 .who{background:rgba(234,240,255,.06);border:1px solid rgba(234,240,255,.12);padding:4px;border-radius:999px;gap:2px}
 .who button{border:0;min-height:36px;padding:6px 14px;font-weight:800;color:var(--ink)}
 #who-rachel[aria-pressed="true"]{background:var(--lagoon);color:#06201C}
