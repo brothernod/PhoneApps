@@ -219,7 +219,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const CFG="girls-trip-sync";
 function parseLink(str){if(!str)return null;const i=str.indexOf("#");const p=new URLSearchParams(i>=0?str.slice(i+1):str);const api=p.get("api"),key=p.get("k");if(!api||!key)return null;const me=p.get("me");return{api:api.replace(/\/+$/,""),key,me:PEOPLE[me]?me:""}}
 function linkFor(person){const base=(location.origin+location.pathname);return `${base}#${new URLSearchParams({api:S.api,k:S.key,me:person})}`}
-function saveCfg(){try{localStorage.setItem(CFG,JSON.stringify({api:S.api,key:S.key}))}catch(e){}}
+function saveCfg(){try{localStorage.setItem(CFG,JSON.stringify({api:S.api,key:S.key,lock:S.lock||null}))}catch(e){}}
 async function api(path,opts={}){
   const headers={Authorization:"Bearer "+S.key,...(opts.headers||{})};
   if(typeof opts.body==="string")headers["Content-Type"]="application/json";
@@ -344,9 +344,12 @@ function combined(){const a=score(S.answers.rachel,"rachel"),b=score(S.answers.b
   const sc={};DEST.forEach(d=>{sc[d.id]=(pa[d.id]+pb[d.id])/2-Math.abs(pa[d.id]-pb[d.id])*0.15});
   return Object.keys(sc).sort((x,y)=>sc[y]-sc[x]).map(id=>({id,pct:Math.round(sc[id]),ra:pa[id],rb:pb[id]}));}
 function shareCode(){try{return btoa(unescape(encodeURIComponent(JSON.stringify({w:S.who,a:S.answers[S.who],v:S.votes[S.who]}))))}catch(e){return""}}
+/* No peeking: on Rachel's or Brittney's phone, the other person's results stay hidden until she finishes her own quiz. Jonathan's phone (no name picked) sees everything. */
+const canSee=p=>!S.who||S.who===p||done(S.who);
 function viewResults(){
   const el=$("#view-results");const rd=done("rachel"),bd=done("brittany");
   const col=p=>{if(!done(p))return `<div class="panel"><span class="eyebrow">${PEOPLE[p].name}'s top 3</span><p class="fine">${PEOPLE[p].name} hasn't finished the quiz yet.</p></div>`;
+    if(!canSee(p))return `<div class="panel"><span class="eyebrow">${PEOPLE[p].name}'s top 3</span><p style="margin:4px 0 0">🔒 ${PEOPLE[p].name} has finished! Her picks stay hidden until you finish yours, so neither of you sways the other.</p><div class="row" style="margin-top:10px"><button class="btn" data-tab="quiz">Finish my quiz</button></div></div>`;
     const r=ranked(score(S.answers[p],p)).slice(0,3);return `<div class="panel"><span class="eyebrow">${PEOPLE[p].name}'s top 3</span><div class="podium">${r.map((x,i)=>pickRow(x,i,p)).join("")}</div></div>`};
   let both="";
   if(rd&&bd){const c=combined().slice(0,3);const top=D(c[0].id);
@@ -531,7 +534,7 @@ function viewMap(){
 document.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest("[data-pin]");if(!g)return;S.mapSel=g.dataset.pin;viewMap();});
 
 function render(){
-  document.querySelectorAll(".who button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.who===S.who)));
+  document.querySelectorAll(".who button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.who===S.who));b.hidden=!!S.lock&&b.dataset.who!==S.lock;});
   document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===S.tab)));
   ["quiz","results","map","places","compare","admin"].forEach(t=>$("#view-"+t).hidden=t!==S.tab);
   document.body.dataset.tab=S.tab;
@@ -539,7 +542,7 @@ function render(){
   requestAnimationFrame(restoreStrips);
   if(S.tab==="quiz")viewQuiz(); if(S.tab==="results")viewResults(); if(S.tab==="map")viewMap(); if(S.tab==="places")viewPlaces(); if(S.tab==="compare")viewCompare(); if(S.tab==="admin")viewAdmin();
 }
-function setWho(w){S.who=w;if(S.api)history.replaceState(null,"",linkFor(w));S.step=done(w)?QUIZ.length:0;persist();render();}
+function setWho(w){if(S.lock&&w!==S.lock)return;S.who=w;if(S.api)history.replaceState(null,"",linkFor(w));S.step=done(w)?QUIZ.length:0;persist();render();}
 document.addEventListener("click",e=>{
   const t=e.target.closest("button,a");if(!t)return;
   if(t.dataset.who){setWho(t.dataset.who);return;}
@@ -624,8 +627,9 @@ async function shareLinkTo(p){const url=adminLink(p),m=$("#msg-"+p);
 let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(paintAll,150)});
 (function boot(){
   const l=parseLink(location.hash);let saved=null;try{saved=JSON.parse(localStorage.getItem(CFG))}catch(e){}
-  if(l){S.api=l.api;S.key=l.key;if(l.me)S.who=l.me;saveCfg();persist();}
-  else if(saved&&saved.api&&saved.key){S.api=saved.api;S.key=saved.key;if(S.who)history.replaceState(null,"",linkFor(S.who));}
+  /* a personal link (me=...) locks this phone to that person, so nobody can flip the toggle to peek */
+  if(l){S.api=l.api;S.key=l.key;S.lock=l.me||null;if(l.me)S.who=l.me;saveCfg();persist();}
+  else if(saved&&saved.api&&saved.key){S.api=saved.api;S.key=saved.key;S.lock=saved.lock||null;if(S.lock)S.who=S.lock;if(S.who)history.replaceState(null,"",linkFor(S.who));}
   if(S.who&&done(S.who))S.step=QUIZ.length;
   if(location.hash==="#admin")S.tab="admin";
   render();startSync();
@@ -633,7 +637,7 @@ let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(paintAll,15
 
 /* Self-update: phones (especially home-screen apps) can hold an old copy.
    If the live version is newer, reload from a fresh URL. Bump with version.json and the ?v= in index.html. */
-const APP_VERSION=24;
+const APP_VERSION=25;
 function checkVersion(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
   if(j&&j.v>APP_VERSION){const u=new URL(location.href);if(u.searchParams.get("v")===String(j.v))return;u.searchParams.set("v",j.v);location.replace(u.toString());}
 }).catch(()=>{});}
