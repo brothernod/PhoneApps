@@ -262,17 +262,17 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
 
 /* ---------- photos (Wikimedia Commons, hotlinked) ---------- */
 const PHOTOS={
- pr:[["Cueva_Ventana_in_Puerto_Rico.jpg","Cueva Ventana"],["El_Yunque_Puerto_Rico.jpg","El Yunque"]],
- yuc:[["Flamingoes_at_Ría_Lagartos.jpg","Flamingos at Ría Lagartos"],["Cenote_Samula,_Valladolid,_Yucatán_(23693946974).jpg","Cenote Samulá"]],
- jam:[["Red-billed_streamertail(_Trochilus_polytmus)_adult_male_2.jpg","Doctor bird (red-billed streamertail)"],["Icterus_leucopteryx_Turpial_Jamaiquino_Jamaican_Oriole_(15352565110).jpg","Jamaican oriole"]],
- cr:[["Arenal_Volcano_as_seen_from_Monteverde.jpg","Arenal Volcano"],["Pharomachrus_mocinno_Monteverde_01.jpg","Resplendent quetzal, Monteverde"]],
- nola:[["Jean_LaFitte_-_swamp.jpg","Swamp at Jean Lafitte"],["Barataria_Preserve,_Jean_Lafitte_National_Historical_Park_and_Preserve,_Louisiana.jpg","Barataria Preserve"]]
+ pr:[["Cueva_Ventana_in_Puerto_Rico.jpg","Cueva Ventana"],["El_Yunque_Puerto_Rico.jpg","El Yunque"],["Puerto_Rican_Tody_(Todus_mexicanus)_RWD.jpg","Puerto Rican tody, one of Rachel's targets"],["Macaca_mulatta_juvenile,_Puerto_Rico.jpg","Young rhesus monkey, Puerto Rico"],["Castillo_San_Felipe_del_Morro_Sunset_in_San_Juan,_Puerto_Rico.jpg","El Morro at sunset, Old San Juan"]],
+ yuc:[["Flamingoes_at_Ría_Lagartos.jpg","Flamingos at Ría Lagartos"],["Cenote_Samula,_Valladolid,_Yucatán_(23693946974).jpg","Cenote Samulá"],["Geoffroy's_spider_monkey_(Ateles_geoffroyi_yucatanensis)_Peten_2.jpg","Yucatán spider monkey"],["White-nosed_coati_(Nasua_narica)_Peten.jpg","White-nosed coati"],["El_Castillo,_Chichén_Itzá.jpg","El Castillo, Chichén Itzá"]],
+ jam:[["Red-billed_streamertail(_Trochilus_polytmus)_adult_male_2.jpg","Doctor bird (red-billed streamertail)"],["Todus_todus_-near_Marshall's_Pen_Great_House,_Manchester_Parish,_Middlesex,_Jamaica-8.jpg","Jamaican tody"],["American_Crocodile_in_Jamaica.jpg","American crocodile in Jamaica"],["Jamaica_Discovery_Bay_Green_Grotto_Caves_5.jpg","Green Grotto Caves"]],
+ cr:[["Arenal_Volcano_as_seen_from_Monteverde.jpg","Arenal Volcano"],["Three_toed_sloth_(Bradypus_variegatus)_(5332568388).jpg","Three-toed sloth"],["Red-eyed_Tree_Frog_(Agalychnis_callidryas)_3.jpg","Red-eyed tree frog"],["Keel-billed_toucan_in_Costa_Rica_03.jpg","Keel-billed toucan, Costa Rica"],["La_Fortuna_Waterfall,_La_Fortuna_de_San_Carlos,_Costa_Rica_(Unsplash).jpg","La Fortuna Waterfall"]],
+ nola:[["Krewe_of_Iris_2024_parade,_New_Orleans_Mardi_Gras_2024-02-10_-_205.jpg","Mardi Gras parade, New Orleans"],["Lake_Martin_alligator.jpg","Alligator at Lake Martin"],["Lake_Martin_LA_USA_trees.JPG","Cypress swamp at Lake Martin"],["Barataria_Preserve,_Jean_Lafitte_National_Historical_Park_and_Preserve,_Louisiana.jpg","Barataria Preserve"],["Jean_LaFitte_-_swamp.jpg","Swamp at Jean Lafitte"]]
 };
 const photoUrl=f=>"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(f)+"?width=960";
 const photoPage=f=>"https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(f);
 S.photo={};
 function photoTag(id){const p=PHOTOS[id];if(!p)return "";const i=(S.photo[id]||0)%p.length;
-  return `<img src="${photoUrl(p[i][0])}" alt="${esc(p[i][1])}" loading="lazy" referrerpolicy="no-referrer" data-photo="${id}"><span class="shade"></span>${p.length>1?`<button class="next" id="next-${id}" data-next="${id}">Next photo</button>`:""}`}
+  return `<img src="${photoUrl(p[i][0])}" alt="${esc(p[i][1])}" loading="lazy" referrerpolicy="no-referrer" data-photo="${id}"><span class="shade"></span>${p.length>1?`<button class="next" id="next-${id}" data-next="${id}">Next photo · ${i+1}/${p.length}</button>`:""}`}
 function photoCredit(id){const p=PHOTOS[id];if(!p)return "";const i=(S.photo[id]||0)%p.length;return `<p class="credit">Photo: <a href="${photoPage(p[i][0])}" target="_blank" rel="noopener">${esc(p[i][1])}, Wikimedia Commons</a></p>`}
 document.addEventListener("load",e=>{if(e.target.dataset?.photo)e.target.classList.add("ok")},true);
 document.addEventListener("error",e=>{if(e.target.dataset?.photo)e.target.remove()},true);
