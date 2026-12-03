@@ -147,7 +147,7 @@ header.top{background:var(--bg);border-bottom:1px solid var(--line)}
 #who-rachel[aria-pressed="true"]{background:var(--lagoon);color:#06201C}
 #who-brittany[aria-pressed="true"]{background:var(--flamingo);color:#2A0616}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;overflow:visible;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
-nav.tabs .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;max-width:520px;margin:0 auto;padding:4px;background:rgba(14,21,48,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(234,240,255,.12);border-radius:28px}
+nav.tabs .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;max-width:520px;margin:0 auto;padding:4px;background:rgba(14,21,48,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(234,240,255,.12);border-radius:28px}
 nav.tabs button{min-height:46px;border-radius:22px;color:var(--muted);font-weight:700;font-size:.82rem;padding:8px 4px}
 nav.tabs button[aria-selected="true"]{background:var(--lagoon);color:#06201C}
 .hero{padding-block:8px 4px;position:relative}
@@ -222,3 +222,12 @@ body:not([data-tab="quiz"]) .hero{display:none}
 .post .dots{position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;gap:6px}
 .post .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.45);transition:all .2s}
 .post .dots i.on{background:#fff;width:16px;border-radius:3px}
+
+/* Map tab */
+.allmap svg{aspect-ratio:390/360}
+.allmap .pl{font-family:var(--mono);font-size:11px;fill:#FFD66B;opacity:.8}
+.allmap .pin{cursor:pointer;outline:none}
+.allmap .pin.on .pl{opacity:1;font-weight:700;font-size:12px}
+.pinrow{display:flex;flex-wrap:wrap;gap:6px}
+.pinrow .chip{cursor:pointer;font:inherit;font-size:.82rem;font-weight:600;color:var(--ink)}
+.pinrow .chip.on{background:var(--sun);color:#1A1406;border-color:var(--sun)}

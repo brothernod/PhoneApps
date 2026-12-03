@@ -491,14 +491,53 @@ function heroMap(){
     ${stars}${land}${body}<rect width="${MW}" height="${MH}" fill="url(#mfade)" pointer-events="none"/></svg><div class="map-cap">${cap}</div>`;
 }
 
+/* ---------- Map tab: every option on one night map ---------- */
+const PIN={nola:{dx:9,dy:-9,a:"start"},yuc:{dx:11,dy:4,a:"start"},jam:{dx:0,dy:22,a:"middle"},pr:{dx:6,dy:22,a:"end"},cr:{dx:11,dy:4,a:"start"}};
+function matchFor(id){if(done("rachel")&&done("brittany"))return combined().find(x=>x.id===id).pct;if(S.who&&done(S.who))return ranked(score(S.answers[S.who],S.who)).find(x=>x.id===id).pct;return null}
+function viewMap(){
+  const el=$("#view-map");const w=winner();
+  if(!S.mapSel)S.mapSel=w?w.id:"pr";const sel=S.mapSel;
+  const land=LAND.map(poly=>`<path d="M${poly.map(proj).map(p=>p.map(v=>v.toFixed(1)).join(" ")).join(" L")}Z" fill="url(#mdots)"/>`).join("");
+  const stars=[[30,40],[300,90],[360,60],[330,200],[260,300],[370,330],[200,350],[20,300],[120,60],[345,140],[290,30]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${.7+(i%3)*.25}" fill="#8FA3D9"/>`).join("");
+  let arcs="",hot="",pins="";
+  for(const d of DEST){const to=proj(AP[d.flights.rachel.to]),A=proj(AP[d.flights.rachel.from]),B=proj(AP[d.flights.brittany.from]);const r=arcPath(A,to),b=arcPath(B,to),on=d.id===sel;
+    if(on)hot=`<path class="arc" style="--len:${r.len}" d="${r.d}" stroke="#4FF3E0" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#mglow)"/>
+      <path class="arc b" style="--len:${b.len}" d="${b.d}" stroke="#FF5FA2" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#mglow)"/>
+      <circle cx="${to[0].toFixed(1)}" cy="${to[1].toFixed(1)}" r="34" fill="url(#mhalo)"/>
+      <circle class="pulse" cx="${to[0].toFixed(1)}" cy="${to[1].toFixed(1)}" r="10" fill="none" stroke="#FFD66B" stroke-width="1.5"/>`;
+    else arcs+=`<path d="${r.d}" stroke="#4FF3E0" stroke-width="1.2" fill="none" opacity=".28"/><path d="${b.d}" stroke="#FF5FA2" stroke-width="1.2" fill="none" opacity=".28"/>`;
+    const L=PIN[d.id],m=matchFor(d.id);
+    pins+=`<g class="pin${on?" on":""}" data-pin="${d.id}" role="button" tabindex="0" aria-label="${esc(d.name)}">
+      <circle cx="${to[0].toFixed(1)}" cy="${to[1].toFixed(1)}" r="24" fill="transparent"/>
+      <circle cx="${to[0].toFixed(1)}" cy="${to[1].toFixed(1)}" r="${on?6:4.5}" fill="#FFD66B" ${on?'filter="url(#mglow)"':'opacity=".85"'}/>
+      <text x="${(to[0]+L.dx).toFixed(1)}" y="${(to[1]+L.dy).toFixed(1)}" text-anchor="${L.a}" class="pl">${esc(d.name)}${m!=null?` ${m}%`:""}</text></g>`;}
+  const A=proj(AP.BWI),B=proj(AP.TPA);
+  const home=`<circle cx="${A[0].toFixed(1)}" cy="${A[1].toFixed(1)}" r="4.5" fill="#4FF3E0" filter="url(#mglow)"/><circle cx="${B[0].toFixed(1)}" cy="${B[1].toFixed(1)}" r="4.5" fill="#FF5FA2" filter="url(#mglow)"/>
+    ${lbl(A,"RACHEL · DC","#4FF3E0",4)}${lbl(B,"BRITTNEY · TAMPA","#FF5FA2",18)}`;
+  const d=D(sel),m=matchFor(sel);
+  const row=p=>{const f=d.flights[p],c=cost(d,p);return `<div class="kv"><span><b style="color:${p==="rachel"?"var(--lagoon)":"var(--flamingo)"}">${PEOPLE[p].name}</b> · <span class="mono">${f.from}→${f.to}</span> ${esc(f.ft)}</span><span>~$${c.mid.toLocaleString()}</span></div>`};
+  const whose=(done("rachel")&&done("brittany"))?"your combined match.":(S.who?PEOPLE[S.who].name+"'s match.":"");
+  el.innerHTML=`<div><span class="eyebrow">All 5 places on one map</span><p class="fine" style="margin:4px 0 0">Tap a gold pin to see both flights. ${m!=null?"Percentages are "+whose:"Take the quiz to see match scores here."}</p></div>
+  <div class="map allmap"><svg viewBox="0 0 ${MW} ${MH}" role="img" aria-label="Map of all five trip options with flight paths from the DC area and Tampa">
+    <defs><filter id="mglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <radialGradient id="mhalo"><stop offset="0" stop-color="#FFD66B" stop-opacity=".5"/><stop offset="1" stop-color="#FFD66B" stop-opacity="0"/></radialGradient>
+    <pattern id="mdots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#2A3D72"/></pattern></defs>
+    ${stars}${land}${arcs}${hot}${home}${pins}</svg></div>
+  <div class="pinrow">${DEST.map(x=>`<button class="chip${x.id===sel?" on":""}" data-pin="${x.id}">${esc(x.name)}</button>`).join("")}</div>
+  <div class="panel"><span class="eyebrow">${d.passport?"Passport needed":"No passport"}${m!=null?` · ${m}% match`:""}</span><h2 style="margin:2px 0 4px">${esc(d.name)}</h2><p class="fine" style="margin:0 0 10px">${esc(d.tagline)}</p>
+    ${row("rachel")}${row("brittany")}<p class="fine" style="margin:8px 0 12px">Per person: flight plus half of lodging${d.car.total?" and car":""}.</p>
+    <button class="btn" data-open="${d.id}">See the full plan</button></div>`;
+}
+document.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest("[data-pin]");if(!g)return;S.mapSel=g.dataset.pin;viewMap();});
+
 function render(){
   document.querySelectorAll(".who button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.who===S.who)));
   document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===S.tab)));
-  ["quiz","results","places","compare","admin"].forEach(t=>$("#view-"+t).hidden=t!==S.tab);
+  ["quiz","results","map","places","compare","admin"].forEach(t=>$("#view-"+t).hidden=t!==S.tab);
   document.body.dataset.tab=S.tab;
   heroMap();
   requestAnimationFrame(restoreStrips);
-  if(S.tab==="quiz")viewQuiz(); if(S.tab==="results")viewResults(); if(S.tab==="places")viewPlaces(); if(S.tab==="compare")viewCompare(); if(S.tab==="admin")viewAdmin();
+  if(S.tab==="quiz")viewQuiz(); if(S.tab==="results")viewResults(); if(S.tab==="map")viewMap(); if(S.tab==="places")viewPlaces(); if(S.tab==="compare")viewCompare(); if(S.tab==="admin")viewAdmin();
 }
 function setWho(w){S.who=w;if(S.api)history.replaceState(null,"",linkFor(w));S.step=done(w)?QUIZ.length:0;persist();render();}
 document.addEventListener("click",e=>{
@@ -594,7 +633,7 @@ let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(paintAll,15
 
 /* Self-update: phones (especially home-screen apps) can hold an old copy.
    If the live version is newer, reload from a fresh URL. Bump with version.json and the ?v= in index.html. */
-const APP_VERSION=22;
+const APP_VERSION=23;
 function checkVersion(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
   if(j&&j.v>APP_VERSION){const u=new URL(location.href);if(u.searchParams.get("v")===String(j.v))return;u.searchParams.set("v",j.v);location.replace(u.toString());}
 }).catch(()=>{});}
