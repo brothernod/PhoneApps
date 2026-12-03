@@ -1,5 +1,5 @@
 const PEOPLE={rachel:{name:"Rachel",home:"Gaithersburg, MD"},brittany:{name:"Brittney",home:"St. Pete, FL"}};
-const gf=(from,to)=>"https://www.google.com/travel/flights?q="+encodeURIComponent(`Flights to ${to} from ${from} on 2027-02-09 through 2027-02-13 nonstop`);
+const gf=(from,to)=>"https://www.google.com/travel/flights?q="+encodeURIComponent(`Flights to ${to} from ${from} on 2027-02-10 through 2027-02-13 nonstop`);
 
 /* scene: palette for the painted postcard (sky top, sky bottom, land, accent) + motif */
 const DEST=[
@@ -7,24 +7,23 @@ const DEST=[
  tagline:"Rainforest, a glowing bay, and a cave window over a valley",
  scene:{sky:["#F6C58B","#E77B6A"],land:"#1E5B3E",land2:"#2F7A4F",motif:"rainforest"},
  passport:false,
- pitch:"No passport, the cheapest flights for both of you, and the only tropical rainforest in the US national forest system. Puerto Rico has 17 bird species found nowhere else, and a good birder can see most of them in a few days. The timing is lucky too: the new moon is Feb 6, so the bioluminescent bay will be at its darkest and brightest-glowing the week you're there.",
+ pitch:"No passport, the cheapest flights for both of you, and the only tropical rainforest in the US national forest system. Puerto Rico has 17 bird species found nowhere else, and a good birder can see most of them in a few days. The timing is lucky too: the new moon is Feb 6, so the moon is only a thin crescent the night you kayak, and the bioluminescent bay glows brightest in the dark.",
  tags:["No passport","17 endemic birds","Bio bay kayak","Cave hike","Monkey island boat"],
  flights:{rachel:{from:"BWI",to:"SJU",air:"Southwest, Spirit, Frontier; United from IAD",ft:"3h 45m",dd:"~7h 30m",lo:240,hi:380},
           brittany:{from:"TPA",to:"SJU",air:"Southwest, Spirit, Frontier, JetBlue",ft:"2h 40m",dd:"~5h 30m",lo:170,hi:290}},
- lodging:{total:800,desc:"2-bedroom casita near Río Grande / Luquillo, 4 nights (~$200/night, February is high season)"},
- car:{total:320,desc:"Compact car, 5 days + gas & tolls (AutoExpreso toll pass from the rental company)"},
- daily:"$70–110/day each (bio bay kayak ~$65, Cueva Ventana tour ~$25, Las Cabezas tour ~$15)",
- watch:"El Yunque no longer needs a reservation: the La Coca gate on PR-191 opens at 8am, first come first served, and shuts when about 200 cars are inside, so arrive by 7:45. Mt. Britton's tower and the upper peak trails are closed for work through about April 2027, and La Mina and Big Tree trails have been closed for years, so check the forest's alerts page the week before. Bio bay kayak tours cancel in heavy rain; book the Wednesday and keep Friday night as a backup.",
+ lodging:{total:600,desc:"2-bedroom casita near Río Grande / Luquillo, 3 nights (~$200/night, February is high season)"},
+ car:{total:260,desc:"Compact car, 4 days + gas & tolls (AutoExpreso toll pass from the rental company)"},
+ daily:"$70–110/day each (bio bay kayak ~$65, Cueva Ventana tour ~$25, El Morro $10)",
+ watch:"El Yunque no longer needs a reservation: the La Coca gate on PR-191 opens at 8am, first come first served, and shuts when about 200 cars are inside, so arrive by 7:45. Mt. Britton's tower and the upper peak trails are closed for work through about April 2027, and La Mina and Big Tree trails have been closed for years, so check the forest's alerts page the week before. Bio bay kayak tours cancel in heavy rain; book Thursday and keep Friday night as a backup.",
  birds:"Puerto Rican tody, Puerto Rican emerald, green mango, Puerto Rican woodpecker, Puerto Rican spindalis, Puerto Rican lizard-cuckoo, Puerto Rican tanager, Puerto Rican bullfinch, Puerto Rican oriole, Puerto Rican parrot (wild flock at Río Abajo), Puerto Rican owl at dusk, plus wintering warblers from home.",
  cute:"Coquí tree frogs singing every night, iguanas sunning on every wall, maybe wild parrots, and an optional boat ride around Cayo Santiago, an island of free-roaming monkeys off Humacao (you circle it; nobody lands).",
  spots:"El Yunque's PR-191 road stops and Yokahú Tower for todies and tanagers; Río Abajo State Forest (by Cueva Ventana) for the reintroduced Puerto Rican parrots, best early; Las Cabezas mangroves for herons and white-cheeked pintail. A half-day with a local bird guide is worth it to pick up the owl and the harder endemics.",
- book:["Bio bay kayak tour for Wed Feb 10 (Laguna Grande, Fajardo), 2–3 weeks ahead","Cueva Ventana guided-tour time slot (tours are required now)","Las Cabezas de San Juan guided tour (reservation only, typically Wed–Sun)","Rental car at SJU, since February sells out","Optional: a dawn bird guide for El Yunque or Río Abajo"],
+ book:["Bio bay kayak tour for Thu Feb 11 (Laguna Grande, Fajardo), 2–3 weeks ahead", "Cueva Ventana guided-tour time slot for Fri (tours are required now)", "Rental car at SJU, since February sells out", "Optional: a dawn bird guide for El Yunque or Río Abajo", "Optional for Brittney: a boat around Cayo Santiago, the monkey island, if you swap it in for the west-side day"],
  days:[
-  ["Tue Feb 9","Land in San Juan, pick up the car, 40 min east to your casita. Sunset walk on Luquillo beach, dinner at the Luquillo kioskos (the row of food stalls)."],
-  ["Wed Feb 10","At the El Yunque gate by 7:45 to beat the car cap. Bird the road pull-offs and Yokahú Tower while it's cool, then a short trail to a waterfall swim (Juan Diego Falls) and lunch in Río Grande. Nap. Night: guided kayak into Laguna Grande bio bay, which glows blue-green with every paddle stroke."],
-  ["Thu Feb 11","Early drive west (about 1h 45m). Dawn-to-mid-morning in Río Abajo State Forest listening for the Puerto Rican parrot flock. Then the guided Cueva Ventana hike: a cave mouth that frames the whole Río Grande de Arecibo valley. Lunch in the karst country, then back east."],
-  ["Fri Feb 12","Morning pick: a guided tour at Las Cabezas de San Juan (mangroves, a lighthouse, wading birds), or a boat around Cayo Santiago, the monkey island, from Punta Santiago in Humacao (40 min). Afternoon in Old San Juan, 1 hour west: El Morro fort, the blue cobblestones, mofongo for dinner."],
-  ["Sat Feb 13","Slow coffee, a Piñones mangrove-boardwalk walk near the airport, then SJU."]
+  ["Wed Feb 10", "Morning flights land around midday. Pick up the car, 40 minutes east to your casita near Luquillo. Sunset walk on Luquillo beach, dinner at the Luquillo kioskos (the row of food stalls), coquí frogs singing all night."],
+  ["Thu Feb 11", "At the El Yunque gate by 7:45 to beat the car cap. Bird the road pull-offs and Yokahú Tower while it's cool, then a short trail to a waterfall swim (Juan Diego Falls) and lunch in Río Grande. Nap. Night: guided kayak into Laguna Grande bio bay, which glows blue-green with every paddle stroke."],
+  ["Fri Feb 12", "Early drive west (about 1h 45m). Dawn in Río Abajo State Forest listening for the wild Puerto Rican parrot flock, then the guided Cueva Ventana hike: a cave mouth framing the whole Río Grande de Arecibo valley. Lunch in the karst country. Swap option for Brittney: stay east for Las Cabezas mangroves and a boat around Cayo Santiago, the monkey island."],
+  ["Sat Feb 13", "Check out early and spend the morning in Old San Juan, 15 minutes from the airport: El Morro fort (opens 9am), the blue cobblestones, mofongo for lunch. Afternoon flights home."]
  ],
  photoq:"El Yunque rainforest Cueva Ventana Puerto Rico",
  w:{cute:2,monkeys:2,birds:2,caves:2,wild:2,culture:2,nightlife:1,hot:1,mild:1,cheap:2,easydrive:1,driving:1,noBorder:3,biolum:3,pack:1,mix:2}},
@@ -37,20 +36,19 @@ const DEST=[
  tags:["Flamingos","Spider monkeys","Cave swims","Maya ruins","Cheapest lodging","Passport"],
  flights:{rachel:{from:"BWI",to:"CUN",air:"Southwest, Frontier; United from IAD",ft:"3h 35m",dd:"~10h (incl. 2h drive)",lo:320,hi:470},
           brittany:{from:"TPA",to:"CUN",air:"Southwest, Spirit, Frontier",ft:"1h 55m",dd:"~8h (incl. 2h drive)",lo:230,hi:360}},
- lodging:{total:440,desc:"Boutique hotel or colonial house in Valladolid, 4 nights (~$110/night)"},
- car:{total:320,desc:"Compact car with full Mexican liability insurance, 5 days + gas & ~$30 toll each way"},
+ lodging:{total:330,desc:"Boutique hotel or colonial house in Valladolid, 3 nights (~$110/night)"},
+ car:{total:260,desc:"Compact car with full Mexican liability insurance, 4 days + gas & ~$30 toll each way"},
  daily:"$50–80/day each (birding boat ~$100–140 per boat, Chichén Itzá ~$40, cenotes $5–10)",
- watch:"Valladolid runs on Central time, an hour behind Cancún, so add that hour when you plan the drive to your flights. The 180D toll road is fast and easy; avoid driving after dark and pay at gas stations in pesos, counting your change. Buy the rental's full liability insurance up front, since quotes without it are fake-cheap.",
+ watch:"Valladolid runs on Central time, an hour behind Cancún, so add that hour when you plan the drive to your flights. The 180D toll road is fast and easy; avoid driving after dark and pay at gas stations in pesos, counting your change. Buy the rental's full liability insurance up front, since quotes without it are fake-cheap. With only 3 nights, pick flights that land in Cancún by early afternoon Wednesday.",
  birds:"American flamingo, Mexican sheartail, Yucatan wren, roseate spoonbill, reddish egret, boat-billed heron, Yucatan jay, Yucatan woodpecker, turquoise-browed motmot, orange oriole, yellow-lored parrot.",
  cute:"Spider and howler monkeys in the Punta Laguna village reserve, coatis (striped-tail raccoon cousins) wandering the ruins, flamingos by the thousand, crocodiles and iguanas.",
  spots:"Río Lagartos by boat at sunrise and the scrub at the edge of town (sheartail, wren); Ek Balam's grounds right at opening; the Dzitnup cenote road outside Valladolid. Ask for a birding guide, not the standard flamingo loop, so the boat stops for the specialties.",
- book:["Rental car from CUN with full insurance included","Sunrise birding boat at Río Lagartos with a bird-specialist guide","Valladolid hotel (2 rooms or a 2-bed suite)","Punta Laguna guide (arrange through the village or your hotel)","Passports valid for the whole trip; Mexico's entry form is now digital"],
+ book:["Rental car from CUN with full insurance included", "Sunrise birding boat at Río Lagartos for Thu, with a bird-specialist guide", "Valladolid hotel (2 rooms or a 2-bed suite)", "Punta Laguna monkey walk for Sat morning, only if your flights leave after 2pm", "Passports valid for the whole trip; Mexico's entry form is now digital"],
  days:[
-  ["Tue Feb 9","Land in Cancún, pick up the car, 2 hours on the toll road to Valladolid (set your watch back an hour). First swim at Cenote Zací, right in town. Dinner on the main square."],
-  ["Wed Feb 10","Leave at 5:45am for Río Lagartos (1h 10m). Sunrise birding boat: flamingos, spoonbills, crocodiles and the sheartail. Look at the pink salt ponds at Las Coloradas (photos only, no swimming). On the way back, climb Ek Balam's big pyramid and swim in its cenote."],
-  ["Thu Feb 11","Chichén Itzá right at 8am opening, before the tour buses arrive from Cancún around 10:30. Afternoon in the cave cenotes Xkekén and Samulá, where a shaft of light hits the water."],
-  ["Fri Feb 12","Early drive to Punta Laguna (about 1 hour), a Maya village reserve where local guides lead you to spider and howler monkeys, with jays, motmots and parrots for Rachel along the way. Slow afternoon at a hacienda pool, or Izamal, the all-yellow town."],
-  ["Sat Feb 13","Breakfast, then drive back to Cancún, remembering the hour you lose. Plan to reach the airport 3 hours before your flight."]
+  ["Wed Feb 10", "Land in Cancún around midday, pick up the car, 2 hours on the toll road to Valladolid (set your watch back an hour). First swim at Cenote Zací, right in town. Dinner on the main square."],
+  ["Thu Feb 11", "Leave at 5:45am for Río Lagartos (1h 10m). Sunrise birding boat: flamingos, spoonbills, crocodiles and the sheartail. Look at the pink salt ponds at Las Coloradas (photos only, no swimming). On the way back, climb Ek Balam's big pyramid and swim in its cenote, with coatis wandering the grounds."],
+  ["Fri Feb 12", "Chichén Itzá right at 8am opening, before the tour buses arrive from Cancún around 10:30. Afternoon in the cave cenotes Xkekén and Samulá, where a shaft of light hits the water."],
+  ["Sat Feb 13", "If your flights leave after 2pm: a 7am walk with a village guide at Punta Laguna for spider and howler monkeys, then on to Cancún (about 2 hours). Otherwise breakfast and straight back, remembering the hour you lose. Be at the airport 3 hours before your flight."]
  ],
  photoq:"Rio Lagartos flamingos Valladolid cenote Samula",
  w:{cute:2,monkeys:3,gator:1,birds:3,caves:3,wild:2,culture:2,hot:2,cheap:3,driving:2,pack:2,swimcave:3,flamingo:3}},
@@ -60,23 +58,22 @@ const DEST=[
  scene:{sky:["#FFE29A","#F2A65A"],land:"#245C2E",land2:"#3E8A3E",motif:"hills"},
  passport:true,
  pitch:"Skip the all-inclusive strip. Jamaica has more endemic birds than any other Caribbean island (about 30), and at Rocklands Bird Sanctuary the national bird, the doctor bird hummingbird, will drink from a feeder in your hand. Add a crocodile river safari, a cave, waterfalls, and a glowing lagoon at night under a dark new-moon sky.",
- tags:["~30 endemic birds","Hand-feed hummingbirds","Caves","River safari","Passport","Brittney joins Wed"],
- flights:{rachel:{from:"BWI",to:"MBJ",air:"Southwest",ft:"3h 35m",dd:"~8h 30m",lo:360,hi:520},
-          brittany:{from:"TPA",to:"MBJ",air:"Breeze (Wed & Sat only)",ft:"2h 05m",dd:"~6h 45m (arrives Wed)",lo:220,hi:360}},
- lodging:{total:420,desc:"Hillside villa or guesthouse above Montego Bay, 3 nights together (~$140/night; add ~$140 if Rachel comes Tuesday)"},
+ tags:["~30 endemic birds", "Hand-feed hummingbirds", "Caves", "River safari", "Passport"],
+ flights:{rachel:{from:"BWI",to:"MBJ",air:"Southwest (twice daily)",ft:"3h 40m",dd:"~8h 30m",lo:360,hi:520},
+          brittany:{from:"TPA",to:"MBJ",air:"Breeze (Wed & Sat only, which fits these dates)",ft:"2h 05m",dd:"~6h 45m",lo:220,hi:360}},
+ lodging:{total:420,desc:"Hillside villa or guesthouse above Montego Bay, 3 nights (~$140/night)"},
  car:{total:450,desc:"Local driver-guide for 2 days instead of a rental (driving is on the left)"},
  daily:"$60–100/day each (Rocklands ~$20, Black River safari ~$30, Luminous Lagoon ~$40, rafting ~$75)",
- watch:"Hurricane Melissa hit western Jamaica hard in October 2025. Most attractions had reopened by spring 2026, with YS Falls back in January and the Black River safari boats running again by March, but confirm each stop is open when you book. Brittney's only Tampa nonstop is Breeze on Wednesdays and Saturdays (about 11:30am out), so the trip is 3 nights together.",
+ watch:"Hurricane Melissa hit western Jamaica hard in October 2025. Most attractions had reopened by spring 2026, with YS Falls back in January and the Black River safari boats running again by March, but confirm each stop is open when you book. Brittney's Breeze flight only runs Wednesdays and Saturdays, which lines up exactly with Feb 10 and Feb 13.",
  birds:"Red-billed streamertail (doctor bird), Jamaican tody, Jamaican mango, orangequit, Jamaican woodpecker, yellow-billed and black-billed parrots, Jamaican lizard-cuckoo, chestnut-bellied cuckoo, arrowhead warbler, Jamaican spindalis, Jamaican owl at dusk.",
  cute:"Hummingbirds landing on your finger, crocodiles on the Black River, bats in the caves, and an optional ride where the horses swim out into the sea near Montego Bay (check it's running).",
  spots:"Rocklands Bird Sanctuary (feeding in the afternoon); Cockpit Country around Windsor and Barbecue Bottom Road with a local guide for parrots and cuckoos; the Black River morass for herons, egrets and crocodiles.",
- book:["Brittney's Breeze fare early: only two flights a week","Driver-guide for Thu and Fri","Cockpit Country bird guide if Rachel comes Tuesday","Luminous Lagoon night boat (Glistening Waters) and Martha Brae rafting"],
+ book:["Brittney's Breeze fare early: only two flights a week", "Driver-guide for Thu and Fri", "Dawn bird guide for Rachel on Thu or Fri", "Luminous Lagoon night boat (Glistening Waters) and Martha Brae rafting"],
  days:[
-  ["Tue Feb 9","Rachel only (optional): land in Montego Bay and spend the afternoon birding Cockpit Country with a local guide, with a look into Windsor Great Cave. Or skip it and fly Wednesday with Brittney."],
-  ["Wed Feb 10","Brittney lands about 1:30pm. Straight to Rocklands Bird Sanctuary, 25 minutes from the airport, for the late-afternoon feeding, when doctor birds and orangequits come to your hand."],
-  ["Thu Feb 11","South-coast day with your driver (about 1h 45m each way): YS Falls in the morning, then the Black River safari through the mangroves (crocodiles, egrets, herons). Optional rum tour at Appleton Estate on the way back."],
-  ["Fri Feb 12","North-coast day: Green Grotto Caves in the morning, then Martha Brae bamboo rafting near Falmouth. After dark, swim or boat in the Luminous Lagoon at Glistening Waters, just down the road."],
-  ["Sat Feb 13","Breakfast with a view, short ride to MBJ."]
+  ["Wed Feb 10", "Rachel lands late morning or midday and Brittney about 1:30pm. Straight to Rocklands Bird Sanctuary, 25 minutes from the airport, for the late-afternoon feeding, when doctor birds and orangequits come to your hand."],
+  ["Thu Feb 11", "South-coast day with your driver (about 1h 45m each way): YS Falls in the morning, then the Black River safari through the mangroves (crocodiles, egrets, herons). Optional rum tour at Appleton Estate on the way back."],
+  ["Fri Feb 12", "Dawn bird walk for Rachel in the Cockpit Country foothills with a local guide while Brittney sleeps in. Then Green Grotto Caves and Martha Brae bamboo rafting near Falmouth. After dark, swim or boat in the Luminous Lagoon at Glistening Waters."],
+  ["Sat Feb 13", "Breakfast with a view, short ride to MBJ for midday flights home."]
  ],
  photoq:"Rocklands Bird Sanctuary Jamaica doctor bird YS Falls",
  w:{cute:2,handbird:3,gator:1,birds:3,caves:2,wild:3,culture:1,hot:2,mix:2,nodrive:2,biolum:2,handsoff:1}},
@@ -86,52 +83,50 @@ const DEST=[
  scene:{sky:["#CFE5DA","#8EC2A9"],land:"#1F4D35",land2:"#3B7356",motif:"volcano"},
  passport:true,
  pitch:"The strongest pick for birding (over 900 species in a country the size of West Virginia) and for cute animals: sloths, tree frogs, monkeys and toucans. Base at La Fortuna under Arenal Volcano for hanging bridges through the canopy, a lava-field hike, and natural hot springs at night. The catch is flights: Rachel's is the longest on the list and Brittney's Tampa nonstop flies only Wednesdays and Saturdays.",
- tags:["900+ bird species","Sloths","Volcano","Hot springs","Hanging bridges","Passport","Brittney joins Wed"],
+ tags:["900+ bird species", "Sloths", "Volcano", "Hot springs", "Hanging bridges", "Passport"],
  flights:{rachel:{from:"IAD",to:"SJO",air:"United",ft:"~4h 45m",dd:"~8h 30m",lo:450,hi:650},
-          brittany:{from:"TPA",to:"SJO",air:"Breeze (Wed & Sat)",ft:"3h 15m",dd:"~6h 45m (arrives Wed)",lo:250,hi:400}},
- lodging:{total:560,desc:"1 night near the airport, 2 in La Fortuna, 1 near the airport (~$140/night; February is peak dry season)"},
- car:{total:450,desc:"Small SUV with the mandatory insurance, 4 days + gas"},
+          brittany:{from:"TPA",to:"SJO",air:"Breeze (Wed & Sat only, which fits these dates)",ft:"3h 15m",dd:"~6h 45m",lo:250,hi:400}},
+ lodging:{total:420,desc:"2 nights in La Fortuna, 1 near the airport (~$140/night; February is peak dry season)"},
+ car:{total:360,desc:"Small SUV with the mandatory insurance, 3 days + gas"},
  daily:"$70–110/day each (bird guide ~$60–80, hanging bridges ~$30, hot springs $30–70)",
- watch:"Breeze flies Tampa–San José only Wed and Sat (about 6:40am out, landing around 9am), so Brittney flies Wed Feb 10 and the trip is 3 nights together. Rental quotes in Costa Rica rarely include the mandatory insurance; budget for it. Rachel's flight is over the 4-hour goal.",
+ watch:"Breeze flies Tampa–San José only Wed and Sat (about 6:40am out, landing around 9am), which lines up exactly with Feb 10 and 13. Pick a United flight for Rachel that lands by early afternoon so you reach La Fortuna before dark, since Costa Rican roads are hard at night. Rental quotes rarely include the mandatory insurance; budget for it. Rachel's flight is over the 4-hour goal.",
  birds:"Keel-billed toucan, collared aracari, crested guan, great curassow, snowcap and other hummingbirds, sunbittern on the rivers, Montezuma oropendola, many tanagers. Resplendent quetzal is possible around Poás on the drive, not at Arenal.",
  cute:"Sloths (a guided sloth walk in La Fortuna almost always finds a few), red-eyed tree frogs and poison-dart frogs on the night walk, howler monkeys, coatis and toucans.",
  spots:"Arenal Observatory Lodge grounds at dawn (sells day passes to non-guests); Mistico Hanging Bridges for canopy-level birds; La Paz Waterfall Gardens' hummingbird garden on the drive; the cloud forest near Vara Blanca for a shot at a quetzal.",
  book:["Brittney's Breeze fare: only two flights a week","Guided sloth walk and night frog walk in La Fortuna","SUV rental with insurance included in the quote","6am bird guide at Arenal Observatory Lodge","Hot springs entry (Ecotermales sells timed slots)"],
  days:[
-  ["Tue Feb 9","Rachel lands in San José and stays near the airport in Alajuela. Coffee-farm tour or an early night."],
-  ["Wed Feb 10","Pick up Brittney around 9am. Drive to La Fortuna (about 3½ hours) via Vara Blanca and La Paz Waterfall Gardens' hummingbird garden. Evening soak in the hot springs."],
-  ["Thu Feb 11","6am guided birding on the Arenal Observatory Lodge grounds. Mistico Hanging Bridges, then the 1968 lava-flow trail in Arenal Volcano National Park. Night walk for frogs and sloths."],
-  ["Fri Feb 12","Morning sloth walk, then La Fortuna Waterfall. After lunch, drive back toward the airport (about 3 hours) and stay in Alajuela."],
-  ["Sat Feb 13","Early flights home: Brittney's Breeze and Rachel's United."]
+  ["Wed Feb 10", "Brittney lands around 9am, Rachel around midday. Lunch near the airport, then straight to La Fortuna (about 3 hours) to arrive before dark. Evening soak in the hot springs."],
+  ["Thu Feb 11", "6am guided birding on the Arenal Observatory Lodge grounds. Mistico Hanging Bridges, then the 1968 lava-flow trail in Arenal Volcano National Park. Night walk for red-eyed frogs and sloths."],
+  ["Fri Feb 12", "Morning sloth walk, then La Fortuna Waterfall. After lunch, drive back over the mountains via La Paz Waterfall Gardens' hummingbird garden (about 2½ hours, plus the visit) and stay in Alajuela near the airport."],
+  ["Sat Feb 13", "Early flights home: Brittney's Breeze leaves around 9am; Rachel's United later in the day."]
  ],
  photoq:"Arenal Volcano La Fortuna hanging bridges toucan",
  w:{cute:3,sloth:3,monkeys:2,handbird:1,birds:3,wild:3,mild:3,pack:2,driving:2,hotsprings:3,stretch:1,caves:0}},
 
-{id:"nola",name:"New Orleans",where:"Fat Tuesday, the swamp & Cajun country",
- tagline:"Land on Mardi Gras day, then swamps and a heron rookery",
+{id:"nola",name:"New Orleans",where:"Bayou birding, the swamp & Cajun country",
+ tagline:"The day after Mardi Gras: a quiet city, swamps and a heron rookery",
  scene:{sky:["#4B3A78","#C25A8C"],land:"#2A2448",land2:"#E3B341",motif:"city"},
  passport:false,
- pitch:"Feb 9, 2027 is Mardi Gras day. Fly in early, find the costumes and the last parades, then the city goes quiet on Ash Wednesday and it's yours. The second half is swamps: the Barataria boardwalk, a small-boat swamp tour, and a day trip to Lake Martin, a cypress rookery where egrets and herons are starting to nest in February. The shortest travel day for both of you, with no passport.",
- tags:["Mardi Gras day","Gator swamp tour","Rookery birding","No passport","Shortest flights","Cool weather"],
- flights:{rachel:{from:"BWI",to:"MSY",air:"Southwest, Frontier",ft:"2h 45m",dd:"~5h 45m",lo:280,hi:450},
-          brittany:{from:"TPA",to:"MSY",air:"Southwest, Spirit",ft:"1h 45m",dd:"~4h 30m",lo:200,hi:350}},
- lodging:{total:1050,desc:"Small hotel in the Marigny, Quarter or CBD: Fat Tuesday night ~$450, then ~$200/night"},
+ pitch:"Mardi Gras is Tuesday Feb 9, so you arrive on Ash Wednesday as the city exhales: no parade crowds, hotel prices back to normal, beads still in the oak trees. Spend the days on swamps, with the Barataria boardwalk, a small-boat swamp tour, and a day trip to Lake Martin, a cypress rookery where egrets and herons are starting to nest. Nights are for music and great food. The shortest travel day for both of you, with no passport.",
+ tags:["Day after Mardi Gras", "Gator swamp tour", "Rookery birding", "No passport", "Shortest flights", "Cool weather"],
+ flights:{rachel:{from:"BWI",to:"MSY",air:"Southwest, Frontier",ft:"2h 45m",dd:"~5h 45m",lo:240,hi:400},
+          brittany:{from:"TPA",to:"MSY",air:"Southwest, Spirit",ft:"1h 45m",dd:"~4h 30m",lo:180,hi:320}},
+ lodging:{total:600,desc:"Small hotel in the Marigny, Quarter or Garden District, 3 nights (~$200/night once Mardi Gras is over)"},
  car:{total:110,desc:"One-day rental for the Lake Martin trip; streetcar and rideshare otherwise"},
  daily:"$80–120/day each (swamp tour ~$50, great food everywhere)",
- watch:"Fat Tuesday is the hardest night of the year to book, and many hotels require a 3–4 night minimum over Mardi Gras weekend, so look for one that will start on Tuesday and decide on this one soonest. On Mardi Gras day, roads near the parade routes close and rideshares surge, so drop bags and walk. Mid-February highs are around 65°F; pack layers.",
+ watch:"Feb 10 is Ash Wednesday: Carnival ended at midnight, so you miss the parades but also the crowds and the Mardi Gras prices. Some hotels still have Mardi Gras minimum stays that include Tuesday night, so pick one whose package doesn't cover Feb 10. Mid-February highs are around 65°F; pack layers.",
  birds:"Great and snowy egrets, little blue and tricolored herons, anhinga, black-crowned night-heron, American white pelican, wintering ducks, red-shouldered hawk, pileated woodpecker. Roseate spoonbills start returning to Lake Martin in late winter, so they're a maybe.",
  cute:"Alligators on the swamp tours (some carry a baby gator you can hold), turtles stacked on logs, raccoons on the bayou, and Audubon Zoo as a rainy-day backup.",
  spots:"Barataria Preserve boardwalks (Jean Lafitte park, 30 minutes from town); Lake Martin's levee road and a small-boat tour on the lake; City Park's lagoons for an easy in-town walk.",
- book:["Fat Tuesday lodging now: it fills a year out","Early-morning flights on Tue Feb 9","Small-boat swamp tour for Wed","Lake Martin boat tour and a one-day rental car for Thu"],
+ book:["Hotel starting Wed Feb 10 (check it isn't inside a Mardi Gras minimum stay)", "Small-boat swamp tour for Fri", "Lake Martin boat tour and a one-day rental car for Thu", "A cooking class or food tour for Wed evening, optional"],
  days:[
-  ["Tue Feb 9","Earliest flights in (landing around 10am). Drop bags and walk: costumes everywhere in the Marigny and French Quarter, the tail of the Rex and truck parades on Canal Street in the early afternoon. Brass bands on Frenchmen Street at night. Carnival officially ends at midnight."],
-  ["Wed Feb 10","Ash Wednesday quiet. Morning boardwalk birding at the Barataria Preserve. Afternoon small-boat swamp tour through cypress and gators."],
-  ["Thu Feb 11","Pick up the rental car at 6am and drive to Lake Martin near Breaux Bridge (about 2h 15m). Morning boat tour among the rookery's egrets and herons, then boudin and crawfish étouffée, and zydeco at a café in Breaux Bridge if anything is on."],
-  ["Fri Feb 12","Garden District walk, then Audubon Zoo or City Park and the sculpture garden, or a cooking class. Dinner somewhere old and fancy."],
-  ["Sat Feb 13","Beignets, then fly home."]
+  ["Wed Feb 10", "Fly in by midday on Ash Wednesday. Afternoon on the boardwalks of the Barataria Preserve, 30 minutes away (herons, gators, turtles on logs). Dinner in the Marigny and live music on Frenchmen Street."],
+  ["Thu Feb 11", "Pick up the rental car at 6am and drive to Lake Martin near Breaux Bridge (about 2h 15m). Morning boat tour among the rookery's egrets and herons, then boudin and crawfish étouffée, and zydeco at a café in Breaux Bridge if anything is on."],
+  ["Fri Feb 12", "Morning small-boat swamp tour through cypress and gators (some carry a baby gator to hold). Afternoon in the Garden District, then Audubon Zoo or City Park. Dinner somewhere old and fancy."],
+  ["Sat Feb 13", "Beignets, then fly home."]
  ],
- photoq:"Mardi Gras New Orleans Barataria Preserve Lake Martin rookery",
- w:{cute:1,gator:3,culture:3,nightlife:3,cold:3,noBorder:3,nodrive:2,birds:1,wild:1,festival:3,mix:1,shortflight:1}}
+ photoq:"New Orleans Barataria Preserve Lake Martin rookery swamp tour",
+ w:{cute:1,gator:3,culture:3,nightlife:3,cold:3,noBorder:3,nodrive:2,birds:1,wild:1,festival:2,mix:1,shortflight:1}}
 ];
 
 const QUIZ=[
@@ -139,7 +134,7 @@ const QUIZ=[
   {t:"A sunrise boat through thousands of flamingos",s:"Pink everywhere, crocodiles on the bank",w:{flamingo:3,birds:1}},
   {t:"A misty forest trail hunting a bird I've never seen",s:"Binoculars up, coffee in a thermos",w:{birds:2,mild:1,wild:1}},
   {t:"Climbing into a cave with old drawings on the walls",s:"Shafts of light, cool rock",w:{caves:3}},
-  {t:"A brass band and a parade at 8am",s:"Costumes, crowds, beads",w:{festival:3,culture:1}}]},
+  {t:"Beignets, then a brass band on a street corner",s:"Music, food, old neighborhoods",w:{festival:3,culture:1}}]},
  {id:"birding",q:"How big a part of this trip should birding be?",opts:[
   {t:"The main event. I'd hire a guide for a dawn outing.",w:{birds:3}},
   {t:"A great bonus, a few good spots",w:{birds:1.5}},
@@ -266,7 +261,7 @@ const PHOTOS={
  yuc:[["Flamingoes_at_Ría_Lagartos.jpg","Flamingos at Ría Lagartos"],["Cenote_Samula,_Valladolid,_Yucatán_(23693946974).jpg","Cenote Samulá"],["Geoffroy's_spider_monkey_(Ateles_geoffroyi_yucatanensis)_Peten_2.jpg","Yucatán spider monkey"],["White-nosed_coati_(Nasua_narica)_Peten.jpg","White-nosed coati"],["El_Castillo,_Chichén_Itzá.jpg","El Castillo, Chichén Itzá"]],
  jam:[["Red-billed_streamertail(_Trochilus_polytmus)_adult_male_2.jpg","Doctor bird (red-billed streamertail)"],["Todus_todus_-near_Marshall's_Pen_Great_House,_Manchester_Parish,_Middlesex,_Jamaica-8.jpg","Jamaican tody"],["American_Crocodile_in_Jamaica.jpg","American crocodile in Jamaica"],["Jamaica_Discovery_Bay_Green_Grotto_Caves_5.jpg","Green Grotto Caves"]],
  cr:[["Arenal_Volcano_as_seen_from_Monteverde.jpg","Arenal Volcano"],["Three_toed_sloth_(Bradypus_variegatus)_(5332568388).jpg","Three-toed sloth"],["Red-eyed_Tree_Frog_(Agalychnis_callidryas)_3.jpg","Red-eyed tree frog"],["Keel-billed_toucan_in_Costa_Rica_03.jpg","Keel-billed toucan, Costa Rica"],["La_Fortuna_Waterfall,_La_Fortuna_de_San_Carlos,_Costa_Rica_(Unsplash).jpg","La Fortuna Waterfall"]],
- nola:[["Krewe_of_Iris_2024_parade,_New_Orleans_Mardi_Gras_2024-02-10_-_205.jpg","Mardi Gras parade, New Orleans"],["Lake_Martin_alligator.jpg","Alligator at Lake Martin"],["Lake_Martin_LA_USA_trees.JPG","Cypress swamp at Lake Martin"],["Barataria_Preserve,_Jean_Lafitte_National_Historical_Park_and_Preserve,_Louisiana.jpg","Barataria Preserve"],["Jean_LaFitte_-_swamp.jpg","Swamp at Jean Lafitte"]]
+ nola:[["Lake_Martin_alligator.jpg","Alligator at Lake Martin"],["Lake_Martin_LA_USA_trees.JPG","Cypress swamp at Lake Martin"],["Barataria_Preserve,_Jean_Lafitte_National_Historical_Park_and_Preserve,_Louisiana.jpg","Barataria Preserve"],["Jean_LaFitte_-_swamp.jpg","Swamp at Jean Lafitte"]]
 };
 const photoUrl=f=>"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(f)+"?width=960";
 const photoPage=f=>"https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(f);
@@ -396,7 +391,7 @@ function destCard(d,open){
     <div class="links"><a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(d.photoq)}" target="_blank" rel="noopener">See photos of ${esc(d.name)} ↗</a></div>
     <div class="cost">${person("rachel")}${person("brittany")}</div>
     <p class="fine"><b>Shared:</b> ${esc(d.lodging.desc)}, ~$${d.lodging.total} total. ${esc(d.car.desc)}, ~$${d.car.total} total. Food and activities: ${esc(d.daily)}.</p>
-    <details ${open?"open":""}><summary>Day-by-day plan, Feb 9–13</summary><div class="days" style="margin-top:12px">${d.days.map(([a,b])=>`<div class="day"><div class="d">${esc(a)}</div><p>${esc(b)}</p></div>`).join("")}</div></details>
+    <details ${open?"open":""}><summary>Day-by-day plan, Feb 10–13</summary><div class="days" style="margin-top:12px">${d.days.map(([a,b])=>`<div class="day"><div class="d">${esc(a)}</div><p>${esc(b)}</p></div>`).join("")}</div></details>
     <p class="birds"><b>Cute critters:</b> ${esc(d.cute)}</p>
     <p class="birds"><b>Birds for Rachel:</b> ${esc(d.birds)}</p>
     ${d.spots?`<p class="birds"><b>Rachel's birding spots:</b> ${esc(d.spots)}</p>`:""}
@@ -571,7 +566,7 @@ async function adminCheck(){
   render();
 }
 async function shareLinkTo(p){const url=adminLink(p),m=$("#msg-"+p);
-  const text=`${PEOPLE[p].name}, here's your trip quiz for Feb 9–13. Takes 2 minutes: ${url}`;
+  const text=`${PEOPLE[p].name}, here's your trip quiz for Feb 10–13. Takes 2 minutes: ${url}`;
   if(navigator.share){try{await navigator.share({title:"Trip Finder",text});return}catch(e){if(e&&e.name==="AbortError")return}}
   copy(text,m,"Copied. Paste it into a text.");}
 
@@ -587,7 +582,7 @@ let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(paintAll,15
 
 /* Self-update: phones (especially home-screen apps) can hold an old copy.
    If the live version is newer, reload from a fresh URL. Bump with version.json and the ?v= in index.html. */
-const APP_VERSION=19;
+const APP_VERSION=20;
 function checkVersion(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
   if(j&&j.v>APP_VERSION){const u=new URL(location.href);if(u.searchParams.get("v")===String(j.v))return;u.searchParams.set("v",j.v);location.replace(u.toString());}
 }).catch(()=>{});}

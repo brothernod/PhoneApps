@@ -1,6 +1,6 @@
 # Trip Finder
 
-A quiz for Rachel and Brittney to pick a girls' trip for Tue Feb 9 – Sat Feb 13, 2027. Each of them answers 10 questions and gets a top 3. Once both are done, the app shows a combined top 3, and each can tap a final pick. When the picks match, it says so.
+A quiz for Rachel and Brittney to pick a girls' trip for Wed Feb 10 – Sat Feb 13, 2027. Each of them answers 10 questions and gets a top 3. Once both are done, the app shows a combined top 3, and each can tap a final pick. When the picks match, it says so.
 
 Five places, all with nonstop flights from the DC area and from Tampa: Puerto Rico, Yucatán, Jamaica, Costa Rica and New Orleans. Every place has a per-person cost (her own flight plus half the shared lodging and car), flight and door-to-door times for each of them, a day-by-day plan for those dates, birds to look for, and what to confirm before booking. Prices are estimates researched Dec 2, 2026.
 
