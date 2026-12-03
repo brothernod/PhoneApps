@@ -211,3 +211,5 @@ textarea,input[type=text]{background:var(--paper2);border-color:var(--line);colo
 /* fade the page out under the floating tab bar so text doesn't peek around it */
 nav.tabs::before{content:"";position:absolute;left:0;right:0;top:-28px;bottom:0;background:linear-gradient(to bottom,rgba(6,10,26,0),var(--bg) 55%);z-index:-1;pointer-events:none}
 .eb2 span{display:block;white-space:nowrap}
+/* the map + intro is the home screen; other tabs start right at their own content */
+body:not([data-tab="quiz"]) .hero{display:none}
