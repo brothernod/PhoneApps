@@ -359,12 +359,12 @@ function viewResults(){
   el.innerHTML=both+`<div class="cols">${col("rachel")}${col("brittany")}</div>`+bonusBlock()+sharePanel();
 }
 const BONUS=[
- {who:"rachel",name:"Costa Rica, the cloud-forest side",bends:"Bends the 'somewhere new' rule, since you've been to Costa Rica",
-  why:"It was Brittney's #1 by a mile, and it's the only place on the list with the volcano hot springs you both picked. Go to a part you haven't seen: two nights in San Gerardo de Dota, a misty cloud-forest valley where February is the start of resplendent quetzal season (the bird birders cross the world for), then one night soaking in the Arenal hot springs, or swap Arenal for Monteverde's hanging bridges and night walk if you've done Arenal.",
-  cute:"Sloths, coatis, tree frogs, emerald toucanets and hummingbirds swarming the lodge feeders.",
-  cost:"About the same as the Costa Rica card: Rachel ~$940, Brittney ~$715.",
-  fly:"Rachel IAD→SJO ~4h 45m (United). Brittney TPA→SJO 3h 15m (Breeze, Wed and Sat).",
-  ask:"Which region did you visit last time? If it was Guanacaste beaches, all of this is new."},
+ {who:"rachel",name:"Monarch butterflies and hot springs, Mexico",bends:"Bends the list: not one of the five, and Rachel's flight is about 4h 40m",
+  why:"February is peak season for the monarch butterflies, millions of them clustered on the fir trees of the mountains west of Mexico City, and when the sun warms them they lift off all at once. Base in Valle de Bravo, a lakeside mountain town with cool misty mornings and warm afternoons. Hike or ride a horse up to the Piedra Herrada sanctuary on a sunny late morning, spend a day soaking in the thermal pools at Ixtapan de la Sal, and look for hummingbirds and highland birds in the pine-oak forest around town.",
+  cute:"Millions of monarch butterflies, hummingbirds at the feeders, and on the way out the axolotls (smiling pink salamanders) at the Anfibium museum in Mexico City.",
+  cost:"Rough estimate: Rachel ~$750–900, Brittney ~$650–800 (flights plus half of a lake-town hotel and a rental car).",
+  fly:"Nonstop both ways: Rachel IAD→MEX ~4h 40m (United). Brittney TPA→MEX ~3h (Aeromexico, daily). About 2h 30m drive to Valle de Bravo.",
+  ask:"Stick to the State of Mexico sanctuaries like Piedra Herrada and skip the Michoacán ones, which carry a US travel warning. Aim for late morning on a sunny day, when the sun warms them and they take off."},
  {who:"brittany",name:"Panama: monkeys, sloths and a crater town",bends:"Bends the list: not one of the five, and Rachel's flight is about 5 hours",
   why:"It's Costa Rica's wildlife with nobody having been. Stay two nights in Gamboa on the edge of the rainforest: a boat on Gatún Lake to the 'monkey islands' (capuchins and howlers come right to the boat), sloths in the trees by the lodge, and Pipeline Road, one of the most famous birding trails in the Americas, for Rachel. Then one night in El Valle de Antón, a town in an old volcano crater with misty trails, hummingbirds and small hot spring pools.",
   cute:"Capuchin, howler and tamarin monkeys, two kinds of sloth, coatis, agoutis, toucans.",
@@ -656,7 +656,7 @@ let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(paintAll,15
 
 /* Self-update: phones (especially home-screen apps) can hold an old copy.
    If the live version is newer, reload from a fresh URL. Bump with version.json and the ?v= in index.html. */
-const APP_VERSION=26;
+const APP_VERSION=27;
 function checkVersion(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
   if(j&&j.v>APP_VERSION){const u=new URL(location.href);if(u.searchParams.get("v")===String(j.v))return;u.searchParams.set("v",j.v);location.replace(u.toString());}
 }).catch(()=>{});}
