@@ -175,7 +175,20 @@
       "tryThis": "Write a one-paragraph 'role card' for one AI agent or shared skill your team uses: what it's for, who directs it, who owns and prunes it, and when it must hand off to a person. Use it as a teaching example for leaders.",
       "pickReason": "Teaching-AI slot was due, and your last Mollick piece got finished; it runs about 12 min, a bit over your sweet spot, so it's well suited to a weekend sitting.",
       "createdAt": "2026-12-03T10:20:00Z"
+    },
+    {
+      "id": "2026-12-04",
+      "date": "2026-12-04",
+      "title": "Three LLM inflection points in twelve months",
+      "url": "https://simonwillison.net/2026/Nov/24/llm-inflection-points/",
+      "source": "Simon Willison",
+      "minutes": 6,
+      "topic": "ai-eng",
+      "why": "Simon's keynote recap names the three moments in the past year when coding agents got meaningfully better, with concrete demos for each. It's a quick, grounded map of where the tools are now, useful for your own work and as a ready-made story for explaining AI progress to non-engineers.",
+      "tryThis": "Pick one task you gave up on handing to Claude Code months ago, give it a clear goal plus a way to check its own work (tests, a script, a screenshot), and let it iterate. Note what changed.",
+      "pickReason": "Two recent 12–13 min picks felt long, so this is a short ~6 min read from a source that has landed well; ai-eng is due after yesterday's ai-teach.",
+      "createdAt": "2026-12-04T10:22:00Z"
     }
   ],
-  "updatedAt": "2026-12-03T10:20:00Z"
+  "updatedAt": "2026-12-04T10:22:00Z"
 }

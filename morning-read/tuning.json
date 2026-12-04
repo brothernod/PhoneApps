@@ -1,23 +1,24 @@
 {
   "lines": [
-    "Sweet spot is about 6–10 minutes; 13 min felt long and got dropped partway, 5–10 min pieces get finished.",
+    "Sweet spot is about 5–8 minutes; 12–13 min picks have twice been called long.",
     "Depth and technical level have been right so far — keep it practical, not academic.",
     "Values pieces useful at work, for teaching others, and for career thinking.",
-    "Primary sources with concrete takeaways land well.",
-    "The team-focus/career piece landed well — giving 'focus' a little more room.",
-    "Often reads later in the day or on weekends rather than first thing."
+    "Primary sources with concrete takeaways land well; the long Mollick org-AI essay was only 'meh'.",
+    "The team-focus/career piece landed well — 'focus' keeps a little more room.",
+    "Usually reads late afternoon, evening, or weekends; longer pieces take two sittings."
   ],
   "mix": {
-    "ai-eng": 67,
-    "ai-teach": 15,
+    "ai-eng": 70,
+    "ai-teach": 12,
     "java": 8,
     "focus": 10
   },
-  "updatedAt": "2026-12-03T10:20:00Z",
+  "updatedAt": "2026-12-04T10:22:00Z",
   "seen": {
     "2026-11-18": "2026-11-18T22:47:37.098Z",
     "2026-11-20": "2026-11-21T14:11:45.846Z",
-    "2026-11-25": "2026-11-30T00:31:58.054Z"
+    "2026-11-25": "2026-11-30T00:31:58.054Z",
+    "2026-12-03": "2026-12-03T22:45:52.720Z"
   },
   "nextHandledAt": null
 }
