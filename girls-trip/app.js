@@ -43,12 +43,12 @@ const DEST=[
  birds:"American flamingo, Mexican sheartail, Yucatan wren, roseate spoonbill, reddish egret, boat-billed heron, Yucatan jay, Yucatan woodpecker, turquoise-browed motmot, orange oriole, yellow-lored parrot.",
  cute:"Spider and howler monkeys in the Punta Laguna village reserve, coatis (striped-tail raccoon cousins) wandering the ruins, flamingos by the thousand, crocodiles and iguanas.",
  spots:"Río Lagartos by boat at sunrise and the scrub at the edge of town (sheartail, wren); Ek Balam's grounds right at opening; the Dzitnup cenote road outside Valladolid. Ask for a birding guide, not the standard flamingo loop, so the boat stops for the specialties.",
- book:["Rental car from CUN with full insurance included", "Sunrise birding boat at Río Lagartos for Thu, with a bird-specialist guide", "Valladolid hotel (2 rooms or a 2-bed suite)", "Punta Laguna monkey walk for Sat morning, only if your flights leave after 2pm", "Passports valid for the whole trip; Mexico's entry form is now digital"],
+ book:["Rental car from CUN with full insurance included", "Sunrise birding boat at Río Lagartos for Thu, with a bird-specialist guide", "Valladolid hotel (2 rooms or a 2-bed suite)", "Flights home leaving Cancún after 3pm on Sat, so the monkey walk fits", "Punta Laguna monkey walk with a village guide, Sat 7am (cash, ~$15 each plus guide tip)", "Passports valid for the whole trip; Mexico's entry form is now digital"],
  days:[
   ["Wed Feb 10", "Land in Cancún around midday, pick up the car, 2 hours on the toll road to Valladolid (set your watch back an hour). First swim at Cenote Zací, right in town. Dinner on the main square."],
   ["Thu Feb 11", "Leave at 5:45am for Río Lagartos (1h 10m). Sunrise birding boat: flamingos, spoonbills, crocodiles and the sheartail. Look at the pink salt ponds at Las Coloradas (photos only, no swimming). On the way back, climb Ek Balam's big pyramid and swim in its cenote, with coatis wandering the grounds."],
   ["Fri Feb 12", "Chichén Itzá right at 8am opening, before the tour buses arrive from Cancún around 10:30. Afternoon in the cave cenotes Xkekén and Samulá, where a shaft of light hits the water."],
-  ["Sat Feb 13", "If your flights leave after 2pm: a 7am walk with a village guide at Punta Laguna for spider and howler monkeys, then on to Cancún (about 2 hours). Otherwise breakfast and straight back, remembering the hour you lose. Be at the airport 3 hours before your flight."]
+  ["Sat Feb 13", "Monkey morning. Leave Valladolid at 6am for Punta Laguna (about 50 minutes), where a village guide walks you to the spider monkey troops while they feed, with howlers calling overhead and a quiet lagoon at the end. Leave by 9am for Cancún (about 2 hours, and the clock jumps an hour ahead). Be at the airport 3 hours before your flight. If your flights must leave earlier, do the walk Friday at 4pm instead and drive back before dark."]
  ],
  photoq:"Rio Lagartos flamingos Valladolid cenote Samula",
  w:{cute:2,monkeys:3,gator:1,birds:3,caves:3,wild:2,culture:2,hot:2,cheap:3,driving:2,pack:2,swimcave:3,flamingo:3}},
@@ -187,7 +187,7 @@ function score(answers,person){
     let s=0;
     for(const q of QUIZ){
       const a=answers[q.id]; if(a==null) continue;
-      if(q.multi){ for(const i of a){ if(q.opts[i].dest===d.id) s-=6; } continue; }
+      if(q.multi){ for(const i of a){ if(q.opts[i].dest===d.id) s-=12; } continue; }
       const w=q.opts[a].w;
       for(const k in w){
         if(k==="_travel"){ const all=DEST.map(x=>DD[x.id][person]); const mn=Math.min(...all),mx=Math.max(...all); s+=w[k]*(1-(DD[d.id][person]-mn)/(mx-mn)); }
@@ -356,7 +356,26 @@ function viewResults(){
     both=`<div class="panel" style="border-color:var(--flamingo)"><span class="eyebrow">Combined top 3</span><h2>${esc(top.name)} is your best overlap.</h2><p class="fine">Ranked by how much you both liked each place, with a small penalty when one of you liked it a lot more than the other.</p>
     <div class="podium">${c.map((x,i)=>pickRow(x,i,null)).join("")}</div>${voteBlock(c.map(x=>x.id))}</div>`;}
   else both=`<div class="panel"><span class="eyebrow">Combined top 3</span><p>Appears once both of you finish the quiz.${!S.who?" Pick your name at the top to start.":""}</p></div>`;
-  el.innerHTML=both+`<div class="cols">${col("rachel")}${col("brittany")}</div>`+sharePanel();
+  el.innerHTML=both+`<div class="cols">${col("rachel")}${col("brittany")}</div>`+bonusBlock()+sharePanel();
+}
+const BONUS=[
+ {who:"rachel",name:"Costa Rica, the cloud-forest side",bends:"Bends the 'somewhere new' rule, since you've been to Costa Rica",
+  why:"It was Brittney's #1 by a mile, and it's the only place on the list with the volcano hot springs you both picked. Go to a part you haven't seen: two nights in San Gerardo de Dota, a misty cloud-forest valley where February is the start of resplendent quetzal season (the bird birders cross the world for), then one night soaking in the Arenal hot springs, or swap Arenal for Monteverde's hanging bridges and night walk if you've done Arenal.",
+  cute:"Sloths, coatis, tree frogs, emerald toucanets and hummingbirds swarming the lodge feeders.",
+  cost:"About the same as the Costa Rica card: Rachel ~$940, Brittney ~$715.",
+  fly:"Rachel IAD→SJO ~4h 45m (United). Brittney TPA→SJO 3h 15m (Breeze, Wed and Sat).",
+  ask:"Which region did you visit last time? If it was Guanacaste beaches, all of this is new."},
+ {who:"brittany",name:"Panama: monkeys, sloths and a crater town",bends:"Bends the list: not one of the five, and Rachel's flight is about 5 hours",
+  why:"It's Costa Rica's wildlife with nobody having been. Stay two nights in Gamboa on the edge of the rainforest: a boat on Gatún Lake to the 'monkey islands' (capuchins and howlers come right to the boat), sloths in the trees by the lodge, and Pipeline Road, one of the most famous birding trails in the Americas, for Rachel. Then one night in El Valle de Antón, a town in an old volcano crater with misty trails, hummingbirds and small hot spring pools.",
+  cute:"Capuchin, howler and tamarin monkeys, two kinds of sloth, coatis, agoutis, toucans.",
+  cost:"Rough estimate: Rachel ~$900–1,100, Brittney ~$750–900 (flights plus half of lodging and car).",
+  fly:"Copa nonstops both ways: Rachel IAD→PTY ~5h, Brittney TPA→PTY ~3h. Panama uses the US dollar.",
+  ask:"Worth a live fare check before falling for it; Copa prices swing a lot."}];
+function bonusBlock(){
+  if(!(done("rachel")&&done("brittany")&&canSee("rachel")&&canSee("brittany")))return "";
+  const card=b=>`<div class="panel bonus"><span class="eyebrow">${PEOPLE[b.who].name}'s wild card</span><h3 style="margin:2px 0 4px">${esc(b.name)}</h3><p class="chip warn" style="justify-self:start;margin:0 0 8px">${esc(b.bends)}</p>
+    <p style="margin:0 0 8px">${esc(b.why)}</p><p class="birds"><b>Cute critters:</b> ${esc(b.cute)}</p><p class="fine" style="margin:6px 0 0"><b>Flights:</b> ${esc(b.fly)}<br><b>Cost:</b> ${esc(b.cost)}</p><p class="fine" style="margin:6px 0 0"><i>${esc(b.ask)}</i></p></div>`;
+  return `<div><span class="eyebrow">Bonus ideas</span><p class="fine" style="margin:4px 0 0">Your top 3 follows your rules. These two each bend one rule, picked from your answers, in case one of them makes you both say yes.</p></div><div class="cols">${BONUS.map(card).join("")}</div>`;
 }
 function voteBlock(ids){
   const mine=S.who?S.votes[S.who]:null;
@@ -637,7 +656,7 @@ let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(paintAll,15
 
 /* Self-update: phones (especially home-screen apps) can hold an old copy.
    If the live version is newer, reload from a fresh URL. Bump with version.json and the ?v= in index.html. */
-const APP_VERSION=25;
+const APP_VERSION=26;
 function checkVersion(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
   if(j&&j.v>APP_VERSION){const u=new URL(location.href);if(u.searchParams.get("v")===String(j.v))return;u.searchParams.set("v",j.v);location.replace(u.toString());}
 }).catch(()=>{});}
