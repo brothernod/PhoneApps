@@ -110,7 +110,16 @@
     }
    ],
    "firstOpenedAt": "2026-12-03T22:46:02.509Z",
-   "totalAwayMin": 0
+   "totalAwayMin": 0,
+   "feedback": {
+    "verdict": "good",
+    "finish": "finished",
+    "length": "long",
+    "depth": "right",
+    "at": "2026-12-05T11:49:32.356Z"
+   },
+   "status": "read",
+   "statusAt": "2026-12-05T11:49:32.356Z"
   },
   "2026-12-04": {
    "opens": [
@@ -147,5 +156,5 @@
    "statusAt": "2026-12-05T11:49:10.692Z"
   }
  },
- "updatedAt": "2026-12-05T11:49:10.692Z"
+ "updatedAt": "2026-12-05T11:49:32.356Z"
 }
