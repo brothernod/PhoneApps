@@ -134,8 +134,18 @@
     }
    ],
    "firstOpenedAt": "2026-12-05T11:42:06.070Z",
-   "totalAwayMin": 8.9
+   "totalAwayMin": 8.9,
+   "feedback": {
+    "verdict": "good",
+    "finish": "finished",
+    "length": "right",
+    "depth": "shallow",
+    "nerd": "right",
+    "at": "2026-12-05T11:49:10.692Z"
+   },
+   "status": "read",
+   "statusAt": "2026-12-05T11:49:10.692Z"
   }
  },
- "updatedAt": "2026-12-05T11:48:48.698Z"
+ "updatedAt": "2026-12-05T11:49:10.692Z"
 }
