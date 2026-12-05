@@ -165,8 +165,22 @@
     }
    ],
    "firstOpenedAt": "2026-12-05T11:58:11.766Z",
-   "totalAwayMin": 15.2
+   "totalAwayMin": 15.2,
+   "feedback": {
+    "verdict": "loved",
+    "finish": "finished",
+    "length": "right",
+    "depth": "right",
+    "nerd": "right",
+    "topicVote": "more",
+    "tags": [
+     "work"
+    ],
+    "at": "2026-12-05T12:13:45.467Z"
+   },
+   "status": "read",
+   "statusAt": "2026-12-05T12:13:45.467Z"
   }
  },
- "updatedAt": "2026-12-05T12:13:24.476Z"
+ "updatedAt": "2026-12-05T12:13:45.468Z"
 }
