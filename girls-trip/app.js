@@ -34,12 +34,12 @@ const DEST=[
  passport:true,
  pitch:"Fly into Cancún but skip it entirely. Two hours inland, Valladolid is a colonial town ringed by cenotes: limestone caves full of clear water you can swim in. An hour north, Río Lagartos holds one of the biggest flamingo concentrations in the Americas all winter, plus two birds that live almost nowhere else: the Mexican sheartail hummingbird and the Yucatan wren. The lowest total cost of any option.",
  tags:["Flamingos","Spider monkeys","Cave swims","Maya ruins","Cheapest lodging","Passport"],
- flights:{rachel:{from:"IAD",to:"CUN",air:"United nonstop from IAD (~$630 basic economy, checked Dec 4); Southwest nonstop from BWI ~$870; flying out Tue Feb 9 saves only ~$10",ft:"3h 55m",dd:"~10h (incl. 2h drive)",lo:630,hi:870},
-          brittany:{from:"TPA",to:"CUN",air:"Breeze nonstop (~$310, checked Dec 4); JetBlue nonstop ~$440",ft:"1h 55m",dd:"~8h (incl. 2h drive)",lo:310,hi:450}},
+ flights:{rachel:{from:"IAD",to:"CUN",air:"United nonstop IAD 8:17am, lands 12:10pm (~$750 RT with the Sat 4:55pm home, checked Dec 4). Southwest BWI 8:40am lands 12:45pm, ~$900 RT",ft:"3h 55m",dd:"~10h (incl. 2h drive)",lo:650,hi:900},
+          brittany:{from:"TPA",to:"CUN",air:"Breeze nonstop TPA 11:00am, lands 12:56pm, within an hour of Rachel (~$310 RT, checked Dec 4)",ft:"1h 55m",dd:"~8h (incl. 2h drive)",lo:310,hi:450}},
  lodging:{total:330,desc:"Boutique hotel or colonial house in Valladolid, 3 nights (~$110/night)"},
  car:{total:260,desc:"Compact car with full Mexican liability insurance, 4 days + gas & ~$30 toll each way"},
  daily:"$50–80/day each (birding boat ~$100–140 per boat, Chichén Itzá ~$40, cenotes $5–10)",
- watch:"Valladolid runs on Central time, an hour behind Cancún, so add that hour when you plan the drive to your flights. The 180D toll road is fast and easy; avoid driving after dark and pay at gas stations in pesos, counting your change. Buy the rental's full liability insurance up front, since quotes without it are fake-cheap. With only 3 nights, pick flights that land in Cancún by early afternoon Wednesday.",
+ watch:"Valladolid runs on Central time, an hour behind Cancún, so add that hour when you plan the drive to your flights. The 180D toll road is fast and easy; avoid driving after dark and pay at gas stations in pesos, counting your change. Buy the rental's full liability insurance up front, since quotes without it are fake-cheap. Land together: Rachel's United 8:17am from Dulles lands 12:10pm and Brittney's Breeze lands 12:56pm, so you meet at the airport around 1pm. Rachel's Sat United home leaves 4:55pm, after the monkey walk.",
  birds:"American flamingo, Mexican sheartail, Yucatan wren, roseate spoonbill, reddish egret, boat-billed heron, Yucatan jay, Yucatan woodpecker, turquoise-browed motmot, orange oriole, yellow-lored parrot.",
  cute:"Spider and howler monkeys in the Punta Laguna village reserve, coatis (striped-tail raccoon cousins) wandering the ruins, flamingos by the thousand, crocodiles and iguanas.",
  spots:"Río Lagartos by boat at sunrise and the scrub at the edge of town (sheartail, wren); Ek Balam's grounds right at opening; the Dzitnup cenote road outside Valladolid. Ask for a birding guide, not the standard flamingo loop, so the boat stops for the specialties.",
@@ -656,7 +656,7 @@ let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(paintAll,15
 
 /* Self-update: phones (especially home-screen apps) can hold an old copy.
    If the live version is newer, reload from a fresh URL. Bump with version.json and the ?v= in index.html. */
-const APP_VERSION=28;
+const APP_VERSION=29;
 function checkVersion(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
   if(j&&j.v>APP_VERSION){const u=new URL(location.href);if(u.searchParams.get("v")===String(j.v))return;u.searchParams.set("v",j.v);location.replace(u.toString());}
 }).catch(()=>{});}
