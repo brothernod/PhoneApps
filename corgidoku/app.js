@@ -1,12 +1,12 @@
 import { decodeRegions, decodeSolution, transformBoard, sniff, rng } from './engine.js';
 import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still } from './art.js';
-import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount } from './shop.js';
+import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount } from './shop.js';
 import { winStats, weekStats, winText, weekText, drawWinCard, drawWeekCard } from './share.js';
 import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTrick, trickDone, offerText, linkName, migrateLessons } from './tricks.js';
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.45'; // bump with CACHE in sw.js on every release
+const VERSION = '1.46'; // bump with CACHE in sw.js on every release
 const YARD_COLORS = ['#FFA8D2', '#C9AEFF', '#93D7FF', '#93F0C8', '#FFE77A', '#FFBE8F', '#FF9C9C', '#EFB2F7', '#86E6EA', '#CDF78A'];
 const YARD_NAMES = ['pink', 'purple', 'blue', 'mint', 'yellow', 'orange', 'red', 'lavender', 'teal', 'lime']; // how Sniff names each yard color
 // Yard colors are shuffled per puzzle (v1.31). Every shipped board grew yard k from row k's corgi, so
@@ -1828,6 +1828,7 @@ function settings() {
       <label class="toggle kidnm"><div>Kid 1 name<small>⭐ Blank = Holden</small></div><input type="text" class="name" id="s-kid1" maxlength="20" autocomplete="off" value="${esc(kidNames.holden || '')}" placeholder="Holden"></label>
       <label class="toggle kidnm"><div>Kid 2 name<small>🐙 Blank = Quentin</small></div><input type="text" class="name" id="s-kid2" maxlength="20" autocomplete="off" value="${esc(kidNames.quentin || '')}" placeholder="Quentin"></label></div>
     ${isKid() ? '' : `<label class="toggle"><div>Your name<small>Shown on the home screen</small></div><input type="text" class="name" id="s-name" maxlength="20" autocomplete="off" value="${esc(nm())}"></label>`}
+    ${climbLevel() > 1 || Object.keys(db.progress).some((k) => k.startsWith(`${MODES[mode()].c}:`)) ? `<button class="cta alt" id="s-reclimb">🧗‍♀️ Restart ${MODES[mode()].climb}</button>` : ''}
     <label class="toggle"><div>Auto paw marks<small>Mark spots a new corgi rules out</small></div><input type="checkbox" id="s-auto" ${s.autoPaws ? 'checked' : ''}></label>
     <label class="toggle"><div>Relaxed mode<small>Mistakes never cost treats</small></div><input type="checkbox" id="s-relax" ${s.relaxed ? 'checked' : ''}></label>
     <label class="toggle"><div>Show timer</div><input type="checkbox" id="s-timer" ${s.timer ? 'checked' : ''}></label>
@@ -1841,6 +1842,13 @@ function settings() {
     <button class="cta" id="s-done">Done</button>`);
   $('s-copy').onclick = () => { apply(); copyBackup(); };
   $('s-restore').onclick = () => restoreSheet();
+  if ($('s-reclimb')) $('s-reclimb').onclick = () => {
+    apply();
+    const m = MODES[mode()];
+    confirmSheet(`Restart ${m.climb} for ${playerLabel(player)}?`,
+      `Cheddar goes back to Base camp and every hold is cleared. Coins, outfits, scenes and frames stay, and each hold pays coins again when it's solved.${bonusUnlocked() ? ' Bonus Yards close until the summit is reached again.' : ''} This can't be undone.`,
+      () => { resetClimb(db, m.c); save(); renderHome(); });
+  };
   $('s-report').onclick = () => { s.research = $('s-research').checked; save(); sendReport(); };
   const apply = () => {
     s.autoPaws = $('s-auto').checked; s.relaxed = $('s-relax').checked; s.timer = $('s-timer').checked; s.research = $('s-research').checked; s.easyTap = $('s-easytap').checked; s.dressBoard = $('s-dress').checked; s.sparkles = $('s-spark').checked;

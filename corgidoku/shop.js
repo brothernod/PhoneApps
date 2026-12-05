@@ -225,6 +225,17 @@ export function milestones(climb) {
 }
 // A hold counts once it was ever solved: Start over clears `solved`, but `paid` remembers it.
 const everSolved = (db, pid) => !!(db.progress?.[pid]?.solved || db.paid?.[pid]);
+// Restart one Climb (v1.46, Settings): clear every hold's progress and payout so Cheddar goes back
+// to Base camp and each hold pays again when it's solved. Coins, outfits, scenes and frames stay
+// (syncUnlocks never takes them away). That mode's Bonus Yards close again until the summit is
+// re-solved, because bonusOpen checks the summit hold. Returns how many holds were cleared.
+export function resetClimb(db, climb) {
+  shopDefaults(db);
+  const mine = (k) => k.startsWith(`${climb}:`);
+  const ids = new Set([...Object.keys(db.progress || {}), ...Object.keys(db.paid)].filter(mine));
+  for (const k of ids) { if (db.progress) delete db.progress[k]; delete db.paid[k]; }
+  return ids.size;
+}
 // Unlock every scene and frame the player's Climb progress has earned. Idempotent: safe to run on
 // every launch and after every solve, never takes anything away, and also covers players whose
 // back pay (shopV) ran before scenes existed. Returns what's new, scenes first.
