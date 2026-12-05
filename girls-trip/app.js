@@ -34,8 +34,8 @@ const DEST=[
  passport:true,
  pitch:"Fly into Cancún but skip it entirely. Two hours inland, Valladolid is a colonial town ringed by cenotes: limestone caves full of clear water you can swim in. An hour north, Río Lagartos holds one of the biggest flamingo concentrations in the Americas all winter, plus two birds that live almost nowhere else: the Mexican sheartail hummingbird and the Yucatan wren. The lowest total cost of any option.",
  tags:["Flamingos","Spider monkeys","Cave swims","Maya ruins","Cheapest lodging","Passport"],
- flights:{rachel:{from:"BWI",to:"CUN",air:"Southwest, Frontier; United from IAD",ft:"3h 35m",dd:"~10h (incl. 2h drive)",lo:320,hi:470},
-          brittany:{from:"TPA",to:"CUN",air:"Southwest, Spirit, Frontier",ft:"1h 55m",dd:"~8h (incl. 2h drive)",lo:230,hi:360}},
+ flights:{rachel:{from:"IAD",to:"CUN",air:"United nonstop from IAD (~$630 basic economy, checked Dec 4); Southwest nonstop from BWI ~$870; flying out Tue Feb 9 saves only ~$10",ft:"3h 55m",dd:"~10h (incl. 2h drive)",lo:630,hi:870},
+          brittany:{from:"TPA",to:"CUN",air:"Breeze nonstop (~$310, checked Dec 4); JetBlue nonstop ~$440",ft:"1h 55m",dd:"~8h (incl. 2h drive)",lo:310,hi:450}},
  lodging:{total:330,desc:"Boutique hotel or colonial house in Valladolid, 3 nights (~$110/night)"},
  car:{total:260,desc:"Compact car with full Mexican liability insurance, 4 days + gas & ~$30 toll each way"},
  daily:"$50–80/day each (birding boat ~$100–140 per boat, Chichén Itzá ~$40, cenotes $5–10)",
@@ -656,7 +656,7 @@ let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(paintAll,15
 
 /* Self-update: phones (especially home-screen apps) can hold an old copy.
    If the live version is newer, reload from a fresh URL. Bump with version.json and the ?v= in index.html. */
-const APP_VERSION=27;
+const APP_VERSION=28;
 function checkVersion(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
   if(j&&j.v>APP_VERSION){const u=new URL(location.href);if(u.searchParams.get("v")===String(j.v))return;u.searchParams.set("v",j.v);location.replace(u.toString());}
 }).catch(()=>{});}
