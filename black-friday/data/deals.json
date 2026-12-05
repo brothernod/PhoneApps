@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-04T09:10:00Z",
+  "checked": "2026-12-05T09:09:40Z",
   "items": {
     "heater": {
       "best": {
@@ -7,37 +7,37 @@
         "store": "Dyson",
         "url": "https://www.dyson.com/air-treatment/air-purifiers/purifier-hot-cool-gen1-hp10/white",
         "optionId": "heater-hp10",
-        "note": "HP10 $399.99 at Dyson.com (was $529.99), in stock, no end date; same $399.99 at Target online (list $529.99). HP1 $449.99 at Best Buy (save $210 off $659.99, 3-Day Sale ends Dec 7); Walmart HP1 $449.95 is sold by Dyson via marketplace; Target HP1 $529.99"
+        "note": "HP10 $399.99 at Dyson.com (was $529.99), in stock, no end date; same $399.99 at Target online (reg $529.99). HP1 $449.99 at Best Buy (save $210 off $659.99, 3-Day Sale ends Dec 7)"
       },
       "options": {
         "heater-hp1": {
           "price": 449.99,
           "store": "Best Buy",
-          "url": "https://www.bestbuy.com/product/dyson-purifier-hot-cool-hp1-white/J3ZCSY28JF",
-          "seen": "2026-12-04"
+          "url": "https://www.bestbuy.com/site/6628306.p",
+          "seen": "2026-12-05"
         },
         "heater-hp10": {
           "price": 399.99,
           "store": "Dyson",
           "url": "https://www.dyson.com/air-treatment/air-purifiers/purifier-hot-cool-gen1-hp10/white",
-          "seen": "2026-12-04"
+          "seen": "2026-12-05"
         }
       }
     },
     "printer": {
       "best": {
-        "price": 799.99,
-        "store": "Best Buy",
-        "url": "https://www.bestbuy.com/product/bambu-lab-x2d-ams-combo-3d-printer-gray/CZSQ27566S/sku/6675713",
+        "price": 799.0,
+        "store": "Bambu Lab",
+        "url": "https://us.store.bambulab.com/products/x2d?id=753878394539921410",
         "optionId": "printer-x2d",
-        "note": "Best Buy shows Save $100 off $899.99 (24-mo financing $33.34/mo matches $799.99; page metadata still says $899.99, so check the cart). Bambu store Black Friday/Cyber Monday $789 sale has ended; B&H and Micro Center listed no price"
+        "note": "Bambu US store Christmas sale $799 (reg $899), Dec 1 to Jan 5 3 AM ET, per price trackers (store page unreadable today). Best Buy shows Save $100 = $799.99 (9to5toys saw $789.99 there Dec 2; check cart)"
       },
       "options": {
         "printer-x2d": {
-          "price": 799.99,
-          "store": "Best Buy",
-          "url": "https://www.bestbuy.com/product/bambu-lab-x2d-ams-combo-3d-printer-gray/CZSQ27566S/sku/6675713",
-          "seen": "2026-12-04"
+          "price": 799.0,
+          "store": "Bambu Lab",
+          "url": "https://us.store.bambulab.com/products/x2d?id=753878394539921410",
+          "seen": "2026-12-05"
         }
       }
     },
@@ -47,14 +47,14 @@
         "store": "Best Buy",
         "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3",
         "optionId": "airtags-2",
-        "note": "2nd-gen 4-pack $79 (save $20 off $99) at Best Buy, no end date; Walmart $89 (sold by Walmart, low stock); Amazon page couldn't be read today"
+        "note": "2nd-gen 4-pack $79 (save $20 off $99), sold by Best Buy, no end date; Walmart $89 (sold by Walmart, low stock); Target $99.99; Amazon page unreadable"
       },
       "options": {
         "airtags-2": {
           "price": 79.0,
           "store": "Best Buy",
           "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3",
-          "seen": "2026-12-04"
+          "seen": "2026-12-05"
         }
       }
     },
@@ -64,14 +64,14 @@
         "store": "CDW",
         "url": "https://www.cdw.com/product/cyberpower-cp1500pfcrm2u-pfc-sinewave-ups-systems/7130945",
         "optionId": "ups-cp1500",
-        "note": "Everyday price (list $399.95); same $359.95 at Newegg (sold and shipped by Newegg); Staples $359.96"
+        "note": "Everyday price (list $399.95); same $359.95 at Newegg (sold and shipped by Newegg) and Best Buy (seller unclear); Staples $359.96"
       },
       "options": {
         "ups-cp1500": {
           "price": 359.95,
           "store": "CDW",
           "url": "https://www.cdw.com/product/cyberpower-cp1500pfcrm2u-pfc-sinewave-ups-systems/7130945",
-          "seen": "2026-12-04"
+          "seen": "2026-12-05"
         }
       }
     },
@@ -88,24 +88,7 @@
           "price": 999.0,
           "store": "Article",
           "url": "https://www.article.com/product/26890/cooper-king-low-profile-bed-natural-oak",
-          "seen": "2026-12-04"
-        }
-      }
-    },
-    "mattress": {
-      "best": {
-        "price": 1199.99,
-        "store": "Costco",
-        "url": "https://www.costco.com/p/-/kirkland-signature-by-stearns-foster-145-pillow-top-lakeridge-mattress/4000277076?preselect=bed+size:king&bvstate=pg:4/ct:r",
-        "optionId": "2232055d-cdc",
-        "note": "NOT on sale: King at regular $1,199.99 as last confirmed Dec 2 (Costco page showed no prices today and no item-specific savings). Only Costco Direct multi-buy promo: buy 2+ Costco Direct items, save $100-$400, through Dec 28. Members only"
-      },
-      "options": {
-        "2232055d-cdc": {
-          "price": 1199.99,
-          "store": "Costco",
-          "url": "https://www.costco.com/p/-/kirkland-signature-by-stearns-foster-145-pillow-top-lakeridge-mattress/4000277076?preselect=bed+size:king&bvstate=pg:4/ct:r",
-          "seen": "2026-12-02"
+          "seen": "2026-12-05"
         }
       }
     }
