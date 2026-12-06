@@ -11,6 +11,7 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `index.html`, `app.js`, `art.js` | The game: daily puzzle, The Climb (60 levels), past days, hints, stats. `art.js` has Sticker Cheddar, his outfits (`OUTFIT`) and the coin and closet icons |
 | `puzzles-extreme.json` | Extreme mode (grown-ups only): 730 daily 9×9/10×10 boards from 2026-11-05 that need "what if" chains + 120-level Extreme Climb |
 | `share.js` | Wild Week share cards: the win card and week recap drawn on a 1080×1350 canvas, and the Wordle-style text (see Wild Week) |
+| `pawart.js` | The paw looks (v1.47): the five starters, the bought paws, outlines and motion patterns, their shared defs and CSS (see Paws) |
 | `shop.js` | Coins and the Closet: earning rules, back pay, prices, item catalog, scene and frame catalog with Climb unlock rules (pure functions, no DOM) |
 | `scenes.js` | The scene pictures (390×844 SVG strings) behind the whole app |
 | `engine.js` | Generator, exact solver, human-technique grader and the Sniff hint (`findStep` is shared by the grader and the hint) |
@@ -29,6 +30,8 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `tools/deep-chains.json` | Hunted boards whose What if runs 2–5 forced corgis deep, read by `lessons.mjs` |
 | `tools/lessons.test.mjs` | Checks every lesson board: nothing easier works, the answer is the only step of its level, the evidence re-checked from SPEC, no shipped board reused |
 | `tools/wild.test.mjs` | Wild Week tests: the multi-map solver against brute force, union auto paws, test-page sets grading the same, coin rates, unlock order and prizes |
+| `tools/paws.test.mjs` | Paw loadout tests: owning, buying, the swap rule, outlines, motion, Reset to starters, repairing saved data, every look drawn |
+| `tools/paw-sheet.mjs` | Render check for paws: PNGs of each paw big and at 10×10 board size on all 10 yards (needs Playwright and Chrome) |
 | `tools/pool-9.json` | 9×9 boards used on every other Sunday |
 | `tools/scenes.py` | Draws the scenes and writes `scenes.js` |
 
@@ -185,18 +188,45 @@ Tapping an item you own wears it; buying one wears it right away. Neck items onl
 
 **Back pay:** the first launch with the shop (per player, `db.shopV`) credits puzzles already solved at base rates: a daily at its daily rate if `solvedAt` is the puzzle's date, otherwise 3; Climb holds 2 (kids: 10 each, plus their 100). No clean bonus and no weekly back pay; weeks that already had 5 days are marked paid. A one-time "Welcome to the closet" sheet shows the total.
 
-**Data** (per player db, additive): `coins`, `paid {pid:1}`, `weeks {"2026-W46":1}`, `owned [itemId]` (colors too: `"bandana:purple"`), `worn {head, neck, face, scene, frame}`, `scenes [sceneId]`, `frames [frameId]`, `goal` (kids' piggy-bank item), `shopV`, `settings.dressBoard`, `settings.sparkles`.
+### Paws (v1.47)
+
+The swatch row under the board has **5 paw slots**. **Slot 1 is the Prime Paw** (a dashed plum ring around its swatch): its marks are the real "no corgi here" marks (cell value `PAW`), Sniff reads them, plum paws on corgi spots are "wrong paws", and every level opens on it. Slots 2–5 are brainstorm paws (cell values 5–8) that Sniff ignores. **That meaning belongs to the slot, never to the look**: the loadout only changes how each slot is drawn. Cells keep storing the slot and the board looks up the slot's paw when drawing, so a new look repaints marks already on boards and saved boards need no migration.
+
+- **Closet → Paws:** the 5-slot loadout on top (tap a slot, then a paw), a 6×6 preview board with yard colors showing the chosen paws and the motion pattern, the outline for the chosen slot, the Motion patterns, then the catalog by tier with Buy and theme color swatches. Owned paws go in with a tap; others are tried on the preview with Buy (kids: Save up for this, and the piggy bank opens the Paws tab).
+- **One paw per slot, each paw in at most one slot.** Putting a paw in a filled slot: if it was in another slot, the two swap; otherwise the old one leaves the loadout. The five starters are free and can go in any slot (orange can be the Prime Paw), and **Reset to starters** puts today's five back with no outlines (bought things stay owned; the motion pattern stays).
+- **Starters keep today's look exactly** (plum at opacity .5, the rest .9). All bought paws are fully opaque.
+
+| Tier | Price (kids half) | Paws |
+| --- | --- | --- |
+| Bold starters | 150 each | Bold plum, blue, green, orange, magenta (today's colors, not see-through) |
+| Solid colors | 350 each | White (thin plum outline), Charcoal, Navy, Teal, Chocolate, Sky (thin blue outline) |
+| Textures | 900 | Gold, Pride, Checkerboard, Cow, Polka dot, Watermelon |
+| 3D finishes | 900 | Puffy, Jelly, Clay |
+| Animated | 1,500 | Glow, Shining gold, Pride wave |
+| Specials | 2,000 | Fireworks, Ripple, Holo, Neon marquee, Disco (their effects reach past the paw, inside its cell) |
+| Theme colors | 100 each, after the theme | Glow: pink, mint · Puffy, Jelly, Clay: pink, blue, green · Cow: black with white spots · Polka: white with pink dots |
+| Outlines | 150 each | White edge, Black edge: bought once, then picked per slot |
+| Motion patterns | 2,000 each | Wave, Random, Spiral (Together is free) |
+
+- **Messages** name the slot's paw: "Cleared the gold paws".
+- **Lessons (Cheddar's tricks) stay vanilla:** lesson boards always draw today's starter paws, whatever the loadout.
+- **Motion:** animated paws all beat on one shared clock (every paw animation starts at time 0 of the page's timeline, `syncPaws()` in `app.js`). The motion pattern only adds a per-cell `animation-delay` (`--pd`, `motionDelay()` in `pawart.js`): **Wave** grows with row + column (0.2 s a step), **Random** is a fixed phase per cell, **Spiral** follows the angle around the board's center. Only `transform` and `opacity` animate (Neon's running dots animate `stroke-dashoffset`), motion stays inside the paw's cell, and it pauses while a sheet is open (`body.sheeted`) or the app is in the background (`html.hid`). Settings → Sparkles and motion → **Paw motion** off makes board and swatch paws still (the Closet preview still moves); `prefers-reduced-motion` makes everything still. The still look is each paw's resting drawing (Fireworks' sparks part way out, Ripple a faint ring).
+- **Drawing:** every paw lives in the original paw's 40×40 space. The shape is one path (`PAW_D`), kept once in a hidden svg as `#pw-d` with a clip (`#pw-clip`) and an outside-only mask (`#pw-out`); paws reference them with `<use>` and `url(#…)`, and each paw's own gradients sit in the same hidden svg once (`pawDefs()`), with ids starting `pw-<paw>-`. CSS comes from `pawCss()`. Render-check new paws with `node tools/paw-sheet.mjs --out /tmp/paws [--ids gold,holo] [--t 0,0.8,1.6] [--still]`.
+- **Data** (per player db, additive): `paws` (the look in each slot, default `['plum','blue','green','orange','magenta']`), `pawEdge` (`null`/`'white'`/`'black'` per slot), `pawMotion` (`together`/`wave`/`random`/`spiral`), `settings.pawMotion`, and owned ids such as `paw:gold`, `paw:glow:pink`, `edge:white`, `motion:spiral`. `pawDefaults` (run from `shopDefaults`) repairs anything unknown or not owned. The catalog (`PAW_TIERS`, `PAW_THEME_COLORS`, `setPaw`, `setEdge`, `setMotion`, `resetPaws`) is in `shop.js`. Tests: `node tools/paws.test.mjs`.
+- **Not tested on a real iPhone yet:** a 10×10 board with 60+ animated paws (smoothness, heat after a few minutes). If it stutters, the fallback is to animate only the newest N paws.
+
+**Data** (per player db, additive): `coins`, `paid {pid:1}`, `weeks {"2026-W46":1}`, `owned [itemId]` (colors too: `"bandana:purple"`), `worn {head, neck, face, scene, frame}`, `scenes [sceneId]`, `frames [frameId]`, `goal` (kids' piggy-bank item), `shopV`, `settings.dressBoard`, `settings.sparkles`, and the paw fields (see Paws).
 
 **Backup:** Settings → Backup. "Copy backup code" copies base64 JSON of every `corgidoku:*` key (all players). "Restore from code" checks the code, asks, replaces everything and reloads. Safari can clear a site's storage after 7 days without a visit unless it's on the Home Screen, so a backup protects the coins.
 
 ## Sniff (hints)
 
-Sniff shows the **next logical move from the board as it is**: the player's corgis, the spots they rule out, red paws and plum paw marks. Brainstorm-color paws (blue, green, orange, magenta) are what-ifs, so Sniff ignores them. `sniff()` in `engine.js` asks the grader's own step finder (`findStep`) for the lowest rung of the SPEC ladder that makes progress (last spot, confined, would block, pair lock, group lock, what if), so the grader and the hint can never disagree.
+Sniff shows the **next logical move from the board as it is**: the player's corgis, the spots they rule out, red paws and Prime Paw marks (slot 1, plum unless the player changed its look). Brainstorm paws (slots 2–5; blue, green, orange, magenta by default) are what-ifs, so Sniff ignores them, whatever they look like. `sniff()` in `engine.js` asks the grader's own step finder (`findStep`) for the lowest rung of the SPEC ladder that makes progress (last spot, confined, would block, pair lock, group lock, what if), so the grader and the hint can never disagree.
 
 - **Two taps.** Tap 1 dims the board except where to look and names the technique ("Look at the blue yard. (Confined)"). The button then says **Answer** with its price (or **Show me** when it's free or already paid): tap 2 shows the answer (a corgi spot ringed, or the spots to paw-mark with a dashed outline) and explains it in plain words, naming yards by color. A what-if shows see-through corgis: **?** on the spot being tested, **1, 2…** on the corgis it forces, and the row, column or yard that runs out of room striped in red. Any board change clears the highlights. To put a clue away without changing anything (say, after the lesson, when you'd rather work it out yourself), tap **Undo** or Cheddar's speech bubble: the first Undo only clears the clue and undoes nothing (since v1.27). A paid step stays paid, so **Show me** still works afterwards. If the board changes, the step can change, and a new step is a new Sniff.
 - **Wrong paws first.** A plum paw on a real corgi spot would make any logic built on it false, so a Sniff that finds one takes off **every** such paw at once and makes them glow. The next Sniff gives a logic step.
 - **Prices** (`sniffPrice(db, pid, part)` in `shop.js`): free in 🐣 Chill and 🌈 Cozy; 🔥 Hard **25** and ⚡ Extreme **50** coins per step, for kids too, in dailies, past days, Climb holds and Bonus Yards. Since v1.28 the price is split to favor learning: tap 1 (where to look + the technique) is **1/5** (Hard 5, Extreme 10) and tap 2 (the answer) the other **4/5** (Hard 20, Extreme 40). Each paid tap asks first ("Sniff for 5?", "Answer for 20?"). Wrong plum paws cost the tap-1 price. There's no free peek any more: a player who can't afford a tap gets a message saying what it costs. A puzzle that already paid out (a replay after Start over) has free hints. The next tap's price sits under the nose on the button, greyed when the player can't afford it. Saved steps from before v1.28 (`{k, s, f}`) load as `{k, a}`: a whole paid step keeps its answer free; a free peek needs the answer bought.
-- **Paw color** resets to plum every time a level opens and on Start over (v1.28).
+- **Paw color** resets to the Prime Paw (slot 1) every time a level opens and on Start over (v1.28).
 - **Can't afford it:** the "where to look" tap is a free peek; the answer stays locked, and the button greys out with its price.
 - **Clean bonus:** hints never affect it (clean still means zero mistakes).
 - The Sniff button's icon is a drawn chibi dog nose (`sniffIcon()` in `art.js`). The last Sniff's step is saved with the puzzle's progress (`sn`), so leaving and coming back keeps a paid answer free.
@@ -293,7 +323,7 @@ Gradients or clip paths in a scene need ids unique to that scene (`cldsky`, `aur
 
 **Climb labels.** A milestone hold shows what it gives until it's earned: "🔒 Lava flow at hold 60", "🔒 Gold frame at hold 80".
 
-**Summit frames.** A 5px gradient ring around the board (rainbow, gold or starlight), a soft glow, and 4-point sparkles on the ring's corners and edges, never over the cells. **Since v1.29 they move all the time**, because they're the hardest things to earn: the Rainbow's colors chase around the ring (one lap every 7 s), a glint sweeps around the Gold ring every 5.5 s and then rests while its sparkles pop now and then, and on Starlight two soft lights drift around (12 s) while the sparkles twinkle and drift. How: `.fring` is a layer under the board (`z-index` 0, the board is 1) that clips a 150% square (`.fring i`) holding a conic gradient (`--fspin`), and only its `transform`/`opacity` animate, so the cells never repaint. The motion pauses while a sheet covers the play board (`body.sheeted`) and while the app is in the background (`html.hid`). The Closet's Frames tab and the unlock sheet move too. The burst when a puzzle opens and when it's solved still plays on top. Settings → **Frame sparkles** (was "Summit sparkles", same `settings.sparkles` key; on by default) off = a still ring with no sparkles and no motion. `prefers-reduced-motion` keeps the sparkles but stops all of the motion.
+**Summit frames.** A 5px gradient ring around the board (rainbow, gold or starlight), a soft glow, and 4-point sparkles on the ring's corners and edges, never over the cells. **Since v1.29 they move all the time**, because they're the hardest things to earn: the Rainbow's colors chase around the ring (one lap every 7 s), a glint sweeps around the Gold ring every 5.5 s and then rests while its sparkles pop now and then, and on Starlight two soft lights drift around (12 s) while the sparkles twinkle and drift. How: `.fring` is a layer under the board (`z-index` 0, the board is 1) that clips a 150% square (`.fring i`) holding a conic gradient (`--fspin`), and only its `transform`/`opacity` animate, so the cells never repaint. The motion pauses while a sheet covers the play board (`body.sheeted`) and while the app is in the background (`html.hid`). The Closet's Frames tab and the unlock sheet move too. The burst when a puzzle opens and when it's solved still plays on top. Settings → Sparkles and motion → **Frame sparkles and motion** (was "Frame sparkles" and before that "Summit sparkles"; same `settings.sparkles` key; on by default) off = a still ring with no sparkles and no motion. `prefers-reduced-motion` keeps the sparkles but stops all of the motion.
 
 **Closet.** Scenes and Frames tabs. **Tapping anything you own puts it on right away** (outfits too, and Pink / No frame / Nothing), with no button to press. Tapping something you don't own previews it and shows a bar pinned to the bottom of the screen: Buy (with a confirm), Save up for kids, or for scenes and frames where to earn them. Locked scenes and frames are grey with a lock and "Hard Climb · hold 60", and never have a Buy button. The Frames tab shows a little solved board in the frame. Kids only see what their climbs can give (The Moon and Starlight need Extreme, so they're hidden for them).
 
@@ -325,6 +355,10 @@ One week only, **Monday 2026-11-23 to Sunday 2026-11-29**, grown-ups only (kid p
 - **Map flips (v1.33):** each swap counts in `fl` until the first solve (Start over and Snack break don't reset it, like the clock). Solves from before v1.33 have no `fl` and are estimated as `floor(best / 15)`, shown with ≈; a puzzle in progress at the update starts from `floor(elapsed / 15)` and is marked `fe`. The field report has a `flips` column.
 
 **Yard colors (v1.31).** Every shipped board grew yard k from row k's corgi, so the color gave the row away (the pink yard's corgi was always in row 1). The app now shuffles the yard colors per puzzle with a permutation of the first n colors seeded by the puzzle id (`yardPerm` in `app.js`), used for the board and for Sniff's color names. No puzzle file changed, so saved progress is untouched.
+
+## Settings: Sparkles and motion (v1.47)
+
+The single "Frame sparkles" switch became its own page, opened from **✨ Sparkles and motion** in Settings: **Frame sparkles and motion** (the same `settings.sparkles` key, so nobody's setting changed) and **Paw motion** (`settings.pawMotion`, on by default: off makes animated and special paws still on the board; the Closet preview still moves). A note says the phone's Reduce Motion setting makes everything still, whatever the switches say.
 
 ## Releasing
 

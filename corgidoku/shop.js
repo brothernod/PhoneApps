@@ -2,6 +2,7 @@
 // Pure functions only (no DOM, no storage) so tools can test the coin math in node.
 // Everything here is cosmetic, and nothing is time-limited except the Wild Week prizes (v1.31). Hints (Sniff) are free on Chill and Cozy and cost coins on Hard and Extreme.
 import { OUTFIT } from './art.js';
+import { PAWS, EDGES, MOTIONS, pawArt, motionDelay } from './pawart.js';
 import { SCENE_ART } from './scenes.js';
 
 // ---------- catalog ----------
@@ -72,8 +73,10 @@ function recolor(art, paint, to) {
 const base = (id) => ITEMS.find((x) => x.id === id) || null;
 const variants = new Map(); // built once on first use
 // item('bandana') is the drawn item; item('bandana:blue') is a color variant with its own art and price.
+// Paws, outlines and motion patterns (v1.47) are items too: 'paw:gold', 'paw:glow:pink', 'edge:white', 'motion:wave'.
 export function item(id) {
   if (!id) return null;
+  if (/^(paw|edge|motion):/.test(id)) return pawItem(id);
   if (!id.includes(':')) return base(id);
   if (variants.has(id)) return variants.get(id);
   const [b, c] = id.split(':'), it = base(b);
@@ -175,6 +178,107 @@ export function shopDefaults(db) {
   db.owned = [...new Set(db.owned.map((o) => ren[o] || o))];
   for (const k of Object.keys(db.worn)) if (ren[db.worn[k]]) db.worn[k] = ren[db.worn[k]];
   if (ren[db.goal]) db.goal = ren[db.goal];
+  pawDefaults(db);
+}
+
+// ---------- paws (v1.47) ----------
+// The swatch row under the board has 5 slots. Slot 0 is the Prime Paw: its marks are the cell value PAW,
+// the real "no corgi here" mark that Sniff reads. Slots 1-4 are the brainstorm paws (cell values 5-8) that
+// Sniff ignores. That meaning belongs to the slot; the loadout only says how each slot LOOKS.
+// db.paws = the look in each slot ('plum', 'gold', 'glow:pink'), db.pawEdge = the outline per slot
+// (null | 'white' | 'black'), db.pawMotion = the board-wide motion pattern for animated paws.
+export const PAW_STARTERS = ['plum', 'blue', 'green', 'orange', 'magenta'];
+export const PAW_TIERS = [
+  { id: 'starter', name: 'Starters', price: 0, paws: PAW_STARTERS, note: 'Free. Put one back any time.' },
+  { id: 'bold', name: 'Bold starters', price: 150, paws: PAW_STARTERS.map((c) => `bold-${c}`), note: 'The starter colors at full strength, not see-through.' },
+  { id: 'solid', name: 'Solid colors', price: 350, paws: ['white', 'charcoal', 'navy', 'teal', 'chocolate', 'sky'] },
+  { id: 'texture', name: 'Textures', price: 900, paws: ['gold', 'pride', 'checker', 'cow', 'polka', 'watermelon'] },
+  { id: 'finish', name: '3D finishes', price: 900, paws: ['puffy', 'jelly', 'clay'] },
+  { id: 'animated', name: 'Animated', price: 1500, paws: ['glow', 'shine', 'pridewave'] },
+  { id: 'special', name: 'Specials', price: 2000, paws: ['fireworks', 'ripple', 'holo', 'neon', 'disco'], note: 'The grandest paws: their effects reach past the paw.' },
+];
+// Extra colors of a theme, 100 each once you own the theme (like outfit colors). The theme's own look is its first color.
+export const PAW_THEME_COLORS = { glow: ['pink', 'mint'], puffy: ['pink', 'blue', 'green'], jelly: ['pink', 'blue', 'green'], clay: ['pink', 'blue', 'green'], cow: ['black'], polka: ['white'] };
+export const PAW_THEME_BASE = { glow: 'Purple', puffy: 'Plum', jelly: 'Plum', clay: 'Plum', cow: 'White', polka: 'Pink' };
+export const PAW_COLOR_PRICE = 100, EDGE_PRICE = 150, MOTION_PRICE = 2000;
+export const EDGE_IDS = Object.keys(EDGES), MOTION_IDS = Object.keys(MOTIONS);
+const tierOf = (look) => PAW_TIERS.find((t) => t.paws.includes(look.split(':')[0])) || null;
+// Every look on sale: base looks and theme colors.
+export const PAW_LOOKS = PAW_TIERS.flatMap((t) => t.paws.flatMap((p) => [p, ...(PAW_THEME_COLORS[p] || []).map((c) => `${p}:${c}`)]));
+const isLook = (look) => PAW_LOOKS.includes(look);
+// A paw look's colors, theme color first: [{ look, id, name, dot }].
+export function pawColors(look) {
+  const t = String(look).split(':')[0];
+  if (!PAW_THEME_COLORS[t]) return [];
+  return [t, ...PAW_THEME_COLORS[t].map((c) => `${t}:${c}`)].map((l) => ({ look: l, id: `paw:${l}`, name: l.includes(':') ? cap(l.split(':')[1]) : PAW_THEME_BASE[t], dot: PAWS[l]?.dot || '#ccc' }));
+}
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const pawItems = new Map();
+function pawItem(id) {
+  if (pawItems.has(id)) return pawItems.get(id);
+  const [kind, ...rest] = id.split(':'), key = rest.join(':');
+  let it = null;
+  if (kind === 'paw' && isLook(key)) {
+    const t = tierOf(key), theme = key.split(':')[0], variant = key.includes(':');
+    it = { id, slot: 'paw', look: key, tier: t.id, name: `${PAWS[key]?.name || cap(key)} paw`, price: variant ? PAW_COLOR_PRICE : t.price, thumb: '0 0 40 40', art: pawArt(key), ...(variant ? { variant: true, needs: `paw:${theme}` } : {}) };
+  } else if (kind === 'edge' && EDGES[key]) {
+    it = { id, slot: 'edge', edge: key, name: EDGES[key].name, price: EDGE_PRICE, thumb: '-3 -3 46 46', art: `<use href="#pw-d" fill="none" stroke="${EDGES[key].color}" stroke-width="4.5" stroke-linejoin="round"/><use href="#pw-d" fill="#5B2A6E"/>` };
+  } else if (kind === 'motion' && MOTIONS[key]) {
+    // A little 3x3 of paws, darker where the beat is, for tiles and the piggy bank.
+    const mini = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => { const o = key === 'together' ? 1 : 0.35 + 0.65 * ((motionDelay(key, r, c, 3) % 2.4) / 2.4); return `<use href="#pw-d" fill="#9B6BFF" opacity="${o.toFixed(2)}" transform="translate(${c * 13 + 0.5} ${r * 13 + 0.5}) scale(.32)"/>`; })).join('');
+    it = { id, slot: 'motion', motion: key, name: `${MOTIONS[key].name} motion`, price: key === 'together' ? 0 : MOTION_PRICE, thumb: '0 0 40 40', art: mini };
+  }
+  pawItems.set(id, it);
+  return it;
+}
+// Owns this look: starters are free, anything else must be bought.
+export const ownsPaw = (db, look) => PAW_STARTERS.includes(look) || (db.owned || []).includes(`paw:${look}`);
+export const ownsEdge = (db, e) => e == null || (db.owned || []).includes(`edge:${e}`);
+export const ownsMotion = (db, m) => m === 'together' || (db.owned || []).includes(`motion:${m}`);
+// Fresh or repaired paw fields: 5 distinct owned looks, outlines the player owns, a motion they own.
+export function pawDefaults(db) {
+  const ok = Array.isArray(db.paws) && db.paws.length === 5 && db.paws.every((l) => isLook(l) && ownsPaw(db, l)) && new Set(db.paws).size === 5;
+  if (!ok) {
+    const keep = Array.isArray(db.paws) ? db.paws.slice(0, 5) : [];
+    const out = [];
+    for (let k = 0; k < 5; k++) {
+      const l = keep[k];
+      out.push(isLook(l) && ownsPaw(db, l) && !out.includes(l) ? l : null);
+    }
+    // Empty slots get the starter that belongs there, or the next free one.
+    for (let k = 0; k < 5; k++) if (!out[k]) out[k] = [PAW_STARTERS[k], ...PAW_STARTERS].find((s) => !out.includes(s));
+    db.paws = out;
+  }
+  db.pawEdge = [0, 1, 2, 3, 4].map((k) => { const e = Array.isArray(db.pawEdge) ? db.pawEdge[k] : null; return EDGES[e] && ownsEdge(db, e) ? e : null; });
+  if (!MOTIONS[db.pawMotion] || !ownsMotion(db, db.pawMotion)) db.pawMotion = 'together';
+}
+// Put an owned look in a slot. Each look is in at most one slot: if it was in another slot, the two swap;
+// otherwise the old look leaves the loadout (a starter can always be put back). Returns false if not owned.
+export function setPaw(db, slot, look) {
+  shopDefaults(db);
+  if (!(Number.isInteger(slot) && slot >= 0 && slot < 5) || !isLook(look) || !ownsPaw(db, look)) return false;
+  const j = db.paws.indexOf(look);
+  if (j >= 0) db.paws[j] = db.paws[slot];
+  db.paws[slot] = look;
+  return true;
+}
+export function setEdge(db, slot, edge) {
+  shopDefaults(db);
+  if (!(Number.isInteger(slot) && slot >= 0 && slot < 5) || (edge != null && !EDGES[edge]) || !ownsEdge(db, edge)) return false;
+  db.pawEdge[slot] = edge ?? null;
+  return true;
+}
+export function setMotion(db, m) {
+  shopDefaults(db);
+  if (!MOTIONS[m] || !ownsMotion(db, m)) return false;
+  db.pawMotion = m;
+  return true;
+}
+// "Reset to starters": today's five paws, no outlines. Bought things stay owned; the motion pattern stays.
+export function resetPaws(db) {
+  shopDefaults(db);
+  db.paws = [...PAW_STARTERS];
+  db.pawEdge = [null, null, null, null, null];
 }
 
 // ---------- scenes and frames ----------
@@ -308,7 +412,8 @@ export function buy(db, id, kid) {
   shopDefaults(db);
   const it = item(id);
   if (!it || it.prize || db.owned.includes(id)) return false; // Wild Week prizes are earned, never bought
-  if (it.variant && !ownsLine(db, id)) return false; // colors come after you own the item itself
+  if (it.variant && !(it.needs ? db.owned.includes(it.needs) : ownsLine(db, id))) return false; // colors come after you own the item itself
+  if (!it.price) return false; // starters and Together are free, nothing to buy
   const cost = priceFor(it, kid);
   if (db.coins < cost) return false;
   db.coins -= cost;

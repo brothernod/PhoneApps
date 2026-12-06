@@ -112,10 +112,16 @@
   .cell svg.corgi{left:2%;top:2%;width:96%;height:96%;animation:pop .28s cubic-bezier(.3,1.6,.5,1)}
   .cell svg.paw{left:26%;top:26%;width:48%;height:48%;fill:var(--edge);opacity:.5}
   .cell svg.paw.tinted{opacity:.9}
+  /* v1.47: bought paws (and starters with an outline) are drawn in full; specials may reach past the paw, the cell clips them */
+  .cell svg.paw.pk{opacity:1;overflow:visible}
   .swatches{display:flex;gap:10px;justify-content:center;margin-top:12px}
   .sw{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(91,42,110,.12);border:2px solid transparent}
   .sw svg{width:24px;height:24px}
   .sw.on{border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,111,181,.25)}
+  .sw svg.pk{overflow:visible}
+  /* the Prime Paw (slot 1): a dashed plum ring just outside its swatch */
+  .swatches .sw.prime,.pslot .psw{position:relative}
+  .swatches .sw.prime::after,.pslot.prime .psw::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed var(--edge);opacity:.75;pointer-events:none}
   .bubble{margin-top:8px!important}
   .cell.nope svg.paw{fill:#E0306A;opacity:.85}
   .cell.nope::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(224,48,106,.10) 0 6px,transparent 6px 12px)}
@@ -205,6 +211,12 @@
   .toggle{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border-bottom:1px solid #F1E6F3;font-weight:800;text-align:left;gap:12px}
   .toggle small{display:block;color:var(--ink-soft);font-weight:700}
   .toggle input{width:26px;height:26px;accent-color:var(--pink);flex:none}
+  button.toggle.srow{width:100%;background:none;font:inherit;color:inherit;cursor:pointer}
+  .srow .chev{font-size:26px;font-weight:900;color:var(--ink-soft);flex:none}
+  .sbar{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .sbar h3{flex:1;margin:0 40px 0 0;font-size:22px}
+  .sback{width:40px;height:40px;border-radius:12px;background:#F3EAF6;font-size:22px;font-weight:900;display:grid;place-items:center;flex:none;color:var(--ink)}
+  .snote{font-size:14px;margin-top:12px!important}
   .who{padding:6px 0 12px;border-bottom:1px solid #F1E6F3}
   .who b{display:block;margin-bottom:8px}
   .who small{display:block;margin-top:6px;color:var(--ink-soft);font-weight:700}
@@ -226,7 +238,7 @@
   .earn span{display:block;font-size:14px;font-weight:800;margin-top:2px}
   .cpreview{width:150px;margin:6px 0 4px}
   .ctabs{display:flex;gap:4px;background:rgba(255,255,255,.75);border-radius:999px;padding:4px;width:100%;max-width:440px;box-shadow:0 2px 8px rgba(155,107,255,.15)}
-  .ctab{flex:1;padding:8px 0;border-radius:999px;font-weight:900;font-size:14px;color:var(--ink-soft)}
+  .ctab{flex:1;padding:8px 0;border-radius:999px;font-weight:900;font-size:13px;color:var(--ink-soft)}
   .ctab.on{background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff}
   .cbody{width:100%;max-width:440px;margin-top:12px}
   .cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -250,6 +262,30 @@
   .csw .sw.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--pink)}
   .csw .sw.new{border-style:dashed}
   .csw small{flex:1;min-width:110px;font-weight:800;color:var(--ink-soft);font-size:13px}
+  /* v1.47 the Paws tab: loadout, preview board, outline and motion chips, the catalog by tier */
+  .ppanel{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 10px;padding:12px 10px;border-radius:20px;background:rgba(255,255,255,.82);box-shadow:0 4px 0 rgba(91,42,110,.10)}
+  .pload{display:flex;gap:12px;justify-content:center}
+  .pslot{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;padding:0}
+  .pslot .psw{width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;border:2px solid transparent;box-shadow:0 2px 6px rgba(91,42,110,.14)}
+  .pslot .psw svg{width:28px;height:28px;overflow:visible}
+  .pslot.on .psw{border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,111,181,.3)}
+  .pslot small{font-size:11px;font-weight:900;color:var(--ink-soft)}
+  .pslot.prime small{color:var(--edge)}
+  .pnote{font-size:13px;font-weight:700;color:var(--ink-soft);text-align:center;line-height:1.35;margin:2px 4px 4px}
+  .pboard{display:grid;grid-template-columns:repeat(6,1fr);width:min(66vw,252px);aspect-ratio:1;border-radius:14px;overflow:hidden;border:2px solid rgba(91,42,110,.55)}
+  .pboard .cell svg.corgi{animation:none}
+  .preset{font-weight:900;font-size:14px;color:var(--edge);background:#F3EAF6;border-radius:999px;padding:7px 14px}
+  .ptier{font-size:16px;font-weight:900;margin:16px 4px 6px;text-align:left}
+  .ptier small{font-size:12px;font-weight:800;color:var(--ink-soft)}
+  .cbody>.ptier:first-child{margin-top:4px}
+  .pchips{display:flex;flex-wrap:wrap;gap:8px}
+  .pchip{background:#fff;border-radius:999px;padding:8px 14px;font-weight:900;font-size:14px;color:var(--ink);border:2.5px solid transparent;box-shadow:0 3px 0 rgba(91,42,110,.10);display:flex;align-items:center;gap:6px}
+  .pchip.on{border-color:var(--pink)}
+  .pchip.new{border-style:dashed;border-color:rgba(91,42,110,.35)}
+  .pchip.new.on{border-color:var(--pink)}
+  .pchip small{font-size:12px;font-weight:800;color:var(--ink-soft)}
+  .pwthumb{border-radius:14px;width:60px;height:60px}
+  .pwthumb svg{width:40px!important;height:40px!important;overflow:visible}
   /* icons drawn in art.js: the corgi coin and the wardrobe sit inline like the emoji did */
   .ic{display:inline-block;height:1em;width:1em;vertical-align:-.14em;overflow:visible}
   .row .pill .e .ic{height:22px;width:22px;vertical-align:top}

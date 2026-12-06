@@ -1,12 +1,13 @@
 import { decodeRegions, decodeSolution, transformBoard, sniff, rng } from './engine.js';
 import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still } from './art.js';
-import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount } from './shop.js';
+import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount } from './shop.js';
+import { PAWS, EDGES, MOTIONS, pawSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
 import { winStats, weekStats, winText, weekText, drawWinCard, drawWeekCard } from './share.js';
 import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTrick, trickDone, offerText, linkName, migrateLessons } from './tricks.js';
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.46'; // bump with CACHE in sw.js on every release
+const VERSION = '1.47'; // bump with CACHE in sw.js on every release
 const YARD_COLORS = ['#FFA8D2', '#C9AEFF', '#93D7FF', '#93F0C8', '#FFE77A', '#FFBE8F', '#FF9C9C', '#EFB2F7', '#86E6EA', '#CDF78A'];
 const YARD_NAMES = ['pink', 'purple', 'blue', 'mint', 'yellow', 'orange', 'red', 'lavender', 'teal', 'lime']; // how Sniff names each yard color
 // Yard colors are shuffled per puzzle (v1.31). Every shipped board grew yard k from row k's corgi, so
@@ -22,9 +23,13 @@ function yardPerm(pid, n) {
 }
 const HOLD_COLORS = ['#FF5FA8', '#FF9F45', '#FFC93C', '#3FD98B', '#46B3FF', '#9B6BFF'];
 const EMPTY = 0, PAW = 1, AUTO = 2, CORGI = 3, NOPE = 4; // NOPE = a wrong guess, shown as a red paw
-// Brainstorm paw colors. Index 0 is the normal paw (PAW); 1-4 are stored as cell values 5-8.
-const PAW_COLORS = [null, '#1F5FE0', '#13924A', '#F07C00', '#B0179A'];
-const PAW_NAMES = ['plum', 'blue', 'green', 'orange', 'magenta'];
+// Paw slots under the board (v1.47). Slot 0 is the Prime Paw, stored as PAW: the real "no corgi here"
+// mark Sniff reads. Slots 1-4 are brainstorm paws, stored as cell values 5-8, which Sniff ignores. What
+// each slot LOOKS like comes from the player's loadout (db.paws, db.pawEdge; set in the Closet's Paws
+// tab), looked up when drawing, so a new look repaints marks already on boards with no migration.
+const slotOf = (v) => (v >= 5 ? v - 4 : 0);
+const slotWord = (k) => PAWS[db.paws[k]]?.word || PAW_STARTERS[k];
+const pawMotionOn = () => db.settings.pawMotion !== false;
 const isPaw = (v) => v === PAW || v >= 5;
 const pawValue = () => (db.settings.pawColor ? 4 + db.settings.pawColor : PAW);
 
@@ -62,7 +67,7 @@ const boardHead = () => cheddarHead(db.settings.dressBoard ? headLook() : {});
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // ---------- storage ----------
-const defaults = { progress: {}, settings: { autoPaws: true, relaxed: false, timer: true, mode: 'cozy', research: false, pawColor: 0, easyTap: false, dressBoard: false, sparkles: true }, seenHelp: false };
+const defaults = { progress: {}, settings: { autoPaws: true, relaxed: false, timer: true, mode: 'cozy', research: false, pawColor: 0, easyTap: false, dressBoard: false, sparkles: true, pawMotion: true }, seenHelp: false };
 // Kids start in Chill, with no treat penalty, no clock, the forgiving double-tap and dressed-up board corgis.
 const kidDefaults = { mode: 'kids', relaxed: true, timer: false, easyTap: true, dressBoard: true };
 let db;
@@ -369,7 +374,7 @@ function renderHome() {
   $('go-closet').onclick = () => renderCloset();
   if ($('go-wild')) $('go-wild').onclick = renderWild;
   if ($('go-coins')) $('go-coins').onclick = () => renderCloset();
-  if ($('go-piggy')) $('go-piggy').onclick = () => { const g = item(db.goal); g && !db.owned.includes(g.id) ? renderCloset(g.slot, g.id) : renderCloset(); };
+  if ($('go-piggy')) $('go-piggy').onclick = () => { const g = item(db.goal); g && !db.owned.includes(g.id) ? renderCloset(PAW_KINDS.includes(g.slot) ? 'paws' : g.slot, g.id) : renderCloset(); };
   document.querySelectorAll('.mode').forEach((b) => (b.onclick = () => pickMode(b.dataset.m)));
   // Tap the version to drop any cached copy and reload fresh.
   $('ver').onclick = async () => {
@@ -594,12 +599,13 @@ function play(pid) {
   if (G.solved) { G.cells = G.cells.map((v, i) => (G.sol[Math.floor(i / G.n)] === i % G.n ? CORGI : v === CORGI ? EMPTY : v)); }
   const title = P.kind === 'w' ? `Wild ${wildTier(P.tier).name} · ${dayShort(P.key)}` : P.kind === 'd' ? (P.key === todayISO() ? "Today's puzzle" : pretty(P.key)) : P.kind === 'b' ? `Bonus yard ${P.key}` : `Hold ${P.key}`;
   const W = G.wild;
+  $('play').classList.toggle('pstill', !pawMotionOn());
   $('play').innerHTML = `
     <div class="bar"><button class="back">‹</button><h2>${title}</h2><button class="back" id="restart" title="Start over">↺</button></div>
     <div class="meta"><div class="treats" id="treats"></div><div id="clock"></div></div>
     ${W ? `<div class="wtop"><div class="wchips${W.maps.length > 3 ? ' four' : ''}" id="wchips"></div><div class="wtimer" id="wtimer"><div class="wbar"><i id="wbar"></i></div><b id="wleft"></b></div></div>` : ''}
     ${frameWrap(wornFrame(), `<div class="board${W ? ' wild' : ''}" id="board" style="--n:${P.n}"></div>${W ? '<div class="wcover" id="wcover"><div>⏸️ Paused<small>The board hides while you rest, so no free peeks.</small></div></div>' : ''}`, { id: 'bframe' })}
-    <div class="swatches" id="swatches">${PAW_COLORS.map((c, k) => `<button class="sw${(db.settings.pawColor || 0) === k ? ' on' : ''}" data-k="${k}" aria-label="paw color ${k}">${paw(false, c || '#5B2A6E')}</button>`).join('')}</div>
+    <div class="swatches" id="swatches">${db.paws.map((look, k) => `<button class="sw${k ? '' : ' prime'}${(db.settings.pawColor || 0) === k ? ' on' : ''}" data-k="${k}" aria-label="${esc(PAWS[look]?.name || look)} paw${k ? '' : ', the Prime Paw'}">${pawSwatch(look, db.pawEdge[k])}</button>`).join('')}</div>
     <div class="bubble"><div class="face">${cheddarHead()}</div><p id="msg"></p></div>
     <div class="tools">
       <button class="tool" id="undo"><span class="e">↩️</span>Undo</button>
@@ -620,11 +626,11 @@ function play(pid) {
     if (lastSw.k === k && now - lastSw.t < tapWindow() && !G.solved) {
       lastSw = { k: -1, t: 0 };
       const val = k ? 4 + k : PAW;
-      if (!G.cells.includes(val)) return say(`No ${PAW_NAMES[k]} paws to clear.`);
+      if (!G.cells.includes(val)) return say(`No ${slotWord(k)} paws to clear.`);
       snapshot();
       G.cells = G.cells.map((v) => (v === val ? EMPTY : v));
       persist(); drawBoard();
-      say(`Cleared the ${PAW_NAMES[k]} paws. Undo brings them back.`);
+      say(`Cleared the ${slotWord(k)} paws. Undo brings them back.`);
       return;
     }
     lastSw = { k, t: now };
@@ -709,18 +715,33 @@ function paintYards() {
   }
 }
 
+// A paw mark in the look of its slot, with the board's motion pattern as its delay.
+function slotPaw(k, i, n) {
+  const look = db.paws[k], anim = PAWS[look]?.anim;
+  return pawSvg(look, { edge: db.pawEdge[k], pd: anim ? motionDelay(db.pawMotion, Math.floor(i / n), i % n, n) : 0 });
+}
 function drawBoard() {
   clearSniff();
   sniffButton();
   const cells = $('board').children;
+  let fresh = false;
   for (let i = 0; i < cells.length; i++) {
     const v = G.cells[i], el = cells[i];
-    const want = v === CORGI ? 'c' : isPaw(v) ? 'p' + v : v === AUTO ? 'a' : v === NOPE ? 'n' : '';
+    const want = v === CORGI ? 'c' : isPaw(v) ? `p${v}${db.paws[slotOf(v)]}${db.pawEdge[slotOf(v)] || ''}` : v === AUTO ? 'a' : v === NOPE ? 'n' : '';
     if (el.dataset.v === want) continue;
     el.dataset.v = want;
     el.classList.toggle('nope', v === NOPE);
-    el.innerHTML = v === CORGI ? boardHead() : v === NOPE ? paw(false) : isPaw(v) ? paw(false, PAW_COLORS[v >= 5 ? v - 4 : 0]) : v === AUTO ? paw(true) : '';
+    el.innerHTML = v === CORGI ? boardHead() : v === NOPE ? paw(false) : isPaw(v) ? slotPaw(slotOf(v), i, G.n) : v === AUTO ? paw(true) : '';
+    if (isPaw(v) && PAWS[db.paws[slotOf(v)]]?.anim) fresh = true;
   }
+  if (fresh) syncPaws($('play'));
+}
+// Animated paws all beat on one shared clock: every paw animation starts at time 0 of the page's
+// timeline, and the motion pattern's per-cell delay (--pd) does the rest. Run after new paws appear,
+// and when a sheet closes or the app comes back (paused animations resume out of step).
+function syncPaws(root) {
+  if (!root?.getAnimations || document.hidden || document.body.classList.contains('sheeted')) return;
+  try { for (const a of root.getAnimations({ subtree: true })) if (a.startTime !== 0 && a.effect?.target?.closest?.('.pw')) a.startTime = 0; } catch {}
 }
 
 function drawTreats(justLost = false) {
@@ -1552,7 +1573,7 @@ function say(text, alert = false, sticky = false, sniff = false) {
   if (text && !alert && !sticky) msgTimer = setTimeout(() => { if (m.textContent === text && !G?.solved) m.textContent = ''; }, 6000);
 }
 function sheet(html) { $('sheet').innerHTML = html; $('overlay').classList.add('on'); document.body.classList.add('sheeted'); }
-function closeSheet() { $('overlay').classList.remove('on', 'top'); document.body.classList.remove('sheeted'); }
+function closeSheet() { $('overlay').classList.remove('on', 'top'); document.body.classList.remove('sheeted'); requestAnimationFrame(() => syncPaws(document.querySelector('.screen.on'))); }
 $('overlay').onclick = (e) => { if (e.target.id === 'overlay') closeSheet(); };
 
 function confirmSheet(title, body, ok) {
@@ -1598,7 +1619,7 @@ function extremeIntro() {
 // ---------- closet ----------
 // Big Cheddar preview on top, tabs below. Tapping an owned item wears it; tapping one you don't
 // own previews it, with Buy at the bottom. Scenes and frames come only from the Climb: never a Buy button.
-const CLOSET_TABS = [['head', 'Head'], ['neck', 'Neck'], ['face', 'Face'], ['scenes', 'Scenes'], ['frames', 'Frames']];
+const CLOSET_TABS = [['head', 'Head'], ['neck', 'Neck'], ['face', 'Face'], ['paws', 'Paws'], ['scenes', 'Scenes'], ['frames', 'Frames']];
 let closetTab = 'head', closetPick = undefined; // undefined = show what's worn
 function wearIt(key, id) {
   if (id) db.worn[key] = id; else delete db.worn[key];
@@ -1608,6 +1629,7 @@ function renderCloset(tab = closetTab, pickId) {
   if (tab !== closetTab) closetPick = undefined;
   if (pickId !== undefined) closetPick = pickId;
   closetTab = tab;
+  if (tab === 'paws') return renderPawCloset();
   const slot = SLOTS.includes(tab) ? tab : null;
   const kind = tab === 'scenes' ? 'scene' : tab === 'frames' ? 'frame' : null;
   const kid = isKid();
@@ -1713,6 +1735,116 @@ function renderCloset(tab = closetTab, pickId) {
     });
   };
   show('closet');
+}
+
+// ---------- the Closet's Paws tab (v1.47) ----------
+// The 5-slot loadout on top (slot 1 = the Prime Paw, ringed), a little preview board with the chosen paws
+// and the motion pattern, the outline for the chosen slot, the Motion patterns, then the catalog by tier.
+// Tap a slot, then a paw: an owned paw goes in at once; one you don't own is tried on the preview with Buy.
+const PAW_KINDS = ['paw', 'edge', 'motion'];
+let pawSlot = 0; // the loadout slot being changed
+const slotLabel = (k) => (k ? `Slot ${k + 1}` : 'Prime Paw');
+// The preview board: 6x6 with six yards (warm ones included), two corgis, and paws from every slot.
+const PB_REG = 'aaabbbacabbbcccbdbccddddeeefdfeeefff', PB_COL = [5, 4, 6, 0, 2, 3], PB_CORGI = [8, 27];
+function pawBoard(paws, edges, motion) {
+  const n = 6;
+  const cells = [...PB_REG].map((ch, i) => {
+    const r = Math.floor(i / n), c = i % n, k = (r + 2 * c) % 5, look = paws[k];
+    const inner = PB_CORGI.includes(i) ? cheddarHead() : pawSvg(look, { edge: edges[k], pd: PAWS[look]?.anim ? motionDelay(motion, r, c, n) : 0 });
+    return `<div class="cell" style="background:${YARD_COLORS[PB_COL[ch.charCodeAt(0) - 97]]}">${inner}</div>`;
+  }).join('');
+  return `<div class="pboard">${cells}</div>`;
+}
+function renderPawCloset() {
+  const kid = isKid();
+  const pick = closetPick || null, it = item(pick);
+  // What the preview shows: the loadout, with the thing being looked at tried in the chosen slot.
+  const paws = [...db.paws], edges = [...db.pawEdge];
+  let motion = db.pawMotion;
+  if (it?.slot === 'paw') { const j = paws.indexOf(it.look); if (j >= 0) paws[j] = paws[pawSlot]; paws[pawSlot] = it.look; }
+  if (it?.slot === 'edge') edges[pawSlot] = it.edge;
+  if (it?.slot === 'motion') motion = it.motion;
+  const changed = db.paws.some((l, k) => l !== PAW_STARTERS[k]) || db.pawEdge.some(Boolean);
+  const top = `<div class="ppanel">
+    <div class="pload" role="group" aria-label="Your paw slots">${paws.map((l, k) => `<button class="pslot${k === pawSlot ? ' on' : ''}${k ? '' : ' prime'}" data-k="${k}" aria-label="${slotLabel(k)}: ${esc(PAWS[l]?.name || l)}"><span class="psw">${pawSwatch(l, edges[k])}</span><small>${k ? k + 1 : 'Prime'}</small></button>`).join('')}</div>
+    <p class="pnote">${pawSlot ? `<b>Slot ${pawSlot + 1}</b> is a brainstorm paw for what-ifs. Sniff ignores it.` : '<b>The Prime Paw</b> is your real “no corgi here” mark. Sniff reads it.'} Tap a slot, then a paw.</p>
+    ${pawBoard(paws, edges, motion)}
+    ${changed ? '<button class="preset" id="p-reset">Reset to starters</button>' : ''}</div>`;
+  // Chips for outlines and motion patterns: on = what the preview shows; dashed = not yours yet.
+  const chip = (attr, val, label, on, own, price) => `<button class="pchip${on ? ' on' : ''}${own ? '' : ' new'}" ${attr}="${val}">${label}${own ? '' : `<small>${coin(price)}</small>`}</button>`;
+  let body = `<h4 class="ptier">Outline · ${slotLabel(pawSlot)}</h4><div class="pchips">${chip('data-e', '', 'None', !edges[pawSlot], true)}${EDGE_IDS.map((e) => chip('data-e', e, EDGES[e].name, edges[pawSlot] === e, ownsEdge(db, e), priceFor(item(`edge:${e}`), kid))).join('')}</div>
+    <h4 class="ptier">Motion <small>for every animated paw on the board</small></h4><div class="pchips">${MOTION_IDS.map((m) => chip('data-m', m, MOTIONS[m].name, motion === m, ownsMotion(db, m), priceFor(item(`motion:${m}`), kid))).join('')}</div>`;
+  // One tile per paw; a theme's colors are swatches in the bottom bar, like outfit colors.
+  let y = 0;
+  const tile = (base) => {
+    const cols = pawColors(base).map((c) => c.look);
+    const inLoad = (l) => db.paws.indexOf(l);
+    const shown = [it?.look, ...cols.filter((l) => inLoad(l) >= 0), ...cols.filter((l) => ownsPaw(db, l))].find((l) => l && l.split(':')[0] === base) || base;
+    const at = inLoad(shown), own = ownsPaw(db, base);
+    const sub = at >= 0 ? slotLabel(at) : own ? 'Yours' : coin(priceFor(item(`paw:${base}`), kid)) + (kid && db.goal && item(db.goal)?.look?.split(':')[0] === base ? ' ⭐' : '');
+    const on = it?.slot === 'paw' ? it.look.split(':')[0] === base : paws[pawSlot].split(':')[0] === base;
+    return `<button class="ctile ptile${on ? ' on' : ''}" data-look="${base}"><div class="cthumb pwthumb" style="background:${YARD_COLORS[[5, 4, 6, 0, 1, 2, 3, 7, 8, 9][y++ % 10]]}"><svg viewBox="0 0 40 40">${pawArt(shown)}</svg></div>
+      <b>${esc(PAWS[base]?.name || base)}</b><small>${sub}</small>${cols.length ? `<i class="cdots">${pawColors(base).map((c) => `<span style="background:${c.dot}"></span>`).join('')}</i>` : ''}</button>`;
+  };
+  for (const t of PAW_TIERS) body += `<h4 class="ptier">${t.name}${t.price ? ` · ${coin(priceFor(t, kid))}` : ''}</h4>${t.note ? `<p class="pnote">${t.note}</p>` : ''}<div class="cgrid">${t.paws.map(tile).join('')}</div>`;
+  body += `<p class="csoon" style="margin-top:12px">Extra colors of a theme are ${coin(priceFor({ price: 100 }, kid))} each once you have it. Paws only change how your marks look: the Prime Paw is always the one Sniff reads.</p>`;
+  // The bottom bar: a theme's colors, then Buy / Save up for what's being looked at.
+  let action = '';
+  // (the paw being looked at, else the one in the chosen slot)
+  const barLook = it?.slot === 'paw' ? it.look : it ? null : db.paws[pawSlot], barIt = barLook && item(`paw:${barLook}`);
+  const cols = barLook ? pawColors(barLook) : [];
+  if (cols.length) action += `<div class="csw" role="group" aria-label="Colors">${cols.map((c) => {
+    const own = ownsPaw(db, c.look), on = c.look === barLook, at = db.paws.indexOf(c.look);
+    return `<button class="sw${on ? ' on' : ''}${own ? '' : ' new'}" data-look="${c.look}" aria-label="${c.name}${at >= 0 ? `, in ${slotLabel(at)}` : own ? ', yours' : ''}" style="--c:${c.dot}">${at >= 0 ? '✓' : ''}</button>`;
+  }).join('')}<small>${esc(barIt.name)}${ownsPaw(db, barLook) ? '' : ` · ${barIt.variant ? 'new color' : 'not yours yet'}`}</small></div>`;
+  if (it && !db.owned.includes(it.id) && it.price) {
+    const cost = priceFor(it, kid);
+    if (it.variant && !db.owned.includes(it.needs)) action += `<button class="cta alt" disabled>Get ${esc(item(it.needs).name.toLowerCase())} first, then colors are ${coin(cost)}</button>`;
+    else if (db.coins >= cost) action += `<button class="cta" id="c-buy">Buy ${esc(it.name.toLowerCase())} for ${coin(cost)}</button>`;
+    else if (kid) action += db.goal === it.id ? `<button class="cta alt" disabled>⭐ Saving up for this · ${cost - db.coins} more to go</button>` : `<button class="cta" id="c-goal">⭐ Save up for this</button>`;
+    else action += `<button class="cta alt" disabled>${coin(cost)} · ${cost - db.coins} more coins to go</button>`;
+  }
+  applyScene();
+  $('closet').innerHTML = `
+    <div class="bar"><button class="back">‹</button><h2>Closet</h2><span class="coins still">${coin(db.coins)}</span></div>
+    ${top}
+    <div class="ctabs">${CLOSET_TABS.map(([k, l]) => `<button class="ctab${k === 'paws' ? ' on' : ''}" data-t="${k}">${l}</button>`).join('')}</div>
+    <div class="cbody">${body}</div>
+    <div class="cact">${action}</div>`;
+  const C = $('closet');
+  const again = (keepPick = false) => { if (!keepPick) closetPick = undefined; renderPawCloset(); };
+  C.querySelector('.back').onclick = () => { closetPick = undefined; applyScene(); renderHome(); };
+  C.querySelectorAll('.ctab').forEach((b) => (b.onclick = () => renderCloset(b.dataset.t)));
+  C.querySelectorAll('.pslot').forEach((b) => (b.onclick = () => { pawSlot = Number(b.dataset.k); again(); }));
+  // A paw you own goes into the chosen slot (swapping if it's in another one); others are tried on.
+  const putOrTry = (look) => { if (ownsPaw(db, look)) { setPaw(db, pawSlot, look); save(); again(); } else { closetPick = `paw:${look}`; again(true); } };
+  C.querySelectorAll('.ptile').forEach((b) => (b.onclick = () => {
+    const base = b.dataset.look, cols = pawColors(base).map((c) => c.look);
+    if (!ownsPaw(db, base)) return putOrTry(base);
+    // A theme you own: keep the color that's in a slot, else the theme's own look.
+    putOrTry(cols.find((l) => db.paws.includes(l)) || base);
+  }));
+  C.querySelectorAll('.csw .sw').forEach((b) => (b.onclick = () => putOrTry(b.dataset.look)));
+  C.querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => {
+    const e = b.dataset.e || null;
+    if (ownsEdge(db, e)) { setEdge(db, pawSlot, e); save(); again(); } else { closetPick = `edge:${e}`; again(true); }
+  }));
+  C.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => {
+    const m = b.dataset.m;
+    if (ownsMotion(db, m)) { setMotion(db, m); save(); again(); } else { closetPick = `motion:${m}`; again(true); }
+  }));
+  if ($('p-reset')) $('p-reset').onclick = () => confirmSheet('Reset to starters?', 'The five free paws go back in their slots, with no outlines. Everything you bought stays yours.', () => { resetPaws(db); save(); again(); });
+  if ($('c-goal')) $('c-goal').onclick = () => { db.goal = pick; save(); again(true); };
+  if ($('c-buy')) $('c-buy').onclick = () => {
+    const cost = priceFor(it, kid);
+    confirmSheet(`Buy ${it.name.toLowerCase()}?`, `It costs ${coin(cost)}. You have ${coin(db.coins)}.`, () => {
+      // Bought things go on at once: a paw into the chosen slot, an outline on it, a motion for the board.
+      if (buy(db, it.id, kid)) { it.slot === 'paw' ? setPaw(db, pawSlot, it.look) : it.slot === 'edge' ? setEdge(db, pawSlot, it.edge) : setMotion(db, it.motion); save(); }
+      again();
+    });
+  };
+  show('closet');
+  syncPaws(C);
 }
 
 // "New scene: Lava flow!" with a preview and Use it, one sheet per unlock, then done() (the win sheet).
@@ -1834,7 +1966,7 @@ function settings() {
     <label class="toggle"><div>Show timer</div><input type="checkbox" id="s-timer" ${s.timer ? 'checked' : ''}></label>
     <label class="toggle"><div>Easy double-tap<small>More time between taps, and a little finger wiggle is OK</small></div><input type="checkbox" id="s-easytap" ${s.easyTap ? 'checked' : ''}></label>
     <label class="toggle"><div>Dress up board corgis<small>Corgis on the board wear ${isKid() ? 'your' : 'Cheddar\'s'} hat and glasses</small></div><input type="checkbox" id="s-dress" ${s.dressBoard ? 'checked' : ''}></label>
-    <label class="toggle"><div>Frame sparkles<small>Sparkles and motion on a summit frame around the board</small></div><input type="checkbox" id="s-spark" ${s.sparkles ? 'checked' : ''}></label>
+    <button class="toggle srow" id="s-motion"><div>✨ Sparkles and motion<small>Frame sparkles, paw motion</small></div><span class="chev">›</span></button>
     <label class="toggle"><div>Field research mode 🔬<small>Rate how hard each puzzle felt, 1–10, to help tune the game</small></div><input type="checkbox" id="s-research" ${s.research ? 'checked' : ''}></label>
     <button class="cta alt" id="s-report">📤 Send report <small>(${report().count} solved, ${report().rated} rated)</small></button>
     <div class="backup"><b>Backup</b><small>Keeps coins and progress safe if Safari clears the site. Adding Corgidoku to the Home Screen helps too.</small>
@@ -1851,18 +1983,34 @@ function settings() {
   };
   $('s-report').onclick = () => { s.research = $('s-research').checked; save(); sendReport(); };
   const apply = () => {
-    s.autoPaws = $('s-auto').checked; s.relaxed = $('s-relax').checked; s.timer = $('s-timer').checked; s.research = $('s-research').checked; s.easyTap = $('s-easytap').checked; s.dressBoard = $('s-dress').checked; s.sparkles = $('s-spark').checked;
+    s.autoPaws = $('s-auto').checked; s.relaxed = $('s-relax').checked; s.timer = $('s-timer').checked; s.research = $('s-research').checked; s.easyTap = $('s-easytap').checked; s.dressBoard = $('s-dress').checked;
     if ($('s-name')) s.name = $('s-name').value.trim();
     kidNames = { holden: $('s-kid1').value.trim(), quentin: $('s-kid2').value.trim() };
     try { localStorage.setItem(NAMES_KEY, JSON.stringify(kidNames)); } catch {}
     save();
   };
   $('s-done').onclick = () => { apply(); closeSheet(); renderHome(); };
+  $('s-motion').onclick = () => { apply(); motionPage(); };
   document.querySelectorAll('.players .pl').forEach((b) => (b.onclick = () => {
     apply();
     if (b.dataset.p !== player) switchPlayer(b.dataset.p);
     closeSheet(); renderHome();
   }));
+}
+
+// Settings → Sparkles and motion (v1.47): its own page, replacing the single "Frame sparkles" switch.
+// Frame sparkles and motion keeps the old settings.sparkles key, so nobody's choice changes.
+function motionPage() {
+  const s = db.settings;
+  sheet(`<div class="sbar"><button class="sback" id="m-back" aria-label="Back to Settings">‹</button><h3>Sparkles and motion</h3></div>
+    <label class="toggle"><div>Frame sparkles and motion<small>Sparkles and motion on a summit frame around the board</small></div><input type="checkbox" id="m-spark" ${s.sparkles ? 'checked' : ''}></label>
+    <label class="toggle"><div>Paw motion<small>Animated and special paws move on the board. Off: they stay still (the Closet preview still moves).</small></div><input type="checkbox" id="m-paw" ${s.pawMotion !== false ? 'checked' : ''}></label>
+    <p class="snote">When your phone's Reduce Motion setting is on, everything stays still, whatever these switches say.</p>
+    <button class="cta" id="m-done">Done</button>`);
+  const apply = () => { s.sparkles = $('m-spark').checked; s.pawMotion = $('m-paw').checked; save(); };
+  $('m-spark').onchange = apply; $('m-paw').onchange = apply;
+  $('m-back').onclick = () => { apply(); settings(); };
+  $('m-done').onclick = () => { apply(); closeSheet(); renderHome(); };
 }
 
 function switchPlayer(p) {
@@ -1879,6 +2027,9 @@ initTricks({
   todayISO, addDays, yardPerm, tapWindow, tapSlop, YARD_COLORS, YARD_NAMES,
 });
 document.body.insertAdjacentHTML('afterbegin', artDefs); // the shared die-cut filter for every Cheddar
+// The paws' shared shape, clip, mask and gradients (one hidden svg), and their CSS (v1.47).
+document.body.insertAdjacentHTML('afterbegin', pawDefs());
+document.head.insertAdjacentHTML('beforeend', `<style id="pawcss">${pawCss()}</style>`);
 // Reduced motion: the LED shades keep their static rainbow (no SMIL <animate>).
 if (reduceMotion()) for (const it of ITEMS) if (it.art.includes('<animate')) it.art = still(it.art);
 // Wild Week puzzles. Optional: if they can't load, the rest of the game still works.
@@ -1889,7 +2040,7 @@ Promise.all([...Object.entries(MODES).map(([k, m]) => fetch(m.file).then((r) => 
 
 document.addEventListener('visibilitychange', () => {
   document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden && G && !G.solved && $('play').classList.contains('on')) persist();
-  if (!document.hidden) unshift(); });
+  if (!document.hidden) { unshift(); requestAnimationFrame(() => syncPaws(document.querySelector('.screen.on'))); } });
 // The window itself never scrolls (only .screen does). iOS can still nudge it, after the keyboard
 // closes or when the app comes back, and every screen then sits too high. Put it back.
 function unshift() { const se = document.scrollingElement; if (window.scrollY || (se && se.scrollTop)) window.scrollTo(0, 0); if (se) se.scrollTop = 0; document.body.scrollTop = 0; }
