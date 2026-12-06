@@ -7,7 +7,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.47'; // bump with CACHE in sw.js on every release
+const VERSION = '1.48'; // bump with CACHE in sw.js on every release
 const YARD_COLORS = ['#FFA8D2', '#C9AEFF', '#93D7FF', '#93F0C8', '#FFE77A', '#FFBE8F', '#FF9C9C', '#EFB2F7', '#86E6EA', '#CDF78A'];
 const YARD_NAMES = ['pink', 'purple', 'blue', 'mint', 'yellow', 'orange', 'red', 'lavender', 'teal', 'lime']; // how Sniff names each yard color
 // Yard colors are shuffled per puzzle (v1.31). Every shipped board grew yard k from row k's corgi, so
@@ -386,6 +386,24 @@ function renderHome() {
   if (welcome) welcomeSheet();
   else if (unlocked.length) { const u = unlocked; unlocked = []; unlockSheet(u); }
   else if (showWild() && !db.seenWild) wildIntro();
+  else if (!db.seenPaws && !pawNewsShown) pawNews();
+}
+
+// "New: paws in the closet!" (v1.47): a pop-up on home, once per launch, until the player has opened
+// the Closet's Paws tab (db.seenPaws, set there). Later = ask again next time the app opens.
+let pawNewsShown = false;
+const PAW_NEWS = [['gold', 5], ['glow', 1], ['fireworks', 4], ['cow', 2], ['holo', 6]];
+function pawNews() {
+  pawNewsShown = true;
+  const kid = isKid();
+  sheet(`<div class="pnews">${PAW_NEWS.map(([look, y]) => `<span class="cell" style="background:${YARD_COLORS[y]}">${pawSvg(look)}</span>`).join('')}</div>
+    <h3>New: paws! 🐾</h3>
+    <p>${kid ? 'Cheddar\'s closet has new paw marks: shiny gold, cow spots, glowing paws and fireworks. Save up for one!'
+      : 'Give your paw marks a new look in the Closet: bold colors, gold, cow spots, glowing paws, fireworks and more.'}</p>
+    ${kid ? '' : '<p>Your first paw, the <b>Prime Paw</b>, is still the one Sniff reads, whatever it looks like.</p>'}
+    <button class="cta" id="pn-go">See the paws ${closetIcon()}</button><button class="cta alt" id="pn-later">Later</button>`);
+  $('pn-go').onclick = () => { closeSheet(); renderCloset('paws'); };
+  $('pn-later').onclick = closeSheet;
 }
 
 // ---------- Wild Week: home card, screen, first-launch sheet ----------
@@ -1757,6 +1775,7 @@ function pawBoard(paws, edges, motion) {
 }
 function renderPawCloset() {
   const kid = isKid();
+  if (!db.seenPaws) { db.seenPaws = true; save(); } // the home pop-up stops once the tab's been seen
   const pick = closetPick || null, it = item(pick);
   // What the preview shows: the loadout, with the thing being looked at tried in the chosen slot.
   const paws = [...db.paws], edges = [...db.pawEdge];

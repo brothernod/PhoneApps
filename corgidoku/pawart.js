@@ -74,7 +74,7 @@ const BASE_DEFS = `<path id="pw-d" d="${PAW_D}"/>
 const BASE_CSS = `
 .pw .pa{transform-box:fill-box;transform-origin:center}
 .pstill .pw .pa{animation:none!important}
-body.sheeted .pw .pa,html.hid .pw .pa{animation-play-state:paused!important}
+body.sheeted .screen .pw .pa,html.hid .pw .pa{animation-play-state:paused!important}
 @media (prefers-reduced-motion: reduce){.pw .pa{animation:none!important}}`;
 // One hidden svg with every def, added to the page once (not display:none: some browsers won't paint
 // gradients or clips defined inside a hidden svg).
