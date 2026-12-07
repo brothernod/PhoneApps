@@ -7,7 +7,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.48'; // bump with CACHE in sw.js on every release
+const VERSION = '1.49'; // bump with CACHE in sw.js on every release
 const YARD_COLORS = ['#FFA8D2', '#C9AEFF', '#93D7FF', '#93F0C8', '#FFE77A', '#FFBE8F', '#FF9C9C', '#EFB2F7', '#86E6EA', '#CDF78A'];
 const YARD_NAMES = ['pink', 'purple', 'blue', 'mint', 'yellow', 'orange', 'red', 'lavender', 'teal', 'lime']; // how Sniff names each yard color
 // Yard colors are shuffled per puzzle (v1.31). Every shipped board grew yard k from row k's corgi, so
@@ -1773,6 +1773,19 @@ function pawBoard(paws, edges, motion) {
   }).join('');
   return `<div class="pboard">${cells}</div>`;
 }
+// The Motion demo (v1.49): its own little board right under the Motion chips, so a pattern can be seen
+// even when no animated paw is in the loadout. It uses the animated paws on the preview, else Ripple
+// (its spreading ring shows the timing far better than a gentle Glow at this size).
+const MOTION_TIPS = { together: 'Every animated paw beats at the same time.', wave: 'The beat sweeps across the board, corner to corner.', random: 'Each paw beats in its own time.', spiral: 'The beat swirls round the board.' };
+function motionDemo(paws, motion) {
+  const n = 6, looks = paws.filter((l) => PAWS[l]?.anim);
+  const use = looks.length ? looks : ['ripple'];
+  const cells = Array.from({ length: n * n }, (_, i) => {
+    const r = Math.floor(i / n), c = i % n, look = use[(r + 2 * c) % use.length];
+    return `<div class="cell" style="background:${YARD_COLORS[[2, 3, 4, 5, 8, 9][(r + c) % 6]]}">${pawSvg(look, { pd: motionDelay(motion, r, c, n) })}</div>`;
+  }).join('');
+  return `<div class="pmdemo">${cells}</div><p class="pnote"><b>${MOTIONS[motion].name}:</b> ${MOTION_TIPS[motion]}${looks.length ? '' : ' (Shown with Ripple paws: motion only changes animated paws.)'}</p>`;
+}
 function renderPawCloset() {
   const kid = isKid();
   if (!db.seenPaws) { db.seenPaws = true; save(); } // the home pop-up stops once the tab's been seen
@@ -1792,7 +1805,8 @@ function renderPawCloset() {
   // Chips for outlines and motion patterns: on = what the preview shows; dashed = not yours yet.
   const chip = (attr, val, label, on, own, price) => `<button class="pchip${on ? ' on' : ''}${own ? '' : ' new'}" ${attr}="${val}">${label}${own ? '' : `<small>${coin(price)}</small>`}</button>`;
   let body = `<h4 class="ptier">Outline · ${slotLabel(pawSlot)}</h4><div class="pchips">${chip('data-e', '', 'None', !edges[pawSlot], true)}${EDGE_IDS.map((e) => chip('data-e', e, EDGES[e].name, edges[pawSlot] === e, ownsEdge(db, e), priceFor(item(`edge:${e}`), kid))).join('')}</div>
-    <h4 class="ptier">Motion <small>for every animated paw on the board</small></h4><div class="pchips">${MOTION_IDS.map((m) => chip('data-m', m, MOTIONS[m].name, motion === m, ownsMotion(db, m), priceFor(item(`motion:${m}`), kid))).join('')}</div>`;
+    <h4 class="ptier">Motion <small>for every animated paw on the board</small></h4><div class="pchips">${MOTION_IDS.map((m) => chip('data-m', m, MOTIONS[m].name, motion === m, ownsMotion(db, m), priceFor(item(`motion:${m}`), kid))).join('')}</div>
+    ${motionDemo(paws, motion)}`;
   // One tile per paw; a theme's colors are swatches in the bottom bar, like outfit colors.
   let y = 0;
   const tile = (base) => {
@@ -1851,6 +1865,8 @@ function renderPawCloset() {
   C.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => {
     const m = b.dataset.m;
     if (ownsMotion(db, m)) { setMotion(db, m); save(); again(); } else { closetPick = `motion:${m}`; again(true); }
+    // Bring the demo into view, clear of the Buy bar.
+    C.querySelector('.pmdemo')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }));
   if ($('p-reset')) $('p-reset').onclick = () => confirmSheet('Reset to starters?', 'The five free paws go back in their slots, with no outlines. Everything you bought stays yours.', () => { resetPaws(db); save(); again(); });
   if ($('c-goal')) $('c-goal').onclick = () => { db.goal = pick; save(); again(true); };
