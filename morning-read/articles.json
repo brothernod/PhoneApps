@@ -188,7 +188,20 @@
       "tryThis": "Pick one task you gave up on handing to Claude Code months ago, give it a clear goal plus a way to check its own work (tests, a script, a screenshot), and let it iterate. Note what changed.",
       "pickReason": "Two recent 12–13 min picks felt long, so this is a short ~6 min read from a source that has landed well; ai-eng is due after yesterday's ai-teach.",
       "createdAt": "2026-12-04T10:22:00Z"
+    },
+    {
+      "id": "2026-12-07",
+      "date": "2026-12-07",
+      "title": "JEP 543 Finalizes Structured Concurrency in JDK 28, Ending Seven Preview Rounds",
+      "url": "https://www.infoq.com/news/2026/10/jep-543-jdk-28/",
+      "source": "InfoQ",
+      "minutes": 6,
+      "topic": "java",
+      "why": "Structured concurrency is finally final in JDK 28: fork related subtasks on virtual threads, and if one fails the rest are cancelled and nothing leaks past the scope. It's a short, code-backed rundown of the finished API and exactly what changed from the preview versions, so you know what migrating would actually involve.",
+      "tryThis": "Find one batch step at work that fans out with an ExecutorService and Futures (parallel lookups or file loads), and sketch it as a StructuredTaskScope on paper: what should happen when one call fails or times out? That's a ready-made example for walking your junior devs through the new model.",
+      "pickReason": "You loved the JDK 27 piece and asked for more Java, so Java gets more room; kept it short (~6 min) since 8+ min reads keep landing as long.",
+      "createdAt": "2026-12-07T10:25:00Z"
     }
   ],
-  "updatedAt": "2026-12-04T10:22:00Z"
+  "updatedAt": "2026-12-07T10:25:00Z"
 }

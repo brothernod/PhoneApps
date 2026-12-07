@@ -1,24 +1,27 @@
 {
   "lines": [
-    "Sweet spot is about 5–8 minutes; 12–13 min picks have twice been called long.",
-    "Depth and technical level have been right so far — keep it practical, not academic.",
+    "Sweet spot is about 5–7 minutes; anything 8+ min has been called long three times.",
+    "Java is landing very well — the JDK 27 release piece was loved and he asked for more Java.",
+    "Keep it practical and work-useful; a short piece can go a bit deeper (one 6-min read felt shallow).",
     "Values pieces useful at work, for teaching others, and for career thinking.",
-    "Primary sources with concrete takeaways land well; the long Mollick org-AI essay was only 'meh'.",
-    "The team-focus/career piece landed well — 'focus' keeps a little more room.",
-    "Usually reads late afternoon, evening, or weekends; longer pieces take two sittings."
+    "Primary sources with concrete takeaways land well; long big-picture essays (Mollick org-AI) were only 'meh'.",
+    "Reads in the early morning, late afternoon or evening; longer pieces stretch over two sittings."
   ],
   "mix": {
-    "ai-eng": 70,
+    "ai-eng": 63,
     "ai-teach": 12,
-    "java": 8,
+    "java": 15,
     "focus": 10
   },
-  "updatedAt": "2026-12-04T10:22:00Z",
+  "updatedAt": "2026-12-07T10:25:00Z",
   "seen": {
     "2026-11-18": "2026-11-18T22:47:37.098Z",
     "2026-11-20": "2026-11-21T14:11:45.846Z",
     "2026-11-25": "2026-11-30T00:31:58.054Z",
-    "2026-12-03": "2026-12-03T22:45:52.720Z"
+    "2026-12-03": "2026-12-03T22:45:52.720Z",
+    "2026-12-01": "2026-12-05T12:13:45.467Z",
+    "2026-12-02": "2026-12-05T11:49:32.356Z",
+    "2026-12-04": "2026-12-05T11:49:10.692Z"
   },
   "nextHandledAt": null
 }
