@@ -85,7 +85,7 @@ Reaching a mode's summit (Cozy hold 60, Hard 80, Extreme 120, Chill 40) opens th
 
 - **Where:** on home, the Climb card and a Bonus Yards card share one row ("Yard 17 · 9×9"); on the Climb screen there's a full-width card above the summit. Both open the next unsolved yard. The win sheet on a bonus yard has "Next bonus yard".
 - **Order:** yards are played in order, numbered from 1. Ids are `b:<k>` (Cozy), `hb:`, `xb:`, `kb:` (Chill).
-- **Coins (v1.51):** the summit rate: grown-ups Cozy 10, Hard 20, Extreme 40; kids Chill and Cozy 20, Hard 40, less for mistakes (see Shop). Each yard pays its best result once. Bonus yards don't count for the streak, the weekly bonus or Climb scenes, but they do count in Solved and in field reports.
+- **Coins (v1.51):** the summit rate: grown-ups Cozy 10, Hard 20, Extreme 40; kids Chill and Cozy 30, Hard 40 (v1.52), less for mistakes (see Shop). Each yard pays its best result once. Bonus yards don't count for the streak, the weekly bonus or Climb scenes, but they do count in Solved and in field reports.
 - **Pools:** one file per mode, fetched only once that mode is open for the current player. The service worker saves all four on install, so they work offline from the first launch. Each pool is the top half of its Climb, cycling sizes and tiers so boards in a row differ:
 
 | Pool | Target size | Cycle |
@@ -168,12 +168,12 @@ Solving puzzles earns coins; coins buy outfits for Cheddar in the **Closet** (ho
 | Weekly: today's daily solved on 5 of 7 days, Mon–Sun, any mode | +50 |
 | Wild Week puzzle (Nov 23–29, 2026, over): Cozy / Hard / Extreme | 20 / 30 / 40, clean +6 |
 
-| Kids (Holden, Quentin) | Coins (full pay) |
+| Kids (Holden, Quentin; v1.52: no hold pays less than v1.50's clean 15) | Coins (full pay) |
 | --- | --- |
 | Today's daily: Chill / Cozy / Hard | 40 / 40 / 60 |
-| Past day | 12 |
-| Climb hold: Chill / Cozy / Hard | 4 → 20 / 4 → 20 / 8 → 40 |
-| Bonus yard: Chill / Cozy / Hard | 20 / 20 / 40 |
+| Past day | 15 |
+| Climb hold: Chill / Cozy / Hard | 15 → 30 / 15 → 30 / 15 → 40 |
+| Bonus yard: Chill / Cozy / Hard (the summit rate) | 30 / 30 / 40 |
 | Summit bonus: Chill / Cozy / Hard | 100 / 200 / 1,000 |
 
 - **The ramp** goes by hold number, not step count: `round(lo + (hi − lo) × (hold − 1) / (holds − 1))`, so a hold never pays less than the one below it. The Climb screen shows grown-ups the next hold's pay ("Next: 32"), and the summit's tag says "+ 2,000 coins" until it's paid.
@@ -182,7 +182,7 @@ Solving puzzles earns coins; coins buy outfits for Cheddar in the **Closet** (ho
 - **Win sheet math:** "Extreme hold 87 · 31 × 75% (1 mistake) = 23", "Clean! Extreme hold 88 · 31", "+1 for improving · Cozy hold 1 now pays 2", "Already paid". A summit gets a **summit party** first (the coin overlay below, "Summit! +2,000"), then the scene and frame sheets, then the win sheet with a "🏔️ Summit bonus +2,000" line.
 - **Lessons** still pay 10 (kids 20). Hint prices are unchanged.
 
-**The raise (v1.51 one-time top-up, `topUp` in `shop.js`, `db.shopV` 1 → 2).** On the first launch of v1.51, per player: every Climb hold already paid gets the difference between its new pay (with its saved mistakes) and its old pay (v1.50 rules, clean bonus from the saved mistakes), at least 0, and summits already reached get their summit bonus. Dailies, past days, Bonus Yards and Wild Week aren't topped up; their `paid` becomes the old amount so a later improvement can't pay twice. A `paid` of 1 is the old flag; every converted amount is at least 2, so running it again pays nothing. The **"Coins got a raise!" party** (`raiseParty` in `app.js`, only when the raise is more than 0) is a full-screen celebration on the Wild Week party overlay with gold coins and confetti falling, a spinning burst, bouncing Cheddar and a count-up of the total, then a card per Climb with a progress bar ("34 of 120 holds climbed" or "Summit reached!"), what it earned and any summit bonus, the dailies and bonus yards solved, and a short line on the new rules. **Shop the closet** / **Later**. Reduced motion shows just the card with the total.
+**The raise (one-time top-ups, `topUp` in `shop.js`, `db.shopV` 1 → 2 in v1.51, 2 → 3 in v1.52).** v1.52 raised the kids' hold ramp, so its pass pays any Climb hold whose pay now beats what was paid (grown-ups get 0) and shows the same party. On the first launch of v1.51, per player: every Climb hold already paid gets the difference between its new pay (with its saved mistakes) and its old pay (v1.50 rules, clean bonus from the saved mistakes), at least 0, and summits already reached get their summit bonus. Dailies, past days, Bonus Yards and Wild Week aren't topped up; their `paid` becomes the old amount so a later improvement can't pay twice. A `paid` of 1 is the old flag; every converted amount is at least 2, so running it again pays nothing. The **"Coins got a raise!" party** (`raiseParty` in `app.js`, only when the raise is more than 0) is a full-screen celebration on the Wild Week party overlay with gold coins and confetti falling, a spinning burst, bouncing Cheddar and a count-up of the total, then a card per Climb with a progress bar ("34 of 120 holds climbed" or "Summit reached!"), what it earned and any summit bonus, the dailies and bonus yards solved, and a short line on the new rules. **Shop the closet** / **Later**. Reduced motion shows just the card with the total.
 
 Prices: basic 60 · nice 150 · fancy 350 · dream 900 · color variant 40.
 

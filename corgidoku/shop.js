@@ -139,15 +139,16 @@ export function wildCount(db, tier) {
 // number, a one-time summit bonus, and mistakes cost a share of the pay instead of a +3 clean bonus.
 const DAILY_RATE = { d: 20, hd: 30, xd: 40 }; // today's daily: Cozy / Hard / Extreme (grown-ups)
 const KID_DAILY = { kd: 40, d: 40, hd: 60 }; // kids: Chill / Cozy / Hard
-export const RATES = { pastDay: 6, kidPastDay: 12, weekly: 50, weeklyDays: 5, kidStart: 100 };
+export const RATES = { pastDay: 6, kidPastDay: 15, weekly: 50, weeklyDays: 5, kidStart: 100 };
 // Climb holds ramp from the first hold's pay to the summit's: [lo, hi] per climb prefix.
 export const CLIMB_RAMP = { c: [2, 10], hc: [4, 20], xc: [8, 40] };
-export const KID_CLIMB_RAMP = { kc: [4, 20], c: [4, 20], hc: [8, 40] };
+// Kids (v1.52, Jonathan): never below v1.50's clean 15 a hold, so Chill and Cozy 15 → 30, Hard 15 → 40.
+export const KID_CLIMB_RAMP = { kc: [15, 30], c: [15, 30], hc: [15, 40] };
 // Holds in each Climb (the summit is the last one).
 export const CLIMB_HOLDS = { kc: 40, c: 60, hc: 80, xc: 120 };
 // Bonus Yards pay the summit rate.
 const BONUS_RATE = { b: 10, hb: 20, xb: 40 };
-const KID_BONUS_RATE = { kb: 20, b: 20, hb: 40 };
+const KID_BONUS_RATE = { kb: 30, b: 30, hb: 40 };
 // The summit bonus: once per player, ever, on top of the summit hold's pay, never reduced by mistakes.
 export const SUMMIT_BONUS = { c: 100, hc: 500, xc: 2000 };
 export const KID_SUMMIT_BONUS = { kc: 100, c: 200, hc: 1000 };
@@ -461,38 +462,48 @@ export function backPay(db, kid) {
   return { coins, puzzles, start };
 }
 
-// v1.51 one-time top-up ("Coins got a raise!"), once per player (shopV 1 -> 2). Until now paid[pid] was a
-// flag (1). For every Climb hold paid: the old payout (v1.50 rules, clean bonus from the saved mistakes)
-// vs the new one (saved mistakes): credit the difference, at least 0, and store the new amount. Summits
-// already reached get their summit bonus. Dailies, past days, Bonus Yards and Wild Week aren't topped
-// up: their paid becomes the old amount, so a later improvement can't pay twice. Safe to run twice.
+// One-time top-ups ("Coins got a raise!"), once per player per rate change: db.shopV 1 -> 2 (v1.51) -> 3 (v1.52).
+// v1.51: until then paid[pid] was a flag (1). For every Climb hold paid: the old payout (v1.50 rules, clean
+// bonus from the saved mistakes) vs the new one (saved mistakes): credit the difference, at least 0, and
+// store what was actually paid. Summits already reached get their summit bonus. Dailies, past days, Bonus
+// Yards and Wild Week aren't topped up: their paid becomes the old amount, so a later improvement can't
+// pay twice. v1.52 raised the kids' hold ramp: every Climb hold whose pay now beats what was paid gets the
+// gap (grown-ups: nothing changed, so 0). Safe to run twice.
 // Returns null if already done, else { coins, holds, climbs: [{ climb, holds, coins, summit }], summits }.
+export const SHOP_V = 3;
 export function topUp(db, kid) {
   shopDefaults(db);
-  if (!db.shopV || db.shopV >= 2) return null;
-  const by = {};
-  let coins = 0, holds = 0;
-  for (const pid of Object.keys(db.paid)) {
-    const p = db.progress?.[pid] || {}, { pre, climb } = parse(pid);
-    // A flag (1) means "paid under the old rules". Every converted amount is at least 2 (the old minimum),
-    // so a second run sees amounts, not flags, and pays nothing again.
-    const old = db.paid[pid] === 1 ? oldCoinsFor(pid, p, kid) : Number(db.paid[pid]) || 0;
-    if (!climb) { db.paid[pid] = old; continue; }
-    const now = payFor(pid, p, kid).coins, gain = Math.max(0, now - old);
-    db.paid[pid] = Math.max(now, old);
-    const c = (by[pre] ||= { climb: pre, holds: 0, coins: 0, summit: 0 });
-    c.holds++; c.coins += gain; coins += gain; holds++;
-  }
-  let summits = 0;
-  for (const climb of Object.keys(CLIMB_HOLDS)) {
-    const b = summitBonus(climb, kid), pid = `${climb}:${CLIMB_HOLDS[climb]}`;
-    if (!b || db.summits[climb] || !everSolved(db, pid)) continue;
-    db.summits[climb] = 1;
-    (by[climb] ||= { climb, holds: 0, coins: 0, summit: 0 }).summit = b;
-    summits += b;
+  if (!db.shopV || db.shopV >= SHOP_V) return null;
+  const by = {}, row = (c) => (by[c] ||= { climb: c, holds: 0, coins: 0, summit: 0 });
+  let coins = 0, holds = 0, summits = 0;
+  if (db.shopV < 2) {
+    for (const pid of Object.keys(db.paid)) {
+      const p = db.progress?.[pid] || {}, { pre, climb } = parse(pid);
+      // A flag (1) means "paid under the old rules". Every converted amount is at least 2 (the old minimum),
+      // so a second run sees amounts, not flags, and pays nothing again.
+      const old = db.paid[pid] === 1 ? oldCoinsFor(pid, p, kid) : Number(db.paid[pid]) || 0;
+      if (!climb) { db.paid[pid] = old; continue; }
+      const now = payFor(pid, p, kid).coins, gain = Math.max(0, now - old);
+      db.paid[pid] = Math.max(now, old);
+      const c = row(pre); c.holds++; c.coins += gain; coins += gain; holds++;
+    }
+    for (const climb of Object.keys(CLIMB_HOLDS)) {
+      const b = summitBonus(climb, kid), pid = `${climb}:${CLIMB_HOLDS[climb]}`;
+      if (!b || db.summits[climb] || !everSolved(db, pid)) continue;
+      db.summits[climb] = 1; row(climb).summit = b; summits += b;
+    }
+  } else {
+    // v1.52: pay the gap on any Climb hold that now pays more than was paid (paid holds amounts by now).
+    for (const pid of Object.keys(db.paid)) {
+      const { pre, climb } = parse(pid);
+      if (!climb) continue;
+      const now = payFor(pid, db.progress?.[pid] || {}, kid).coins, was = Number(db.paid[pid]) || 0, gain = Math.max(0, now - was);
+      if (gain) db.paid[pid] = now;
+      const c = row(pre); c.holds++; c.coins += gain; coins += gain; holds++;
+    }
   }
   db.coins += coins + summits;
-  db.shopV = 2;
+  db.shopV = SHOP_V;
   const order = ['kc', 'c', 'hc', 'xc'];
   return { coins: coins + summits, holds, summits, climbs: order.filter((c) => by[c]).map((c) => by[c]) };
 }

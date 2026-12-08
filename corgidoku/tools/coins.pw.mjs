@@ -21,7 +21,7 @@ const sol = (p) => [...p.s].map(Number);
 const browser = await chromium.launch({ executablePath: arg('chrome', '/usr/bin/google-chrome') });
 const errors = [];
 const solved = (m = 0) => ({ solved: true, solvedAt: '2026-12-01', mistakes: m, cells: '', best: 60 });
-const base = (extra = {}) => ({ seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, shopV: 2, coins: 500, scenes: ['lawn', 'beach', 'ocean', 'autumn', 'lava', 'snowy', 'night', 'aurora', 'canyon', 'clouds', 'space'], frames: [], settings: { mode: 'extreme', timer: false }, progress: {}, paid: {}, summits: {}, ...extra });
+const base = (extra = {}) => ({ seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, shopV: 3, coins: 500, scenes: ['lawn', 'beach', 'ocean', 'autumn', 'lava', 'snowy', 'night', 'aurora', 'canyon', 'clouds', 'space'], frames: [], settings: { mode: 'extreme', timer: false }, progress: {}, paid: {}, summits: {}, ...extra });
 
 async function open(store, player = null) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
@@ -162,7 +162,7 @@ const earnText = (page) => page.locator('#earn').innerText();
   assert.match(t, /Coins got a raise!/); assert.match(t, /Cozy Climb/); assert.match(t, /Summit reached!/); assert.match(t, /Summit bonus \+100/);
   assert.match(t, /Extreme Climb/); assert.match(t, /34 of 120 holds climbed/); assert.match(t, /3 dailies solved/);
   const d = await db(page);
-  assert.equal(d.shopV, 2);
+  assert.equal(d.shopV, 3);
   assert.equal(Number((await page.locator('#ccount').innerText()).replace(/,/g, '')), d.coins - 820);
   await page.screenshot({ path: `${OUT}/7-raise.png` });
   await page.click('#cp-ok');
@@ -187,6 +187,20 @@ const earnText = (page) => page.locator('#earn').innerText();
   await ctx.close();
 }
 
+// ---------- 5b. v1.52: a kid who already had the v1.51 raise gets the kids' raise ----------
+{
+  const p = {}, paid = {};
+  for (let h = 1; h <= 26; h++) p[`kc:${h}`] = solved(), paid[`kc:${h}`] = Math.max(15, Math.round(4 + (16 * (h - 1)) / 39));
+  const { ctx, page } = await open({ 'corgidoku:v1:holden': base({ shopV: 2, coins: 300, progress: p, paid, settings: { mode: 'kids', timer: false } }) }, 'holden');
+  await page.waitForSelector('.cparty'); await page.waitForTimeout(3400);
+  const t = await page.locator('.cwin').innerText(), d = await db(page, 'corgidoku:v1:holden');
+  assert.match(t, /Coins got a raise!/); assert.match(t, /Chill Climb/); assert.match(t, /26 of 40 holds climbed/);
+  assert.equal(d.shopV, 3); assert.ok(d.coins > 300);
+  assert.equal(Number((await page.locator('#ccount').innerText()).replace(/,/g, '')), d.coins - 300);
+  await page.screenshot({ path: `${OUT}/10-kid-raise-v152.png` });
+  await ctx.close();
+}
+
 // ---------- 6. A kid on Cozy with mistakes gets full pay ----------
 {
   const { ctx, page } = await open({ 'corgidoku:v1:holden': base({ settings: { mode: 'cozy', relaxed: true, timer: false } }) }, 'holden');
@@ -196,7 +210,7 @@ const earnText = (page) => page.locator('#earn').innerText();
   await solveBoard(page, s, P.n);
   await page.waitForSelector('#earn', { timeout: 8000 });
   const t = await earnText(page);
-  assert.match(t, /\+4 coins/); assert.match(t, /mistakes are free here/);
+  assert.match(t, /\+15 coins/); assert.match(t, /Cozy hold 1 · 15 \(mistakes are free here!\)/);
   await page.screenshot({ path: `${OUT}/8-kid-cozy.png` });
   await ctx.close();
 }

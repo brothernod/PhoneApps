@@ -1,7 +1,7 @@
-// Coin tuning (v1.51): node tools/coins.test.mjs
+// Coin tuning (v1.51; kids' rates raised in v1.52): node tools/coins.test.mjs
 // The plan is claude/corgidoku-coin-tuning-plan.md in the Corgidoku project.
 import assert from 'node:assert/strict';
-import { payFor, payout, holdPay, mistakePct, summitBonus, topUp, backPay, resetClimb, bonusOpen, sniffPrice, shopDefaults, oldCoinsFor, CLIMB_HOLDS, RATES } from '../shop.js';
+import { payFor, payout, holdPay, mistakePct, summitBonus, topUp, backPay, resetClimb, bonusOpen, sniffPrice, shopDefaults, oldCoinsFor, CLIMB_HOLDS, RATES, SHOP_V } from '../shop.js';
 
 const fresh = () => { const db = { progress: {} }; shopDefaults(db); return db; };
 const solve = (db, pid, kid, mistakes = 0, at = '2026-12-08') => { db.progress[pid] = { solved: true, solvedAt: at, mistakes }; return payout(db, pid, kid); };
@@ -12,16 +12,18 @@ const T = '2026-12-08';
 assert.deepEqual(['d', 'hd', 'xd'].map((p) => full(`${p}:${T}`, false)), [20, 30, 40], 'grown-up dailies');
 assert.deepEqual(['kd', 'd', 'hd'].map((p) => full(`${p}:${T}`, true)), [40, 40, 60], 'kids dailies: Chill, Cozy, Hard');
 assert.equal(full(`xd:${T}`, false, '2026-12-09'), 6, 'past day');
-assert.equal(full(`kd:${T}`, true, '2026-12-09'), 12, 'kids past day');
+assert.equal(full(`kd:${T}`, true, '2026-12-09'), 15, 'kids past day (v1.52: 15, never below v1.50)');
 assert.deepEqual(['b', 'hb', 'xb'].map((p) => full(`${p}:17`, false)), [10, 20, 40], 'grown-up Bonus Yards');
-assert.deepEqual(['kb', 'b', 'hb'].map((p) => full(`${p}:3`, true)), [20, 20, 40], 'kids Bonus Yards');
+assert.deepEqual(['kb', 'b', 'hb'].map((p) => full(`${p}:3`, true)), [30, 30, 40], 'kids Bonus Yards: the summit rate');
 assert.equal(RATES.weekly, 50);
 assert.deepEqual(CLIMB_HOLDS, { kc: 40, c: 60, hc: 80, xc: 120 });
 
 // ---------- the ramp ----------
 const ends = (c, kid) => [holdPay(c, 1, kid), holdPay(c, CLIMB_HOLDS[c], kid)];
 assert.deepEqual(ends('c', false), [2, 10]); assert.deepEqual(ends('hc', false), [4, 20]); assert.deepEqual(ends('xc', false), [8, 40]);
-assert.deepEqual(ends('kc', true), [4, 20]); assert.deepEqual(ends('c', true), [4, 20]); assert.deepEqual(ends('hc', true), [8, 40]);
+assert.deepEqual(ends('kc', true), [15, 30]); assert.deepEqual(ends('c', true), [15, 30]); assert.deepEqual(ends('hc', true), [15, 40]);
+// v1.52 (Jonathan): no kid hold pays less than v1.50's clean 10 + 5.
+for (const c of ['kc', 'c', 'hc']) for (let h = 1; h <= CLIMB_HOLDS[c]; h++) assert.ok(holdPay(c, h, true) >= 15, `kids ${c}:${h} >= 15`);
 // round(lo + (hi - lo) × (hold - 1) / (holds - 1)), by hold number.
 assert.equal(holdPay('xc', 87, false), Math.round(8 + (32 * 86) / 119)); // 31.13 -> 31
 assert.equal(holdPay('c', 30, false), Math.round(2 + (8 * 29) / 59)); // 5.93 -> 6
@@ -156,7 +158,7 @@ const oldPlayer = (kid) => {
   assert.equal(db.paid['b:1'], 6, 'Bonus Yard: 3 + 3, not topped up');
   assert.equal(db.paid['w:2026-11-23'], 26, 'Wild Week: 20 + 6');
   assert.equal(db.summits.c, 1);
-  assert.equal(db.shopV, 2);
+  assert.equal(db.shopV, SHOP_V);
   const after = db.coins;
   assert.equal(topUp(db, false), null, 'once only');
   db.shopV = 1; const twice = topUp(db, false);
@@ -167,7 +169,7 @@ const oldPlayer = (kid) => {
   assert.equal(solve(db, 'd:2026-12-01', false, 0, '2026-12-01').coins, 7, 'a daily improves only to the new rate: 20 - 13');
 }
 {
-  // Kids: Chill summit (mistakes free), a Hard hold with mistakes, no Extreme.
+  // Kids: Chill summit (mistakes free), a Hard hold with mistakes, no Extreme. v1.50 straight to v1.52.
   const { db, add } = oldPlayer(true);
   for (let h = 1; h <= 40; h++) add(`kc:${h}`, 3);
   add('hc:10', 2); add('kd:2026-12-01', 0);
@@ -177,6 +179,26 @@ const oldPlayer = (kid) => {
   assert.equal(r.summits, 100, 'kids Chill summit bonus 100');
   assert.equal(r.coins, chill + hard + 100);
   assert.equal(db.paid['kd:2026-12-01'], 15, 'kids daily: 10 + 5 clean, not topped up');
+  assert.equal(db.shopV, SHOP_V);
+  assert.equal(topUp(db, true), null, 'once');
+}
+{
+  // A kid who already got the v1.51 raise (shopV 2, paid = the v1.51 ramp 4 -> 20): v1.52 pays the gap.
+  const db = fresh(); db.shopV = 2; db.coins = 50;
+  const v151 = (h) => Math.round(4 + (16 * (h - 1)) / 39);
+  for (let h = 1; h <= 40; h++) { db.progress[`kc:${h}`] = { solved: true, solvedAt: '2026-12-01', mistakes: 2 }; db.paid[`kc:${h}`] = Math.max(15, v151(h)); }
+  db.summits.kc = 1; db.paid['kd:2026-12-01'] = 15;
+  const r = topUp(db, true);
+  const gap = Array.from({ length: 40 }, (_, i) => Math.max(0, holdPay('kc', i + 1, true) - Math.max(15, v151(i + 1)))).reduce((a, b) => a + b, 0);
+  assert.ok(gap > 0);
+  assert.equal(r.coins, gap); assert.equal(r.summits, 0, 'no second summit bonus');
+  assert.equal(db.paid['kc:40'], 30); assert.equal(db.coins, 50 + gap);
+  assert.equal(topUp(db, true), null);
+  db.shopV = 2; assert.equal(topUp(db, true).coins, 0, 'safe to run twice');
+  // A grown-up at shopV 2 gets nothing: their rates didn't change.
+  const g = fresh(); g.shopV = 2;
+  for (let h = 1; h <= 10; h++) { g.progress[`xc:${h}`] = { solved: true, solvedAt: '2026-12-01', mistakes: 1 }; g.paid[`xc:${h}`] = payFor(`xc:${h}`, { mistakes: 1 }).coins; }
+  assert.equal(topUp(g, false).coins, 0);
 }
 {
   // A brand-new player: back pay, then the top-up with nothing to raise.
@@ -184,7 +206,7 @@ const oldPlayer = (kid) => {
   const bp = backPay(db, true);
   assert.equal(bp.start, 100);
   const r = topUp(db, true);
-  assert.deepEqual([r.coins, r.holds, db.shopV, db.coins], [0, 0, 2, 100]);
+  assert.deepEqual([r.coins, r.holds, db.shopV, db.coins], [0, 0, SHOP_V, 100]);
   // A player whose back pay ran in the same launch.
   const p = fresh(); p.progress['hc:3'] = { solved: true, solvedAt: '2026-11-10', mistakes: 0 };
   backPay(p, false); // pays 2 (no clean bonus in back pay)

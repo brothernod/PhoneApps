@@ -28,7 +28,7 @@ assert.equal(bonusOpen(db, 'kc'), false, 'Bonus Yards close until the summit is 
 assert.deepEqual(syncUnlocks(db), [], 'nothing taken away or re-awarded');
 
 // v1.51: kids' Chill mistakes are free, so a re-solved Chill hold already paid its full pay: 0.
-db.paid['kc:1'] = 4; // what v1.51 stores (after the top-up)
+db.paid['kc:1'] = 15; // what v1.52 stores for a clean Chill hold 1 (after the top-up)
 db.progress['kc:1'] = { solved: true, solvedAt: '2026-12-05', mistakes: 0 };
 assert.equal(payout(db, 'kc:1', true).coins, 0, 'already paid in full');
 db.progress['kc:40'] = { ...solved };
