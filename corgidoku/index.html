@@ -119,9 +119,11 @@
   .sw svg{width:24px;height:24px}
   .sw.on{border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,111,181,.25)}
   .sw svg.pk{overflow:visible}
-  /* the Prime Paw (slot 1): a dashed plum ring just outside its swatch */
-  .swatches .sw.prime,.pslot .psw{position:relative}
-  .swatches .sw.prime::after,.pslot.prime .psw::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed var(--edge);opacity:.75;pointer-events:none}
+  /* the Prime Paw (slot 1). Under the board (v1.50) it sits apart from the four brainstorm paws, no ring
+     (a ring read as "selected"); the Closet loadout keeps its dashed plum ring */
+  .swatches .sw.prime{margin-right:14px}
+  .pslot .psw{position:relative}
+  .pslot.prime .psw::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed var(--edge);opacity:.75;pointer-events:none}
   .bubble{margin-top:8px!important}
   .cell.nope svg.paw{fill:#E0306A;opacity:.85}
   .cell.nope::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(224,48,106,.10) 0 6px,transparent 6px 12px)}
