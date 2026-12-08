@@ -12,6 +12,7 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `puzzles-extreme.json` | Extreme mode (grown-ups only): 730 daily 9×9/10×10 boards from 2026-11-05 that need "what if" chains + 120-level Extreme Climb |
 | `share.js` | Wild Week share cards: the win card and week recap drawn on a 1080×1350 canvas, and the Wordle-style text (see Wild Week) |
 | `pawart.js` | The paw looks (v1.47): the five starters, the bought paws, outlines and motion patterns, their shared defs and CSS (see Paws) |
+| `stats.js` | The solve log (v1.53): `db.uid`, `db.log`, the per-puzzle counters, backfill (pure functions, no DOM; see Solve log) |
 | `shop.js` | Coins and the Closet: earning rules, back pay, prices, item catalog, scene and frame catalog with Climb unlock rules (pure functions, no DOM) |
 | `scenes.js` | The scene pictures (390×844 SVG strings) behind the whole app |
 | `engine.js` | Generator, exact solver, human-technique grader and the Sniff hint (`findStep` is shared by the grader and the hint) |
@@ -32,6 +33,8 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `tools/wild.test.mjs` | Wild Week tests: the multi-map solver against brute force, union auto paws, test-page sets grading the same, coin rates, unlock order and prizes |
 | `tools/coins.test.mjs` | Coin tuning (v1.51): every rate, the hold ramp, the mistake factor, kids' free mistakes, the summit bonus, pay-the-best-once, Restart Climb, the one-time top-up, the weekly 50 |
 | `tools/coins.pw.mjs` | Coin tuning in the browser at 390×844 (needs Playwright, Chrome and `python3 -m http.server 8765` in this folder): win-sheet math, Start over / Snack break / Undo keeping mistakes, the summit and raise parties, Restart Climb, a kid on Cozy |
+| `tools/stats.test.mjs` | Solve log tests: logged once, replays and Start over / Snack break don't log again, re-climbs log `rc`, the paw counts in a scripted play, backfill idempotent, the outfit snapshot |
+| `tools/stats.pw.mjs` | The solve log in the browser at 390×844 (same setup as `coins.pw.mjs`): backfill, a real solve with a wrong paw, Undo, a mistake and a Sniff, a replay, Snack break, a kid's re-climb, the field report columns |
 | `tools/paws.test.mjs` | Paw loadout tests: owning, buying, the swap rule, outlines, motion, Reset to starters, repairing saved data, every look drawn |
 | `tools/paw-sheet.mjs` | Render check for paws: PNGs of each paw big and at 10×10 board size on all 10 yards (needs Playwright and Chrome) |
 | `tools/pool-9.json` | 9×9 boards used on every other Sunday |
@@ -351,7 +354,17 @@ Gradients or clip paths in a scene need ids unique to that scene (`cldsky`, `aur
 
 ## Field research reports
 
-Settings → Field research mode asks for a 1–10 difficulty rating after each solve. Send report shares one CSV line per solved puzzle: `mode,id,size,lv,steps,secs,mistakes,hints,rating,date,chains,depth,maps` (`chains,depth` are only filled for Extreme what-if boards; `maps` only for Wild Week boards, whose mode is `wild-cozy`, `wild-hard` or `wild-extreme`). `lv` and `steps` come from the grader, so ratings vs `lv`/`steps` show how well the grader's difficulty matches how hard it felt.
+Settings → Field research mode asks for a 1–10 difficulty rating after each solve. Send report shares one CSV line per solved puzzle: `mode,id,size,lv,steps,secs,mistakes,hints,rating,date,chains,depth,maps,flips,taps,corgis,paws,wrongpaws,brainstormwrong,pawsback,undos,answers,autopaws,relaxed` (`chains,depth` are only filled for Extreme what-if boards; `maps` only for Wild Week boards, whose mode is `wild-cozy`, `wild-hard` or `wild-extreme`; the columns from `taps` on come from the solve log's first-solve entry and are blank for solves from before v1.53). `lv` and `steps` come from the grader, so ratings vs `lv`/`steps` show how well the grader's difficulty matches how hard it felt.
+
+## Solve log (v1.53)
+
+Push 1 of the leaderboard plan (`claude/corgidoku-leaderboard-plan.md` in the Corgidoku project): the stats are collected now, so the Records screen (push 2) and the shared board (push 3) have data when they're built. Nothing on screen changed. `stats.js` holds the pure parts.
+
+- **`db.uid`**: 16 random hex characters, made once per player (Default and each kid). It will be the player's identity on the shared board. It's in the player's db, so it travels in the Backup code.
+- **`db.log`**: one entry per **first solve** of a puzzle (about 250 bytes): `id`, `k` (`daily` = solved on its date, `past`, `climb`, `bonus`, `wild`), `md` (`chill`/`cozy`/`hard`/`extreme`), `d` (the puzzle's date, dailies and Wild), `at` (ISO time), `n`, `st` (grader steps from the puzzle file, else `grade()`), `t` (seconds on the game clock), `m` (mistakes), `sl`/`sa` (Sniff looks and answers), `tp` (board taps and paw drags; a double-tap is 2), `cp` (corgis placed right), `pw` (hand paws placed; recoloring a paw doesn't count), `pwx` (hand paws placed on a corgi's answer spot, any color, counted when placed), `pxb` (how many of those were brainstorm colors), `pwr` (hand paws taken back: tapped off, drag-erased, Clear paws, swatch double-tap, Undo), `un` (Undos), `ap`/`rx` (Auto paws, Relaxed at the solve), `fit` (`db.worn` then: head, neck, face, scene, frame), `v` (app version), and `fl` (map flips, Wild). Sniff taking off wrong paws, Start over and Snack break don't count as taking paws back.
+- **Once only.** The counters (`ct`) and a logged flag (`lg`) live in the puzzle's `progress`, which Start over and Snack break keep, so a replay never logs and a restart can't clean the counts. **Restart Climb** drops progress, so a re-climbed hold logs again, marked `rc: 1` (Jonathan's call, 2026-12-08). A puzzle started before v1.53 and solved after is marked `ps: 1` (its counters missed the earlier moves).
+- **Backfill** (`backfillLog`, every launch, idempotent): each puzzle solved before v1.53 gets an entry marked `bf: 1` with what the save holds (id, kind, mode, date, `at` = the solve date, size, best time, Wild flips) and no mistakes, Sniffs or paw stats, since old mistake counts include replays. So backfilled entries count for fastest times, not streaks. Climb holds paid but cleared by Restart Climb get an entry with no time. Steps (`st`) are filled in once the puzzle files load (`fillLog`).
+- **Tests:** `node tools/stats.test.mjs`; `node tools/stats.pw.mjs` with `python3 -m http.server 8765` running here.
 
 ## Wild Week (v1.31)
 

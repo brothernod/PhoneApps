@@ -1,4 +1,5 @@
-import { decodeRegions, decodeSolution, transformBoard, sniff, rng } from './engine.js';
+import { decodeRegions, decodeSolution, transformBoard, sniff, rng, grade } from './engine.js';
+import { logDefaults, backfillLog, fillLog, logSolve, newCounts, pawDiff } from './stats.js';
 import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still } from './art.js';
 import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount } from './shop.js';
 import { PAWS, EDGES, MOTIONS, pawSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
@@ -7,7 +8,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.52'; // bump with CACHE in sw.js on every release
+const VERSION = '1.53'; // bump with CACHE in sw.js on every release
 const YARD_COLORS = ['#FFA8D2', '#C9AEFF', '#93D7FF', '#93F0C8', '#FFE77A', '#FFBE8F', '#FF9C9C', '#EFB2F7', '#86E6EA', '#CDF78A'];
 const YARD_NAMES = ['pink', 'purple', 'blue', 'mint', 'yellow', 'orange', 'red', 'lavender', 'teal', 'lime']; // how Sniff names each yard color
 // Yard colors are shuffled per puzzle (v1.31). Every shipped board grew yard k from row k's corgi, so
@@ -88,10 +89,14 @@ function loadDb() {
   const got = syncUnlocks(db);
   // v1.36: the v1.35 What if lesson became three parts (6b ✓ for anyone who learned it).
   const mig = migrateLessons(db);
+  // v1.53: the solve log (db.uid, db.log). Backfill one entry per puzzle solved before the update; idempotent.
+  const hadLog = Array.isArray(db.log) && typeof db.uid === 'string';
+  logDefaults(db);
+  const bf = backfillLog(db, puzzleInfo);
   if (bp) welcome = bp;
   raise = tu && tu.coins > 0 ? tu : null;
   unlocked = got;
-  if (bp || tu || got.length || mig) { try { localStorage.setItem(me().key, JSON.stringify(db)); } catch {} }
+  if (bp || tu || got.length || mig || bf || !hadLog) { try { localStorage.setItem(me().key, JSON.stringify(db)); } catch {} }
 }
 let raise = null; // v1.51 top-up result waiting for its one-time "Coins got a raise!" party
 let welcome = null; // back pay result waiting for its one-time "Welcome to the closet" sheet
@@ -608,6 +613,11 @@ function play(pid) {
     best: saved?.best,
     mistakes: saved?.mistakes ?? 0,
     hints: saved?.hints ?? 0,
+    // Solve-log counters (v1.53, stats.js): never reset by Start over or Snack break. lg = this solve is
+    // logged. ps = progress from before v1.53, so the counters missed the moves made before the update.
+    ct: newCounts(saved?.ct),
+    lg: saved?.lg ? 1 : 0,
+    ps: saved?.ps || (saved && !saved.ct && !saved.lg && !saved.solved && (saved.elapsed > 0 || /[^0]/.test(String(saved.cells || '')))) ? 1 : 0,
     rating: saved?.rating,
     solvedAt: saved?.solvedAt,
     // The last Sniff: { k: step key, a: answer paid }. Before v1.28 it was { k, s, f }: f was a free
@@ -655,7 +665,9 @@ function play(pid) {
       const val = k ? 4 + k : PAW;
       if (!G.cells.includes(val)) return say(`No ${slotWord(k)} paws to clear.`);
       snapshot();
+      const was = G.cells;
       G.cells = G.cells.map((v) => (v === val ? EMPTY : v));
+      pawDiff(G.ct, was, G.cells, G.sol, G.n, { adds: false });
       persist(); drawBoard();
       say(`Cleared the ${slotWord(k)} paws. Undo brings them back.`);
       return;
@@ -664,7 +676,7 @@ function play(pid) {
   }));
   if ($('hint')) $('hint').onclick = hint;
   if ($('wpause')) $('wpause').onclick = () => (G.solved ? shareWin(G.wild.tier, G.key) : setWildPause(!G.wild.paused));
-  $('clearpaws').onclick = () => { snapshot(); G.cells = G.cells.map((v) => (v === CORGI || v === NOPE ? v : EMPTY)); persist(); drawBoard(); };
+  $('clearpaws').onclick = () => { snapshot(); const was = G.cells; G.cells = G.cells.map((v) => (v === CORGI || v === NOPE ? v : EMPTY)); pawDiff(G.ct, was, G.cells, G.sol, G.n, { adds: false }); persist(); drawBoard(); };
   buildBoard();
   drawTreats();
   say(G.solved ? `You solved this one in ${clock(G.best)}! 🎉` : W ? `${W.maps.length} yard maps take turns every ${SWAP} seconds. Your paws and corgis stay put!` : greeting());
@@ -941,7 +953,7 @@ function shareSheet(title, build, text, name) {
 }
 
 function persist() {
-  db.progress[G.pid] = { cells: G.cells.join(''), treats: G.treats, elapsed: Math.round(G.elapsed), solved: G.solved, best: G.best, mistakes: G.mistakes, hints: G.hints, rating: G.rating, solvedAt: G.solvedAt, ...(G.sn ? { sn: G.sn } : {}), ...(G.kind === 'b' ? { bk: G.r } : {}), ...(G.wild ? { wm: G.wild.cur, wl: Math.round(G.wild.left * 10) / 10, fl: G.wild.flips, ...(G.wild.fe ? { fe: 1 } : {}) } : {}) };
+  db.progress[G.pid] = { cells: G.cells.join(''), treats: G.treats, elapsed: Math.round(G.elapsed), solved: G.solved, best: G.best, mistakes: G.mistakes, hints: G.hints, rating: G.rating, solvedAt: G.solvedAt, ct: G.ct, ...(G.lg ? { lg: 1 } : {}), ...(G.ps ? { ps: 1 } : {}), ...(G.sn ? { sn: G.sn } : {}), ...(G.kind === 'b' ? { bk: G.r } : {}), ...(G.wild ? { wm: G.wild.cur, wl: Math.round(G.wild.left * 10) / 10, fl: G.wild.flips, ...(G.wild.fe ? { fe: 1 } : {}) } : {}) };
   save();
 }
 function snapshot() { G.history.push({ cells: G.cells.slice(), treats: G.treats }); if (G.history.length > 200) G.history.shift(); }
@@ -966,6 +978,7 @@ function undo() {
     next = null;
   }
   if (!next) return say('Nothing to undo yet!');
+  G.ct.un++; pawDiff(G.ct, now, next, G.sol, G.n, { adds: false });
   G.cells = next;
   persist(); drawBoard();
 }
@@ -1004,9 +1017,9 @@ function attachInput(board) {
   };
   board.onpointerup = (e) => {
     if (start === null) return;
-    if (dragging) { persist(); drawBoard(); }
+    if (dragging) { G.ct.tp++; const h = G.history.at(-1); if (h) pawDiff(G.ct, h.cells, G.cells, G.sol, G.n); persist(); drawBoard(); }
     else if (wLock()) {} // a tap that ends around a Wild swap is ignored, so it can't land on the wrong map
-    else if (cellAt(e) === start || moved(e) <= tapSlop()) tap(start, down.x, down.y);
+    else if (cellAt(e) === start || moved(e) <= tapSlop()) { G.ct.tp++; tap(start, down.x, down.y); }
     start = null; dragging = false;
   };
   board.onpointercancel = () => { start = null; dragging = false; };
@@ -1026,14 +1039,16 @@ function tap(i, x = 0, y = 0) {
   if (G.cells[i] === NOPE && !quick) { lastTap = { i: -1, t: 0 }; return say('Cheddar already sniffed here: no corgi in this spot.', true); }
   if (quick) {
     const h = G.history.pop();
-    if (h) G.cells = h.cells;
+    if (h) { pawDiff(G.ct, h.cells, G.cells, G.sol, G.n, { sign: -1 }); G.cells = h.cells; } // the first tap was half of a double-tap
     if (G.cells[i] === NOPE) return say('Cheddar already sniffed here: no corgi in this spot.', true);
     snapshot();
     placeCorgi(i);
     return;
   }
   snapshot();
+  const was = G.cells.slice();
   G.cells[i] = G.cells[i] === EMPTY || G.cells[i] === AUTO ? pawValue() : EMPTY;
+  pawDiff(G.ct, was, G.cells, G.sol, G.n);
   persist(); drawBoard();
 }
 
@@ -1079,6 +1094,7 @@ function placeCorgi(i) {
     return;
   }
   G.cells[i] = CORGI;
+  G.ct.cp++;
   if (db.settings.autoPaws) for (const j of peers(i)) if (G.cells[j] === EMPTY) G.cells[j] = AUTO;
   persist(); drawBoard();
   const placed = G.cells.filter((v) => v === CORGI).length;
@@ -1237,7 +1253,7 @@ function hint() {
   const key = stepKey(st), look = sniffPrice(db, G.pid, 'look'), ans = sniffPrice(db, G.pid, 'answer');
   // Second tap on the same step: the answer. Free if already bought (or in a free mode), else ask.
   if (G.sn?.k === key && st.type !== 'wrong') {
-    const answer = () => { G.sn = { k: key, a: true }; persist(); sniffButton(); showAnswer(st); };
+    const answer = () => { if (!G.sn?.a) G.ct.sa++; G.sn = { k: key, a: true }; persist(); sniffButton(); showAnswer(st); };
     if (G.sn.a || !ans) return answer();
     if (db.coins < ans) return showLook(st, ` The answer costs ${ans} coins and you have ${db.coins}. Solve a puzzle or two to earn more!`);
     return spendSheet('answer', ans, answer);
@@ -1271,6 +1287,7 @@ function win() {
   G.solved = true;
   if (!G.solvedAt) G.solvedAt = todayISO();
   G.best = G.best ? Math.min(G.best, G.elapsed) : G.elapsed;
+  logWin();
   stopWild(); stopClock(); persist(); drawClock();
   // The best result pays once (v1.51): a replay pays only if it beats what was paid before.
   const earned = payout(db, G.pid, isKid());
@@ -1321,6 +1338,19 @@ function win() {
   // A summit bonus gets its own party first, then the scene and frame sheets, then the win sheet.
   const after = () => (got.length ? unlockSheet(got, winSheet) : winSheet());
   setTimeout(() => (earned.summit ? summitParty(earned.summit, after) : after()), wait);
+}
+
+// The solve log (v1.53, stats.js): the first solve of this puzzle (or of a re-climbed hold) gets an entry.
+// Start over and Snack break keep progress (and its lg flag), so a replay never logs.
+function logWin() {
+  if (G.lg) return;
+  const info = puzzleInfo(G.pid);
+  let st = info?.st;
+  if (st == null && !G.wild) { try { st = grade(G.n, G.reg).steps; } catch {} }
+  const p = { lg: 0 };
+  logSolve(db, p, { pid: G.pid, solvedAt: G.solvedAt, at: new Date().toISOString(), n: G.n, st, elapsed: G.elapsed, mistakes: G.mistakes, hints: G.hints, ct: G.ct,
+    autoPaws: db.settings.autoPaws, relaxed: db.settings.relaxed, worn: db.worn, v: VERSION, flips: G.wild ? G.wild.flips : null, flipsEst: G.wild?.fe, partial: G.ps });
+  G.lg = p.lg;
 }
 
 // ---------- coin math on the win sheet (v1.51) ----------
@@ -1587,6 +1617,23 @@ function ratingRow() {
     <div>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((r) => `<button data-r="${r}" class="${G.rating === r ? 'on' : ''}">${r}</button>`).join('')}</div>
     <small>1 = way too easy · 10 = brutal</small></div>`;
 }
+// Board size and grader steps for a puzzle id, from whichever file holds it (null until it's loaded).
+// Used by the solve log (stats.js). Dailies past the end of a file wrap like dailyFor.
+function puzzleInfo(pid) {
+  try {
+    const [pre, key] = String(pid).split(':');
+    if (kindOf(pre) === 'w') { const t = wildTier(pre), set = t && wildSet(key, t.id); return set ? { n: set.n, st: set.st } : null; }
+    const m = modeOf(pre), d = m && DATA[m];
+    if (!d) return null;
+    let p = null;
+    if (pre === MODES[m].d) {
+      p = d.daily.find((x) => x.date === key);
+      if (!p && d.daily.length) { const idx = Math.round((Date.parse(key) - Date.parse(d.daily[0].date)) / 864e5), len = d.daily.length; p = d.daily[((idx % len) + len) % len]; }
+    } else if (pre === MODES[m].c) p = d.campaign[Number(key) - 1];
+    else if (pre === MODES[m].b) p = bonusBoard(m, Number(key));
+    return p ? { n: p.n, st: p.st } : null;
+  } catch { return null; }
+}
 function rawPuzzle(pid) {
   const [pre, key] = pid.split(':');
   if (kindOf(pre) === 'w') { const t = wildTier(pre), set = t && wildSet(key, t.id); return set ? { m: `wild-${t.id}`, ...set, maps: set.r.length } : null; }
@@ -1596,15 +1643,22 @@ function rawPuzzle(pid) {
   const p = kindOf(pre) === 'b' ? bonusBoard(m, Number(key)) : pre === MODES[m].d ? d.daily.find((x) => x.date === key) : d.campaign[Number(key) - 1];
   return p ? { m, ...p } : null;
 }
+// v1.53: the solve log's first-solve stats for a puzzle, as extra report columns (blank if not logged
+// or backfilled from before v1.53).
+const LOG_COLS = ['taps', 'corgis', 'paws', 'wrongpaws', 'brainstormwrong', 'pawsback', 'undos', 'answers', 'autopaws', 'relaxed'];
+function logCols(pid) {
+  const e = (db.log || []).find((x) => x.id === pid && !x.bf);
+  return e ? [e.tp, e.cp, e.pw, e.pwx, e.pxb, e.pwr, e.un, e.sa, e.ap, e.rx] : LOG_COLS.map(() => '');
+}
 function report() {
   const rows = Object.entries(db.progress)
     .filter(([, p]) => p.solved)
     .map(([pid, p]) => ({ pid, p, raw: rawPuzzle(pid) }))
     .filter((x) => x.raw)
     .sort((a, b) => (a.p.solvedAt || '').localeCompare(b.p.solvedAt || ''));
-  const lines = rows.map(({ pid, p, raw }) => [raw.m, pid, raw.n, raw.lv, raw.st, p.best != null ? Math.round(p.best) : '', p.mistakes ?? '', p.hints ?? '', p.rating ?? '', p.solvedAt ?? '', raw.ch ?? '', raw.cd ?? '', raw.maps ?? '', p.fl ?? ''].join(','));
+  const lines = rows.map(({ pid, p, raw }) => [raw.m, pid, raw.n, raw.lv, raw.st, p.best != null ? Math.round(p.best) : '', p.mistakes ?? '', p.hints ?? '', p.rating ?? '', p.solvedAt ?? '', raw.ch ?? '', raw.cd ?? '', raw.maps ?? '', p.fl ?? '', ...logCols(pid)].join(','));
   return { count: rows.length, rated: rows.filter((x) => x.p.rating).length,
-    text: `Corgidoku field report v${VERSION} · ${nm()} · ${todayISO()} · ${rows.length} solved\nmode,id,size,lv,steps,secs,mistakes,hints,rating,date,chains,depth,maps,flips\n${lines.join('\n')}` };
+    text: `Corgidoku field report v${VERSION} · ${nm()} · ${todayISO()} · ${rows.length} solved\nmode,id,size,lv,steps,secs,mistakes,hints,rating,date,chains,depth,maps,flips,${LOG_COLS.join(',')}\n${lines.join('\n')}` };
 }
 async function sendReport() {
   const r = report();
@@ -2154,10 +2208,13 @@ function motionPage() {
   $('m-done').onclick = () => { apply(); closeSheet(); renderHome(); };
 }
 
+// Board size and grader steps on log entries made before the puzzle files loaded (backfill). Idempotent.
+function fillSteps() { if (db && fillLog(db, puzzleInfo)) save(); }
 function switchPlayer(p) {
   player = p;
   try { localStorage.setItem(PLAYER_KEY, p); } catch {}
   loadDb();
+  fillSteps();
   useMode(mode());
   applyScene();
 }
@@ -2176,7 +2233,7 @@ if (reduceMotion()) for (const it of ITEMS) if (it.art.includes('<animate')) it.
 // Wild Week puzzles. Optional: if they can't load, the rest of the game still works.
 const wildLoad = fetch('wild.json').then((r) => r.json()).then((d) => { WDATA = d; }).catch(() => {});
 Promise.all([...Object.entries(MODES).map(([k, m]) => fetch(m.file).then((r) => r.json()).then((d) => { DATA[k] = d; })), wildLoad])
-  .then(() => { useMode(mode()); applyScene(); renderHome(); homeSwipe(); modesFor().forEach((m) => ensureBonus(m)); loadLessons(); })
+  .then(() => { useMode(mode()); applyScene(); fillSteps(); renderHome(); homeSwipe(); modesFor().forEach((m) => ensureBonus(m)?.then?.(fillSteps)); loadLessons(); })
   .catch(() => { $('home').innerHTML = '<p style="margin-top:40vh;font-weight:800">Cheddar couldn\'t find the puzzles. Check your connection and reopen.</p>'; });
 
 document.addEventListener('visibilitychange', () => {
