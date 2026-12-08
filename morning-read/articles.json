@@ -201,7 +201,20 @@
       "tryThis": "Find one batch step at work that fans out with an ExecutorService and Futures (parallel lookups or file loads), and sketch it as a StructuredTaskScope on paper: what should happen when one call fails or times out? That's a ready-made example for walking your junior devs through the new model.",
       "pickReason": "You loved the JDK 27 piece and asked for more Java, so Java gets more room; kept it short (~6 min) since 8+ min reads keep landing as long.",
       "createdAt": "2026-12-07T10:25:00Z"
+    },
+    {
+      "id": "2026-12-08",
+      "date": "2026-12-08",
+      "title": "What we learned working with robots to rewrite Hex",
+      "url": "https://hex.tech/blog/what-we-learned-working-with-robots-to-rewrite-hex/",
+      "source": "Hex Engineering Blog (Charlie Imhoff)",
+      "minutes": 7,
+      "topic": "ai-eng",
+      "why": "A real team's field notes from using coding agents on a big rewrite, not a vendor pitch. The lessons are about guardrails: who owns API boundaries, how to stop agents duplicating code, and how to give them a clear 'done' signal. Those map straight onto reviewing agent work from a junior-heavy team.",
+      "tryThis": "On your next Claude Code refactor, change a type or method signature yourself first so the Java compiler flags every caller, then tell the agent its job is done when the build is green and it must not change any public signatures.",
+      "pickReason": "Short (~7 min) practical primary write-up useful at work, back to AI engineering after yesterday's Java pick.",
+      "createdAt": "2026-12-08T10:25:00Z"
     }
   ],
-  "updatedAt": "2026-12-07T10:25:00Z"
+  "updatedAt": "2026-12-08T10:25:00Z"
 }
