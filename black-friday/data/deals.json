@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-07T09:09:48Z",
+  "checked": "2026-12-08T09:09:37Z",
   "items": {
     "heater": {
       "best": {
@@ -7,20 +7,20 @@
         "store": "Dyson",
         "url": "https://www.dyson.com/air-treatment/air-purifiers/purifier-hot-cool-gen1-hp10/white",
         "optionId": "heater-hp10",
-        "note": "HP10 $399.99 at Dyson.com (was $529.99, in stock); same $399.99 at Target online (reg $529.99). HP1 lowest $449.99 Best Buy Holiday Deal, sold by Best Buy (save $210 off $659.99); Walmart also $449.99 but sold by Dyson Inc. as marketplace seller"
+        "note": "HP10 $399.99 at Dyson.com (was $529.99, in stock); same $399.99 at Target online (reg $529.99). HP1 lowest $449.99 at Best Buy Holiday Deal (reg $659.99, sold by Best Buy); Abt also $449.99 with rebate ending Dec 19 but sold out; Target HP1 $529.99"
       },
       "options": {
         "heater-hp1": {
           "price": 449.99,
           "store": "Best Buy",
           "url": "https://www.bestbuy.com/product/dyson-purifier-hot-cool-hp1-white/J3ZCSY28JF",
-          "seen": "2026-12-07"
+          "seen": "2026-12-08"
         },
         "heater-hp10": {
           "price": 399.99,
           "store": "Dyson",
           "url": "https://www.dyson.com/air-treatment/air-purifiers/purifier-hot-cool-gen1-hp10/white",
-          "seen": "2026-12-07"
+          "seen": "2026-12-08"
         }
       }
     },
@@ -28,33 +28,33 @@
       "best": {
         "price": 799.0,
         "store": "Bambu Lab",
-        "url": "https://us.store.bambulab.com/products/x2d?id=753878394539921410",
+        "url": "https://us.store.bambulab.com/pages/christmas-new-year-sale",
         "optionId": "printer-x2d",
-        "note": "Bambu US store Christmas sale $799 (reg $899), runs Dec 1 to Jan 5 3 AM ET, per sale trackers (store page unreadable). Best Buy was $799.99 (save $100) on Dec 6"
+        "note": "Bambu US store Christmas & New Year sale $799 (reg $899), runs to Jan 5, per TechRadar (store page unreadable). Best Buy page now shows $899.99"
       },
       "options": {
         "printer-x2d": {
           "price": 799.0,
           "store": "Bambu Lab",
-          "url": "https://us.store.bambulab.com/products/x2d?id=753878394539921410",
-          "seen": "2026-12-07"
+          "url": "https://us.store.bambulab.com/pages/christmas-new-year-sale",
+          "seen": "2026-12-08"
         }
       }
     },
     "airtags": {
       "best": {
-        "price": 79.0,
-        "store": "Best Buy",
-        "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3/sku/6377586",
+        "price": 80.0,
+        "store": "Walmart",
+        "url": "https://www.walmart.com/ip/Apple-AirTag-2nd-Generation-4-Pack-Item-Trackers-Precision-Finding-up-to-1-5-Range-Key-Wallet-Luggage-Finder-One-Tap-Setup/19319566241",
         "optionId": "airtags-2",
-        "note": "2nd-gen 4-pack $79 (save $20 off $99), sold by Best Buy, no end date; Amazon also $79 (reported Dec 1, 'expected to end soon'). Walmart last seen $89, Target $99.99"
+        "note": "2nd-gen 4-pack $80 at Walmart and Amazon per price tracker (Dec 6); Best Buy now $85 (was $79 yesterday), Target $90-99.99"
       },
       "options": {
         "airtags-2": {
-          "price": 79.0,
-          "store": "Best Buy",
-          "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3/sku/6377586",
-          "seen": "2026-12-07"
+          "price": 80.0,
+          "store": "Walmart",
+          "url": "https://www.walmart.com/ip/Apple-AirTag-2nd-Generation-4-Pack-Item-Trackers-Precision-Finding-up-to-1-5-Range-Key-Wallet-Luggage-Finder-One-Tap-Setup/19319566241",
+          "seen": "2026-12-08"
         }
       }
     },
@@ -64,14 +64,14 @@
         "store": "CDW",
         "url": "https://www.cdw.com/product/cyberpower-cp1500pfcrm2u-pfc-sinewave-ups-systems/7130945",
         "optionId": "ups-cp1500",
-        "note": "Everyday price (list $399.95), no holiday discount found; Best Buy listings start at $359.95, Staples about $359.96"
+        "note": "Everyday price (list $399.95), no holiday discount found; Newegg (sold by Newegg) also $359.95"
       },
       "options": {
         "ups-cp1500": {
           "price": 359.95,
           "store": "CDW",
           "url": "https://www.cdw.com/product/cyberpower-cp1500pfcrm2u-pfc-sinewave-ups-systems/7130945",
-          "seen": "2026-12-07"
+          "seen": "2026-12-08"
         }
       }
     },
@@ -81,14 +81,14 @@
         "store": "Article",
         "url": "https://www.article.com/product/26890/cooper-king-low-profile-bed-natural-oak",
         "optionId": "d876424b-602",
-        "note": "Cooper King $999 at Article (sold only by Article), no sale shown; today's price from Article's wooden bed frames page (Cooper King card, oak and walnut finishes)"
+        "note": "Cooper King $999 at Article (sold only by Article), no sale shown; price read from the Cooper King walnut page, which lists Natural Oak at the same price"
       },
       "options": {
         "d876424b-602": {
           "price": 999.0,
           "store": "Article",
           "url": "https://www.article.com/product/26890/cooper-king-low-profile-bed-natural-oak",
-          "seen": "2026-12-07"
+          "seen": "2026-12-08"
         }
       }
     }
