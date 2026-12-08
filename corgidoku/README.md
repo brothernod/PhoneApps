@@ -30,6 +30,8 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `tools/deep-chains.json` | Hunted boards whose What if runs 2–5 forced corgis deep, read by `lessons.mjs` |
 | `tools/lessons.test.mjs` | Checks every lesson board: nothing easier works, the answer is the only step of its level, the evidence re-checked from SPEC, no shipped board reused |
 | `tools/wild.test.mjs` | Wild Week tests: the multi-map solver against brute force, union auto paws, test-page sets grading the same, coin rates, unlock order and prizes |
+| `tools/coins.test.mjs` | Coin tuning (v1.51): every rate, the hold ramp, the mistake factor, kids' free mistakes, the summit bonus, pay-the-best-once, Restart Climb, the one-time top-up, the weekly 50 |
+| `tools/coins.pw.mjs` | Coin tuning in the browser at 390×844 (needs Playwright, Chrome and `python3 -m http.server 8765` in this folder): win-sheet math, Start over / Snack break / Undo keeping mistakes, the summit and raise parties, Restart Climb, a kid on Cozy |
 | `tools/paws.test.mjs` | Paw loadout tests: owning, buying, the swap rule, outlines, motion, Reset to starters, repairing saved data, every look drawn |
 | `tools/paw-sheet.mjs` | Render check for paws: PNGs of each paw big and at 10×10 board size on all 10 yards (needs Playwright and Chrome) |
 | `tools/pool-9.json` | 9×9 boards used on every other Sunday |
@@ -79,11 +81,11 @@ Then rebuild with that pool (`--pool tools/pool-hard.json`), verify, and commit.
 
 ## Bonus Yards
 
-Reaching a mode's summit (Cozy hold 60, Hard 80, Extreme 120, Chill 40) opens that mode's **Bonus Yards** for that player: an endless run of extra boards, so finishing the Climb doesn't mean running out. The unlock checks `progress` or `paid` for the summit hold (`bonusOpen` in `shop.js`), so Start over can't take it away. Until then, the summit's Climb tag says "+ Bonus Yards"; the summit's win sheet says they're open and offers "Try a bonus yard".
+Reaching a mode's summit (Cozy hold 60, Hard 80, Extreme 120, Chill 40) opens that mode's **Bonus Yards** for that player: an endless run of extra boards, so finishing the Climb doesn't mean running out. The unlock checks the summit hold's `progress` (`solved` or `solvedAt`; `bonusOpen` in `shop.js`), so Start over can't take it away, and Restart Climb (which keeps `paid` since v1.51) closes them until the summit is solved again. Until then, the summit's Climb tag says "+ Bonus Yards"; the summit's win sheet says they're open and offers "Try a bonus yard".
 
 - **Where:** on home, the Climb card and a Bonus Yards card share one row ("Yard 17 · 9×9"); on the Climb screen there's a full-width card above the summit. Both open the next unsolved yard. The win sheet on a bonus yard has "Next bonus yard".
 - **Order:** yards are played in order, numbered from 1. Ids are `b:<k>` (Cozy), `hb:`, `xb:`, `kb:` (Chill).
-- **Coins:** 3 (+3 clean) for grown-ups, 5 (+5 clean) for kids. Each yard pays once. Bonus yards don't count for the streak, the weekly bonus or Climb scenes, but they do count in Solved and in field reports.
+- **Coins (v1.51):** the summit rate: grown-ups Cozy 10, Hard 20, Extreme 40; kids Chill and Cozy 20, Hard 40, less for mistakes (see Shop). Each yard pays its best result once. Bonus yards don't count for the streak, the weekly bonus or Climb scenes, but they do count in Solved and in field reports.
 - **Pools:** one file per mode, fetched only once that mode is open for the current player. The service worker saves all four on install, so they work offline from the first launch. Each pool is the top half of its Climb, cycling sizes and tiers so boards in a row differ:
 
 | Pool | Target size | Cycle |
@@ -140,7 +142,7 @@ Only 9×9 and 10×10. Boards already in `puzzles-hard.json` are never reused. Th
 
 Settings → Who's playing? switches between Default, Holden and Quentin. Settings → **Kid 1 name** / **Kid 2 name** rename the two kid players (blank = Holden / Quentin) so another family can use the app; the names live in one shared key, `corgidoku:names` (`{holden, quentin}`), and are included in backups. Only the shown name changes: the player ids and storage keys stay `holden` and `quentin`, so progress is untouched. Each player has their own progress, streak, Climb, Bonus Yards and settings in localStorage (`corgidoku:v1` for Default, so existing progress is untouched; `corgidoku:v1:holden` and `corgidoku:v1:quentin` for the kids). The active player is in `corgidoku:player`.
 
-**Restart a Climb (v1.46):** Settings → **🧗‍♀️ Restart *The Chill Climb*** (named for the mode showing on home; hidden until that Climb has any progress) asks first, then clears every hold of that one Climb for the current player (`resetClimb(db, climb)` in `shop.js`: drops `progress` and `paid` for `<climb>:*`). Cheddar goes back to Base camp and each hold pays coins again when it's solved (kids 10 +5 clean). Coins, outfits, scenes and frames stay; nothing is re-awarded because `syncUnlocks` never removes and owned items don't unlock twice. That mode's Bonus Yards close until the summit is solved again (yard history is kept). Dailies, past days and other Climbs are untouched. Built for a kid who guessed his way up and wants to climb for real. Tests: `node tools/reset.test.mjs`.
+**Restart a Climb (v1.46):** Settings → **🧗‍♀️ Restart *The Chill Climb*** (named for the mode showing on home; hidden until that Climb has any progress) asks first, then clears every hold of that one Climb for the current player (`resetClimb(db, climb)` in `shop.js`: drops `progress` for `<climb>:*`). Cheddar goes back to Base camp. **Since v1.51 `paid` is kept**, so a re-climb pays only improvements (a messy hold redone clean pays the gap) and the summit bonus never pays twice; v1.46–1.50 paid every hold again, which let a guesser get paid twice. Hints on a re-climbed Hard or Extreme hold cost coins again (it isn't a replay). Coins, outfits, scenes and frames stay; nothing is re-awarded because `syncUnlocks` never removes and owned items don't unlock twice. That mode's Bonus Yards close until the summit is solved again (yard history is kept). Dailies, past days and other Climbs are untouched. Built for a kid who guessed his way up and wants to climb for real. Tests: `node tools/reset.test.mjs`.
 
 Each player also has their own wallet, outfits, scenes and frames. The Default player's name shows on the home screen and in Halina's banners; it's `Halina` unless changed in Settings → Your name (`db.settings.name`). The Default player's name also shows in a pink name tag next to Cheddar on the home screen, like the kids' (since v1.26; long names shrink and wrap). The birthday and get-well messages only show when that name is Halina.
 
@@ -152,19 +154,35 @@ Placed corgis are always correct, so they're locked: tapping one does nothing, a
 
 ## Shop
 
-Solving puzzles earns coins; coins buy outfits for Cheddar in the **Closet** (home screen → Closet, or tap the coin chip). The coin and the wardrobe are drawn icons (`coinIcon()`, `closetIcon()` in `art.js`) sized to `1em` so they sit in text like the old emoji. Everything is cosmetic and nothing is time-limited, except the Wild Week rave shades (see Wild Week). Hints (Sniff) are free in Chill and Cozy and cost coins in Hard and Extreme (see Sniff). Every puzzle pays once (`db.paid`), so Start over and replays earn nothing new. "Clean" means zero mistakes (Relaxed mode can't lose treats, so mistakes are what count).
+Solving puzzles earns coins; coins buy outfits for Cheddar in the **Closet** (home screen → Closet, or tap the coin chip). The coin and the wardrobe are drawn icons (`coinIcon()`, `closetIcon()` in `art.js`) sized to `1em` so they sit in text like the old emoji. Everything is cosmetic and nothing is time-limited, except the Wild Week rave shades (see Wild Week). Hints (Sniff) are free in Chill and Cozy and cost coins in Hard and Extreme (see Sniff).
 
-| Grown-ups (Default) | Coins |
+**Earning (v1.51 coin tuning,** `claude/corgidoku-coin-tuning-plan.md` **in the Corgidoku project).** Everything pays about double v1.50, Climb holds ramp up, each summit pays a one-time bonus, and mistakes cost a share instead of the old +3 clean bonus. The rules are `payFor`, `holdPay`, `payout` and `summitBonus` in `shop.js`.
+
+| Grown-ups (Default) | Coins (full pay) |
 | --- | --- |
-| Today's daily, solved on its date: Cozy / Hard / Extreme | 10 / 15 / 20 |
-| Past day (any mode) | 3 |
-| Climb hold | 2 |
-| Bonus yard (after a summit) | 3 |
-| Clean solve (any of the above) | +3 |
-| Weekly: today's daily solved on 5 of 7 days, Mon–Sun, any mode | +25 |
-| Wild Week puzzle (Nov 23–29, 2026, any day of the week): Cozy / Hard / Extreme | 20 / 30 / 40, clean +6 |
+| Today's daily, solved on its date: Cozy / Hard / Extreme | 20 / 30 / 40 |
+| Past day (any mode) | 6 |
+| Climb hold: Cozy / Hard / Extreme (ramps from hold 1 to the summit) | 2 → 10 / 4 → 20 / 8 → 40 |
+| Bonus yard: Cozy / Hard / Extreme (the summit rate) | 10 / 20 / 40 |
+| **Summit bonus** (once per player, ever, on top of the summit hold; never reduced by mistakes) | 100 / 500 / 2,000 |
+| Weekly: today's daily solved on 5 of 7 days, Mon–Sun, any mode | +50 |
+| Wild Week puzzle (Nov 23–29, 2026, over): Cozy / Hard / Extreme | 20 / 30 / 40, clean +6 |
 
-Kids (Holden, Quentin) get 10 for any daily, past day or Climb hold and 5 for a bonus yard, +5 if clean, no weekly goal. They start with 100 coins and pay half price.
+| Kids (Holden, Quentin) | Coins (full pay) |
+| --- | --- |
+| Today's daily: Chill / Cozy / Hard | 40 / 40 / 60 |
+| Past day | 12 |
+| Climb hold: Chill / Cozy / Hard | 4 → 20 / 4 → 20 / 8 → 40 |
+| Bonus yard: Chill / Cozy / Hard | 20 / 20 / 40 |
+| Summit bonus: Chill / Cozy / Hard | 100 / 200 / 1,000 |
+
+- **The ramp** goes by hold number, not step count: `round(lo + (hi − lo) × (hold − 1) / (holds − 1))`, so a hold never pays less than the one below it. The Climb screen shows grown-ups the next hold's pay ("Next: 32"), and the summit's tag says "+ 2,000 coins" until it's paid.
+- **Mistakes** (hints don't count; Relaxed still counts them): 0 → 100%, 1 → 75%, 2 → 50%, 3 or more → 25% of the full pay, rounded, at least 1. **Kids' mistakes are free on Chill and Cozy**; Hard uses the factor. Kids have no weekly bonus, start with 100 coins and pay half price.
+- **The best result pays once.** `db.paid[pid]` holds the coins already paid for that puzzle, and a solve pays `max(0, new − paid)`. Start over, Snack break and Undo keep the mistake count, so a replay pays 0 ("Already paid"); a re-climb after Restart Climb starts at 0 mistakes and pays the gap ("+8 for improving"). The summit bonus is tracked in `db.summits[climb]`.
+- **Win sheet math:** "Extreme hold 87 · 31 × 75% (1 mistake) = 23", "Clean! Extreme hold 88 · 31", "+1 for improving · Cozy hold 1 now pays 2", "Already paid". A summit gets a **summit party** first (the coin overlay below, "Summit! +2,000"), then the scene and frame sheets, then the win sheet with a "🏔️ Summit bonus +2,000" line.
+- **Lessons** still pay 10 (kids 20). Hint prices are unchanged.
+
+**The raise (v1.51 one-time top-up, `topUp` in `shop.js`, `db.shopV` 1 → 2).** On the first launch of v1.51, per player: every Climb hold already paid gets the difference between its new pay (with its saved mistakes) and its old pay (v1.50 rules, clean bonus from the saved mistakes), at least 0, and summits already reached get their summit bonus. Dailies, past days, Bonus Yards and Wild Week aren't topped up; their `paid` becomes the old amount so a later improvement can't pay twice. A `paid` of 1 is the old flag; every converted amount is at least 2, so running it again pays nothing. The **"Coins got a raise!" party** (`raiseParty` in `app.js`, only when the raise is more than 0) is a full-screen celebration on the Wild Week party overlay with gold coins and confetti falling, a spinning burst, bouncing Cheddar and a count-up of the total, then a card per Climb with a progress bar ("34 of 120 holds climbed" or "Summit reached!"), what it earned and any summit bonus, the dailies and bonus yards solved, and a short line on the new rules. **Shop the closet** / **Later**. Reduced motion shows just the card with the total.
 
 Prices: basic 60 · nice 150 · fancy 350 · dream 900 · color variant 40.
 
@@ -186,7 +204,7 @@ Tapping an item you own wears it; buying one wears it right away. Neck items onl
 
 **Kids' piggy bank.** Kids don't see a coin number on the home screen. In the Closet, an item they can't afford yet has a "Save up for this" button; the home screen then shows a bar filling toward it (no numbers), which glows when they have enough. Tapping the bar opens the Closet on that item. Buying it clears the goal.
 
-**Back pay:** the first launch with the shop (per player, `db.shopV`) credits puzzles already solved at base rates: a daily at its daily rate if `solvedAt` is the puzzle's date, otherwise 3; Climb holds 2 (kids: 10 each, plus their 100). No clean bonus and no weekly back pay; weeks that already had 5 days are marked paid. A one-time "Welcome to the closet" sheet shows the total.
+**Back pay:** the first launch with the shop (per player, `db.shopV`) credits puzzles already solved at the v1.50 base rates: a daily at its daily rate if `solvedAt` is the puzzle's date, otherwise 3; Climb holds 2 (kids: 10 each, plus their 100). No clean bonus and no weekly back pay; weeks that already had 5 days are marked paid. A one-time "Welcome to the closet" sheet shows the total. The v1.51 top-up runs right after it, so a brand-new player's Climb holds come up to the new rates too.
 
 ### Paws (v1.47)
 
@@ -217,7 +235,7 @@ The swatch row under the board has **5 paw slots**. **Slot 1 is the Prime Paw** 
 - **Data** (per player db, additive): `paws` (the look in each slot, default `['plum','blue','green','orange','magenta']`), `pawEdge` (`null`/`'white'`/`'black'` per slot), `pawMotion` (`together`/`wave`/`random`/`spiral`), `settings.pawMotion`, and owned ids such as `paw:gold`, `paw:glow:pink`, `edge:white`, `motion:spiral`. `pawDefaults` (run from `shopDefaults`) repairs anything unknown or not owned. The catalog (`PAW_TIERS`, `PAW_THEME_COLORS`, `setPaw`, `setEdge`, `setMotion`, `resetPaws`) is in `shop.js`. Tests: `node tools/paws.test.mjs`.
 - **Not tested on a real iPhone yet:** a 10×10 board with 60+ animated paws (smoothness, heat after a few minutes). If it stutters, the fallback is to animate only the newest N paws.
 
-**Data** (per player db, additive): `coins`, `paid {pid:1}`, `weeks {"2026-W46":1}`, `owned [itemId]` (colors too: `"bandana:purple"`), `worn {head, neck, face, scene, frame}`, `scenes [sceneId]`, `frames [frameId]`, `goal` (kids' piggy-bank item), `shopV`, `settings.dressBoard`, `settings.sparkles`, and the paw fields (see Paws).
+**Data** (per player db, additive): `coins`, `paid {pid: coins paid}` (v1.51; was `1`), `summits {climb: 1}` (v1.51), `weeks {"2026-W46":1}`, `owned [itemId]` (colors too: `"bandana:purple"`), `worn {head, neck, face, scene, frame}`, `scenes [sceneId]`, `frames [frameId]`, `goal` (kids' piggy-bank item), `shopV`, `settings.dressBoard`, `settings.sparkles`, and the paw fields (see Paws).
 
 **Backup:** Settings → Backup. "Copy backup code" copies base64 JSON of every `corgidoku:*` key (all players). "Restore from code" checks the code, asks, replaces everything and reloads. Safari can clear a site's storage after 7 days without a visit unless it's on the Home Screen, so a backup protects the coins.
 
@@ -227,10 +245,10 @@ Sniff shows the **next logical move from the board as it is**: the player's corg
 
 - **Two taps.** Tap 1 dims the board except where to look and names the technique ("Look at the blue yard. (Confined)"). The button then says **Answer** with its price (or **Show me** when it's free or already paid): tap 2 shows the answer (a corgi spot ringed, or the spots to paw-mark with a dashed outline) and explains it in plain words, naming yards by color. A what-if shows see-through corgis: **?** on the spot being tested, **1, 2…** on the corgis it forces, and the row, column or yard that runs out of room striped in red. Any board change clears the highlights. To put a clue away without changing anything (say, after the lesson, when you'd rather work it out yourself), tap **Undo** or Cheddar's speech bubble: the first Undo only clears the clue and undoes nothing (since v1.27). A paid step stays paid, so **Show me** still works afterwards. If the board changes, the step can change, and a new step is a new Sniff.
 - **Wrong paws first.** A plum paw on a real corgi spot would make any logic built on it false, so a Sniff that finds one takes off **every** such paw at once and makes them glow. The next Sniff gives a logic step.
-- **Prices** (`sniffPrice(db, pid, part)` in `shop.js`): free in 🐣 Chill and 🌈 Cozy; 🔥 Hard **25** and ⚡ Extreme **50** coins per step, for kids too, in dailies, past days, Climb holds and Bonus Yards. Since v1.28 the price is split to favor learning: tap 1 (where to look + the technique) is **1/5** (Hard 5, Extreme 10) and tap 2 (the answer) the other **4/5** (Hard 20, Extreme 40). Each paid tap asks first ("Sniff for 5?", "Answer for 20?"). Wrong plum paws cost the tap-1 price. There's no free peek any more: a player who can't afford a tap gets a message saying what it costs. A puzzle that already paid out (a replay after Start over) has free hints. The next tap's price sits under the nose on the button, greyed when the player can't afford it. Saved steps from before v1.28 (`{k, s, f}`) load as `{k, a}`: a whole paid step keeps its answer free; a free peek needs the answer bought.
+- **Prices** (`sniffPrice(db, pid, part)` in `shop.js`): free in 🐣 Chill and 🌈 Cozy; 🔥 Hard **25** and ⚡ Extreme **50** coins per step, for kids too, in dailies, past days, Climb holds and Bonus Yards. Since v1.28 the price is split to favor learning: tap 1 (where to look + the technique) is **1/5** (Hard 5, Extreme 10) and tap 2 (the answer) the other **4/5** (Hard 20, Extreme 40). Each paid tap asks first ("Sniff for 5?", "Answer for 20?"). Wrong plum paws cost the tap-1 price. There's no free peek any more: a player who can't afford a tap gets a message saying what it costs. A puzzle that already paid out and is solved in `progress` (a replay after Start over) has free hints; a hold re-climbed after Restart Climb isn't a replay, so its hints cost again (v1.51). The next tap's price sits under the nose on the button, greyed when the player can't afford it. Saved steps from before v1.28 (`{k, s, f}`) load as `{k, a}`: a whole paid step keeps its answer free; a free peek needs the answer bought.
 - **Paw color** resets to the Prime Paw (slot 1) every time a level opens and on Start over (v1.28).
 - **Can't afford it:** the "where to look" tap is a free peek; the answer stays locked, and the button greys out with its price.
-- **Clean bonus:** hints never affect it (clean still means zero mistakes).
+- **Mistakes, not hints:** hints never lower the pay (since v1.51 the mistake factor replaces the clean bonus).
 - The Sniff button's icon is a drawn chibi dog nose (`sniffIcon()` in `art.js`). The last Sniff's step is saved with the puzzle's progress (`sn`), so leaving and coming back keeps a paid answer free.
 
 ## Cheddar's tricks (v1.35)

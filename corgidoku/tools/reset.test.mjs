@@ -1,4 +1,4 @@
-// Restart a Climb (v1.46): node tools/reset.test.mjs
+// Restart a Climb (v1.46; v1.51 keeps `paid`): node tools/reset.test.mjs
 import assert from 'node:assert/strict';
 import { resetClimb, payout, bonusOpen, syncUnlocks, shopDefaults } from '../shop.js';
 
@@ -18,7 +18,7 @@ assert.equal(bonusOpen(db, 'kc'), true);
 
 assert.equal(resetClimb(db, 'kc'), 41);
 assert.ok(!Object.keys(db.progress).some((k) => k.startsWith('kc:')));
-assert.ok(!Object.keys(db.paid).some((k) => k.startsWith('kc:')));
+assert.equal(Object.keys(db.paid).filter((k) => k.startsWith('kc:')).length, 40, 'v1.51: paid is kept, so a re-climb pays only improvements');
 assert.ok(db.progress['c:5'] && db.paid['c:5'], 'other climbs untouched');
 assert.ok(db.progress['kd:2026-11-20'] && db.paid['kd:2026-11-20'], 'dailies untouched');
 assert.ok(db.progress['kb:3'] && db.paid['kb:3'], 'bonus yard history untouched');
@@ -27,11 +27,11 @@ assert.equal(db.worn.scene, 'ocean');
 assert.equal(bonusOpen(db, 'kc'), false, 'Bonus Yards close until the summit is re-solved');
 assert.deepEqual(syncUnlocks(db), [], 'nothing taken away or re-awarded');
 
-// Re-solving a hold pays a kid again: 10, +5 clean.
+// v1.51: kids' Chill mistakes are free, so a re-solved Chill hold already paid its full pay: 0.
+db.paid['kc:1'] = 4; // what v1.51 stores (after the top-up)
 db.progress['kc:1'] = { solved: true, solvedAt: '2026-12-05', mistakes: 0 };
-assert.equal(payout(db, 'kc:1', true).coins, 15);
-assert.equal(payout(db, 'kc:1', true).coins, 0, 'still pays once per climb');
-db.progress['kc:40'] = { ...solved }; db.paid['kc:40'] = 1;
+assert.equal(payout(db, 'kc:1', true).coins, 0, 'already paid in full');
+db.progress['kc:40'] = { ...solved };
 assert.equal(bonusOpen(db, 'kc'), true, 'the summit re-opens Bonus Yards');
 assert.equal(resetClimb({ progress: {}, settings: {} }, 'c'), 0, 'a brand-new player is fine');
 console.log('reset tests passed');

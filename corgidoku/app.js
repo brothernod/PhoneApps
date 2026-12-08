@@ -1,13 +1,13 @@
 import { decodeRegions, decodeSolution, transformBoard, sniff, rng } from './engine.js';
 import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still } from './art.js';
-import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount } from './shop.js';
+import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount } from './shop.js';
 import { PAWS, EDGES, MOTIONS, pawSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
 import { winStats, weekStats, winText, weekText, drawWinCard, drawWeekCard } from './share.js';
 import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTrick, trickDone, offerText, linkName, migrateLessons } from './tricks.js';
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.50'; // bump with CACHE in sw.js on every release
+const VERSION = '1.51'; // bump with CACHE in sw.js on every release
 const YARD_COLORS = ['#FFA8D2', '#C9AEFF', '#93D7FF', '#93F0C8', '#FFE77A', '#FFBE8F', '#FF9C9C', '#EFB2F7', '#86E6EA', '#CDF78A'];
 const YARD_NAMES = ['pink', 'purple', 'blue', 'mint', 'yellow', 'orange', 'red', 'lavender', 'teal', 'lime']; // how Sniff names each yard color
 // Yard colors are shuffled per puzzle (v1.31). Every shipped board grew yard k from row k's corgi, so
@@ -81,15 +81,19 @@ function loadDb() {
   // Shop fields are additive. The first launch with the shop pays for puzzles already solved.
   shopDefaults(db);
   const bp = backPay(db, isKid());
+  // v1.51: the one-time coin raise for Climbs already done (and summit bonuses), then its celebration.
+  const tu = topUp(db, isKid());
   // Scenes and frames already earned in the Climb. Idempotent, so it also covers players whose
   // back pay ran before scenes existed (shopV already 1), and any scenes added in later releases.
   const got = syncUnlocks(db);
   // v1.36: the v1.35 What if lesson became three parts (6b ✓ for anyone who learned it).
   const mig = migrateLessons(db);
   if (bp) welcome = bp;
+  raise = tu && tu.coins > 0 ? tu : null;
   unlocked = got;
-  if (bp || got.length || mig) { try { localStorage.setItem(me().key, JSON.stringify(db)); } catch {} }
+  if (bp || tu || got.length || mig) { try { localStorage.setItem(me().key, JSON.stringify(db)); } catch {} }
 }
+let raise = null; // v1.51 top-up result waiting for its one-time "Coins got a raise!" party
 let welcome = null; // back pay result waiting for its one-time "Welcome to the closet" sheet
 let unlocked = []; // scenes/frames found by the launch sync, waiting for their one-time sheet
 loadDb();
@@ -384,6 +388,7 @@ function renderHome() {
   };
   show('home');
   if (welcome) welcomeSheet();
+  else if (raise) raiseParty();
   else if (unlocked.length) { const u = unlocked; unlocked = []; unlockSheet(u); }
   else if (showWild() && !db.seenWild) wildIntro();
   else if (!db.seenPaws && !pawNewsShown) pawNews();
@@ -544,13 +549,17 @@ function renderClimb() {
     if ((m.kind === 'scene' ? db.scenes : db.frames).includes(m.it.id) || m.hold > total) continue;
     (byHold[m.hold] ||= []).push(m.kind === 'scene' ? m.it.name : `${m.it.name} frame`);
   }
-  // The summit also opens Bonus Yards.
-  if (!bonusUnlocked() && BONUS[MODES[mode()].c]?.summit === total) (byHold[total] ||= []).push('Bonus\u00a0Yards');
+  // The summit also opens Bonus Yards, and pays a one-time summit bonus (v1.51).
+  const cpre = MODES[mode()].c, sb = !db.summits?.[cpre] && summitBonus(cpre, isKid());
+  if (sb && CLIMB_HOLDS[cpre] === total) (byHold[total] ||= []).push(`${fmtN(sb)}\u00a0coins`);
+  if (!bonusUnlocked() && BONUS[cpre]?.summit === total) (byHold[total] ||= []).push('Bonus\u00a0Yards');
   for (const [i, names] of Object.entries(byHold)) {
     const p = pos(Number(i));
     const side = p.left > 50 ? `right:calc(${100 - p.left}% + 10px)` : `left:calc(${p.left}% + 72px)`;
     holds += `<div class="mtag" style="top:${p.top + 4}px;${side}">🔒 ${names.join(' + ')}<small>at hold ${i}</small></div>`;
   }
+  // Grown-ups see what the next hold pays (kids save up with the piggy bank instead of numbers).
+  if (!isKid() && lvl <= total) { const p = pos(lvl); holds += `<div class="hpay" style="top:${p.top + 16}px;${p.left > 50 ? `left:calc(${p.left}% + 66px)` : `right:calc(${100 - p.left}% + 6px)`}">Next: ${coinIcon()}&#8239;${holdPay(cpre, lvl, false)}</div>`; }
   const cp = pos(Math.min(lvl, total));
   $('climb').innerHTML = `
     <div class="bar"><button class="back">‹</button><h2>${MODES[mode()].climb}</h2><span class="ghost"></span></div>
@@ -1257,13 +1266,13 @@ function hint() {
 }
 
 function win() {
+  // Before the solve is saved: were this mode's Bonus Yards already open? (bonusOpen reads progress.)
+  const wasOpen = bonusUnlocked();
   G.solved = true;
   if (!G.solvedAt) G.solvedAt = todayISO();
   G.best = G.best ? Math.min(G.best, G.elapsed) : G.elapsed;
   stopWild(); stopClock(); persist(); drawClock();
-  // The solve is already saved, so only `paid` (set by payout below) tells whether this summit opened Bonus Yards.
-  const wasOpen = bonusOpen({ paid: db.paid }, MODES[mode()].c);
-  // Every puzzle pays once; a replay after Start over earns nothing new.
+  // The best result pays once (v1.51): a replay pays only if it beats what was paid before.
   const earned = payout(db, G.pid, isKid());
   const got = syncUnlocks(db); // a milestone hold unlocks a scene, a summit also a frame
   save();
@@ -1288,9 +1297,9 @@ function win() {
     sheet(`<div style="width:150px;margin:0 auto">${cheddarLoaf(dressed())}</div><h3>Pawsome! 🎉</h3>
       <p>Solved in <b>${clock(G.elapsed)}</b>${G.kind === 'd' ? ` · streak <b>${streak()}</b> 🔥` : ''}</p>
       <p>${winLine()}</p>
-      ${earned.coins ? `<div class="earn">${coinIcon()} +${earned.coins} coins${earned.weekly ? `<span>+${earned.weekly} weekly bonus! 5 days this week 🌟</span>` : ''}</div>` : ''}
+      ${earnBlock(earned)}
       ${db.settings.research ? ratingRow() : ''}
-      ${opened ? `<div class="earn">🦴 Bonus Yards are open!<span>Endless extra boards, ${isKid() ? 5 : 3} coins each</span></div>` : ''}
+      ${opened ? `<div class="earn">🦴 Bonus Yards are open!<span>Endless extra boards, ${payFor(`${MODES[mode()].b}:1`, {}, isKid()).full} coins each</span></div>` : ''}
       ${hasNext ? '<button class="cta" id="next">Next hold 🧗‍♀️</button>' : ''}
       ${more ? `<button class="cta" id="nextb">${isBonus ? 'Next bonus yard' : 'Try a bonus yard'} 🦴</button>` : ''}
       ${nextMode ? `<button class="cta" id="nextm">${MODES[nextMode].label} daily ▶</button>` : ''}
@@ -1309,7 +1318,104 @@ function win() {
   };
   // Let the board party (rainbow wave + hops, longer on big boards) and the zoomies finish first.
   const wait = reduceMotion() ? 700 : Math.max(3500, 2200 + (2 * G.n - 2) * 70 + 500);
-  setTimeout(() => (got.length ? unlockSheet(got, winSheet) : winSheet()), wait);
+  // A summit bonus gets its own party first, then the scene and frame sheets, then the win sheet.
+  const after = () => (got.length ? unlockSheet(got, winSheet) : winSheet());
+  setTimeout(() => (earned.summit ? summitParty(earned.summit, after) : after()), wait);
+}
+
+// ---------- coin math on the win sheet (v1.51) ----------
+const fmtN = (n) => Number(n).toLocaleString('en-US');
+const CLIMB_LABEL = { kc: '🐣 Chill', c: '🌈 Cozy', hc: '🔥 Hard', xc: '⚡ Extreme' };
+const modeName = (pre) => MODES[modeOf(pre)]?.label.split(' ').slice(1).join(' ') || '';
+// "Extreme hold 87", "Cozy daily", "Past day", "Hard bonus yard 17".
+function payLabel(pid) {
+  const [pre, key] = pid.split(':'), k = kindOf(pre);
+  if (k === 'd') return key === prog(pid)?.solvedAt ? `${modeName(pre)} daily` : 'Past day';
+  if (k === 'c') return `${modeName(pre)} hold ${key}`;
+  if (k === 'b') return `${modeName(pre)} bonus yard ${key}`;
+  return '';
+}
+// The sum shown under the coins: "Extreme hold 87 · 31 × 75% (1 mistake) = 23", "Clean! 31",
+// "+8 for improving", "Already paid".
+function payMath(e, pid = G.pid) {
+  if (!e.full) return '';
+  const lbl = payLabel(pid), m = e.mistakes;
+  if (e.prev && !e.coins) return `Already paid${e.prev ? ` · your best paid ${fmtN(e.prev)}` : ''}`;
+  if (e.prev) return `+${fmtN(e.coins)} for improving · ${lbl} now pays ${fmtN(e.prev + e.coins)}`;
+  if (e.pct === 100) return m ? `${lbl} · ${fmtN(e.full)} (mistakes are free here!)` : `Clean! ${lbl} · ${fmtN(e.full)}`;
+  return `${lbl} · ${fmtN(e.full)} × ${e.pct}% (${m >= 3 ? '3+ mistakes' : `${m} mistake${m === 1 ? '' : 's'}`}) = ${fmtN(e.prev + e.coins)}`;
+}
+function earnBlock(e) {
+  const math = payMath(e);
+  if (!e.coins && !e.weekly && !e.summit) return math ? `<div class="earn small" id="earn">${math}</div>` : '';
+  return `<div class="earn" id="earn">${coinIcon()} +${fmtN(e.coins + e.weekly + e.summit)} coins<span>${math}</span>${e.summit ? `<span>🏔️ Summit bonus +${fmtN(e.summit)}</span>` : ''}${e.weekly ? `<span>+${e.weekly} weekly bonus! 5 days this week 🌟</span>` : ''}</div>`;
+}
+
+// ---------- coin parties (v1.51) ----------
+// A full-screen celebration on the Wild Week party's overlay: the spinning burst, falling coins and
+// confetti, a bouncing Cheddar and a coin count-up. Used for the summit bonus and the one-time raise.
+// rows: HTML for the card's middle; buttons: [[id, label, alt?, fn]]. Reduced motion: just the card.
+function coinParty({ title, total, sub, rows = '', buttons }) {
+  partyStop?.();
+  const rm = reduceMotion(), el = document.createElement('div');
+  el.className = `wparty cparty${rm ? ' still' : ''}`;
+  el.innerHTML = `${rm ? '' : '<div class="wburst"></div><div class="wfly" id="cfly"></div>'}
+    <div class="wwin cwin" role="dialog" aria-label="${esc(title)}">
+      <div class="wdog">${cheddarLoaf(dressed())}</div>
+      <h2>${title}</h2>
+      <div class="wcoins"><b>+<span id="ccount">${rm ? fmtN(total) : 0}</span> ${coinIcon(true)}</b>${sub ? `<small>${sub}</small>` : ''}</div>
+      ${rows}
+      ${buttons.map(([id, label, alt]) => `<button class="cta${alt ? ' alt' : ''}" id="${id}">${label}</button>`).join('')}
+    </div>`;
+  document.body.appendChild(el);
+  document.body.classList.add('sheeted');
+  if (!rm) {
+    let h = '';
+    for (let k = 0; k < 40; k++) h += `<i class="conf" style="--x:${Math.random() * 100}%;--w:${8 + Math.random() * 10}px;--c:${RAINBOW[k % 6]};--t:${2 + Math.random() * 2.5}s;--d:${-Math.random() * 4}s;--r:${(Math.random() > 0.5 ? 1 : -1) * (200 + Math.random() * 500)}deg"></i>`;
+    for (let k = 0; k < 22; k++) h += `<div class="fly wf ccoin" style="--x:${Math.random() * 94}%;--w:${24 + Math.random() * 22}px;--t:${2.2 + Math.random() * 2.4}s;--d:${-Math.random() * 5}s;--r:${(Math.random() > 0.5 ? 1 : -1) * 540}deg">${coinIcon(true)}</div>`;
+    $('cfly').innerHTML = h;
+    // Count up over about 1.6 s once the card has popped in (ease-out, so big numbers finish together).
+    const t0 = performance.now() + 1100, dur = 1600;
+    const step = (t) => {
+      const x = $('ccount'); if (!x) return;
+      const f = Math.min(1, Math.max(0, (t - t0) / dur));
+      x.textContent = fmtN(Math.round(total * (1 - (1 - f) ** 3)));
+      if (f < 1) requestAnimationFrame(step); else { x.parentElement.classList.add('done'); if (navigator.vibrate) navigator.vibrate([40, 40, 90]); }
+    };
+    requestAnimationFrame(step);
+    // The rows slide in one after another.
+    el.querySelectorAll('.crow').forEach((r, i) => (r.style.animationDelay = `${1.3 + i * 0.18}s`));
+  }
+  partyStop = () => { el.remove(); document.body.classList.remove('sheeted'); partyStop = null; };
+  for (const [id, , , fn] of buttons) $(id).onclick = () => { partyStop?.(); fn?.(); };
+}
+// The summit of a Climb: a one-time bonus, never reduced by mistakes.
+function summitParty(bonus, done) {
+  const climb = MODES[mode()].c;
+  coinParty({ title: 'Summit! 🏔️', total: bonus,
+    sub: `${CLIMB_LABEL[climb]} Climb: all ${CLIMB_HOLDS[climb]} holds climbed. A one-time summit bonus!`,
+    buttons: [['cp-ok', 'Woohoo! 🎉', false, done]] });
+}
+// The one-time raise (v1.51): what the player has climbed so far and what each Climb earned.
+function raiseParty() {
+  const r = raise; raise = null;
+  const kid = isKid();
+  const solved = (pre) => Object.keys(db.progress).filter((k) => k.startsWith(pre + ':') && (db.progress[k]?.solved || db.paid[k])).length;
+  const dailies = Object.keys(db.progress).filter((k) => kindOf(k.split(':')[0]) === 'd' && db.progress[k]?.solvedAt).length;
+  const yards = Object.keys(db.progress).filter((k) => kindOf(k.split(':')[0]) === 'b' && db.progress[k]?.solvedAt).length;
+  const rows = r.climbs.map((c) => {
+    const total = CLIMB_HOLDS[c.climb], done = Math.min(total, solved(c.climb)), pct = Math.round((done / total) * 100);
+    return `<div class="crow"><div class="ctop"><b>${CLIMB_LABEL[c.climb]} Climb</b><span>${c.coins ? `+${fmtN(c.coins)}` : ''}</span></div>
+      <div class="cbar"><i style="--p:${pct}%"></i></div><small>${done === total ? 'Summit reached! 🏔️' : `${done} of ${total} holds climbed`}</small>
+      ${c.summit ? `<div class="csum">🏔️ Summit bonus <b>+${fmtN(c.summit)}</b></div>` : ''}</div>`;
+  }).join('');
+  const trail = [dailies && `${fmtN(dailies)} dail${dailies === 1 ? 'y' : 'ies'}`, yards && `${fmtN(yards)} bonus yard${yards === 1 ? '' : 's'}`].filter(Boolean);
+  coinParty({ title: 'Coins got a raise!', total: r.coins,
+    sub: 'for the Climbs you\'ve already done',
+    rows: `<div class="crows">${rows}</div>
+      ${trail.length ? `<p class="ctrail">Plus ${trail.join(' and ')} solved. What a trail, ${esc(nm())}! 🐾</p>` : ''}
+      <p class="cnew">${kid ? 'Puzzles pay more now, and higher holds pay the most!' : 'From now on everything pays double, higher holds pay more, and each mistake costs a share (1 → 75%, 2 → 50%, 3+ → 25%). Beat your own result to earn the difference.'}</p>`,
+    buttons: [['cp-closet', `Shop the closet ${closetIcon()}`, false, () => renderCloset()], ['cp-ok', 'Later', true, () => renderHome()]] });
 }
 
 // ---------- the Wild win party ----------
@@ -1613,7 +1719,7 @@ function help(pid) {
     <p>Tap for a 🐾 paw mark (“no corgi here”); tap it again to remove it. <b>Double-tap</b> to place a corgi. Drag to paw-mark lots of cells; start a drag on a paw to erase instead.</p>
     <p>Pick a paw color under the board to brainstorm "what if" ideas in different colors. Double-tap a color to clear just those paws.</p>
     <p>${isKid() ? 'Ready for more? Try <b>🌈 Cozy</b> on the home screen.' : mode() === 'extreme' ? '<b>⚡ Extreme</b> boards need a "what if": picture a corgi on a spot, follow the corgis it forces, and if a row, column or yard runs out of room, that spot is out. No guessing needed, just looking ahead.' : mode() === 'hard' ? 'Breezing through? Switch to <b>⚡ Extreme</b> on the home screen.' : 'Want more challenge? Switch to <b>🔥 Hard</b> or <b>⚡ Extreme</b> on the home screen.'}</p>
-    <p>A wrong corgi costs a treat. Stuck? Tap <b>Sniff</b>: Cheddar shows where to look, and tap again for the answer. Tap <b>Undo</b> to put a clue away.${mode() === 'hard' || mode() === 'extreme' ? ` In ${MODES[mode()].label} the where-to-look tap costs ${coin(mode() === 'hard' ? 5 : 10)} and the answer ${coin(mode() === 'hard' ? 20 : 40)} more (free on a puzzle you already solved).` : ''}</p>
+    <p>A wrong corgi costs a treat. Stuck? Tap <b>Sniff</b>: Cheddar shows where to look, and tap again for the answer. Tap <b>Undo</b> to put a clue away. Solving earns coins: higher Climb holds pay more${isKid() && mode() !== 'hard' ? '' : ', and each mistake costs a share of them'}.${mode() === 'hard' || mode() === 'extreme' ? ` In ${MODES[mode()].label} the where-to-look tap costs ${coin(mode() === 'hard' ? 5 : 10)} and the answer ${coin(mode() === 'hard' ? 20 : 40)} more (free on a puzzle you already solved).` : ''}</p>
     ${tour ? `<p>New here? <b>Cheddar's tour</b> walks you through the rules and your first trick, with practice boards. About 10 minutes, and it pays ${coin(isKid() ? 40 : 20)}.</p>
     <button class="cta" id="g-tour">Take the tour 🎓</button>` : ''}
     <button class="cta${tour ? ' alt' : ''}" id="gotit">${tour ? 'Just play' : 'Let\'s go!'}</button>
@@ -1938,7 +2044,7 @@ function welcomeSheet() {
   sheet(`<div style="width:120px;margin:0 auto">${cheddarLoaf(dressed())}</div><h3>Welcome to the closet!</h3>
     <p>Solve puzzles to earn coins, then spend them on outfits for Cheddar. Hints are free in Chill and Cozy; in Hard and Extreme, where to look costs ${coin(5)} / ${coin(10)} and the answer ${coin(20)} / ${coin(40)} more.</p>
     ${w.coins || w.start ? `<div class="earn">${coinIcon()} +${w.coins + w.start} coins${w.coins ? `<span>for ${w.puzzles} puzzle${w.puzzles === 1 ? '' : 's'} you already solved${w.start ? `, plus ${w.start} to start` : ''}</span>` : `<span>to start you off</span>`}</div>` : ''}
-    <p>${kid ? 'Everything in the closet is half price for you!' : 'Every puzzle pays once. Today\'s daily pays the most.'}</p>
+    <p>${kid ? 'Everything in the closet is half price for you!' : 'Your best result on each puzzle pays once. Today\'s daily and the high Climb holds pay the most, and mistakes cost a share.'}</p>
     ${u.length ? `<p>Your climbing also earned:</p><div class="ulist">${u.map(({ kind, it }) => `<div>${kind === 'scene' ? sceneThumb(it) : `<div class="fthumb" style="margin:0 auto 4px">${miniBoard(it, 54)}</div>`}${kind === 'scene' ? it.name : `${it.name} frame`}</div>`).join('')}</div>` : ''}
     <button class="cta" id="w-open">Open the closet ${closetIcon()}</button><button class="cta alt" id="w-later">Later</button>`);
   $('w-open').onclick = () => { closeSheet(); renderCloset('head'); };
@@ -2013,7 +2119,7 @@ function settings() {
     apply();
     const m = MODES[mode()];
     confirmSheet(`Restart ${m.climb} for ${playerLabel(player)}?`,
-      `Cheddar goes back to Base camp and every hold is cleared. Coins, outfits, scenes and frames stay, and each hold pays coins again when it's solved.${bonusUnlocked() ? ' Bonus Yards close until the summit is reached again.' : ''} This can't be undone.`,
+      `Cheddar goes back to Base camp and every hold is cleared. Coins, outfits, scenes and frames stay. A hold pays again only if you beat your last result (fewer mistakes).${bonusUnlocked() ? ' Bonus Yards close until the summit is reached again.' : ''} This can't be undone.`,
       () => { resetClimb(db, m.c); save(); renderHome(); });
   };
   $('s-report').onclick = () => { s.research = $('s-research').checked; save(); sendReport(); };

@@ -135,23 +135,68 @@ export function wildCount(db, tier) {
 // ---------- earning rules ----------
 // Puzzle ids are "<prefix>:<key>": daily prefixes end in "d" (key = date), climb prefixes in "c" (key = hold),
 // Bonus Yards prefixes in "b" (key = yard number).
-const DAILY_RATE = { d: 10, hd: 15, xd: 20, kd: 10 }; // today's daily: Cozy / Hard / Extreme (Chill is kids-only)
-export const RATES = { pastDay: 3, climb: 2, bonus: 3, clean: 3, weekly: 25, weeklyDays: 5, kid: 10, kidBonus: 5, kidClean: 5, kidStart: 100 };
+// v1.51 coin tuning (claude/corgidoku-coin-tuning-plan.md): everything doubled, Climb holds ramp up by hold
+// number, a one-time summit bonus, and mistakes cost a share of the pay instead of a +3 clean bonus.
+const DAILY_RATE = { d: 20, hd: 30, xd: 40 }; // today's daily: Cozy / Hard / Extreme (grown-ups)
+const KID_DAILY = { kd: 40, d: 40, hd: 60 }; // kids: Chill / Cozy / Hard
+export const RATES = { pastDay: 6, kidPastDay: 12, weekly: 50, weeklyDays: 5, kidStart: 100 };
+// Climb holds ramp from the first hold's pay to the summit's: [lo, hi] per climb prefix.
+export const CLIMB_RAMP = { c: [2, 10], hc: [4, 20], xc: [8, 40] };
+export const KID_CLIMB_RAMP = { kc: [4, 20], c: [4, 20], hc: [8, 40] };
+// Holds in each Climb (the summit is the last one).
+export const CLIMB_HOLDS = { kc: 40, c: 60, hc: 80, xc: 120 };
+// Bonus Yards pay the summit rate.
+const BONUS_RATE = { b: 10, hb: 20, xb: 40 };
+const KID_BONUS_RATE = { kb: 20, b: 20, hb: 40 };
+// The summit bonus: once per player, ever, on top of the summit hold's pay, never reduced by mistakes.
+export const SUMMIT_BONUS = { c: 100, hc: 500, xc: 2000 };
+export const KID_SUMMIT_BONUS = { kc: 100, c: 200, hc: 1000 };
+// Mistakes cost a share: 0 → 100%, 1 → 75%, 2 → 50%, 3 or more → 25%. Hints don't count.
+export const MISTAKE_PCT = [100, 75, 50, 25];
+export const mistakePct = (m) => MISTAKE_PCT[Math.min(Math.max(0, m | 0), 3)];
+// Kids' mistakes are free on Chill and Cozy; Hard uses the normal factor.
+const KID_FREE = new Set(['kd', 'kc', 'kb', 'd', 'c', 'b']);
 
-const parse = (pid) => { const [pre, key] = pid.split(':'); return { pre, key, daily: pre.endsWith('d'), bonus: pre.endsWith('b'), wild: WILD_PRE.has(pre) }; };
+const parse = (pid) => { const [pre, key] = String(pid).split(':'); return { pre, key, daily: pre.endsWith('d'), bonus: pre.endsWith('b'), climb: pre in CLIMB_HOLDS, wild: WILD_PRE.has(pre) }; };
 // "Clean" = zero mistakes. Relaxed mode can't lose treats, so mistakes are what count.
 const isClean = (p) => (p.mistakes ?? 0) === 0;
 // A daily counts as "today's" when it was solved on the puzzle's own date.
 const onDay = (pid, p) => { const x = parse(pid); return x.daily && p.solvedAt === x.key; };
 
-// Coins for one solve, before the weekly bonus. withClean = false is used for back pay.
-export function coinsFor(pid, p, kid, withClean = true) {
+// A Climb hold's full pay: round(lo + (hi - lo) × (hold - 1) / (holds - 1)). By hold number, not step
+// count, so a hold never pays less than the one below it.
+export function holdPay(climb, hold, kid) {
+  const [lo, hi] = (kid ? KID_CLIMB_RAMP : CLIMB_RAMP)[climb] || [0, 0], n = CLIMB_HOLDS[climb];
+  if (!n) return 0;
+  const h = Math.min(Math.max(1, Number(hold) || 1), n);
+  return Math.round(lo + ((hi - lo) * (h - 1)) / (n - 1));
+}
+// The pay for one solve, with the math for the win sheet: { full, pct, coins, mistakes }.
+// full = the pay before mistakes; coins = round(full × pct), at least 1 (0 if full is 0).
+export function payFor(pid, p = {}, kid) {
+  const { pre, key, daily, bonus, climb, wild } = parse(pid), m = p.mistakes ?? 0;
+  if (wild) { const c = WILD_TIERS.find((t) => t.pre === pre).coins + (isClean(p) ? WILD_CLEAN : 0); return { full: c, pct: 100, coins: c, mistakes: m }; }
+  let full = 0;
+  if (daily) full = onDay(pid, p) ? (kid ? KID_DAILY : DAILY_RATE)[pre] ?? 0 : kid ? RATES.kidPastDay : RATES.pastDay;
+  else if (climb) full = holdPay(pre, key, kid);
+  else if (bonus) full = (kid ? KID_BONUS_RATE : BONUS_RATE)[pre] ?? 0;
+  const pct = kid && KID_FREE.has(pre) ? 100 : mistakePct(m);
+  const coins = full ? Math.max(1, Math.round((full * pct) / 100)) : 0;
+  return { full, pct, coins, mistakes: m };
+}
+export const coinsFor = (pid, p, kid) => payFor(pid, p, kid).coins;
+// The summit bonus for a climb, or 0 (kids have no Extreme, grown-ups no Chill).
+export const summitBonus = (climb, kid) => (kid ? KID_SUMMIT_BONUS : SUMMIT_BONUS)[climb] || 0;
+
+// The v1.50 rules, kept only to work out the one-time top-up: daily 10/15/20, past day 3, Climb hold 2,
+// bonus yard 3, +3 clean; kids 10 (bonus yard 5), +5 clean; Wild Week as above.
+const OLD_DAILY = { d: 10, hd: 15, xd: 20, kd: 10 };
+export function oldCoinsFor(pid, p = {}, kid, withClean = true) {
   const { pre, daily, bonus, wild } = parse(pid);
-  // Wild Week pays double a today's daily, on any day of the week (catch-up included). Grown-ups only.
   if (wild) return WILD_TIERS.find((t) => t.pre === pre).coins + (withClean && isClean(p) ? WILD_CLEAN : 0);
-  if (kid) return (bonus ? RATES.kidBonus : RATES.kid) + (withClean && isClean(p) ? RATES.kidClean : 0);
-  const base = daily ? (onDay(pid, p) ? DAILY_RATE[pre] ?? DAILY_RATE.d : RATES.pastDay) : bonus ? RATES.bonus : RATES.climb;
-  return base + (withClean && isClean(p) ? RATES.clean : 0);
+  if (kid) return (bonus ? 5 : 10) + (withClean && isClean(p) ? 5 : 0);
+  const base = daily ? (onDay(pid, p) ? OLD_DAILY[pre] ?? OLD_DAILY.d : 3) : bonus ? 3 : 2;
+  return base + (withClean && isClean(p) ? 3 : 0);
 }
 
 // ISO week key (Mon-Sun), e.g. "2026-W46".
@@ -172,7 +217,7 @@ export function weekDays(progress, week) {
 
 // Fresh shop fields for a player db. Additive: old keys are never touched.
 export function shopDefaults(db) {
-  db.coins ??= 0; db.paid ??= {}; db.weeks ??= {}; db.owned ??= []; db.worn ??= {}; db.scenes ??= []; db.frames ??= [];
+  db.coins ??= 0; db.paid ??= {}; db.summits ??= {}; db.weeks ??= {}; db.owned ??= []; db.worn ??= {}; db.scenes ??= []; db.frames ??= [];
   // v1.21: the purple bandana became a color of the bandana. Same drawing, new id.
   const ren = { 'bandana-purple': 'bandana:purple' };
   db.owned = [...new Set(db.owned.map((o) => ren[o] || o))];
@@ -329,16 +374,16 @@ export function milestones(climb) {
 }
 // A hold counts once it was ever solved: Start over clears `solved`, but `paid` remembers it.
 const everSolved = (db, pid) => !!(db.progress?.[pid]?.solved || db.paid?.[pid]);
-// Restart one Climb (v1.46, Settings): clear every hold's progress and payout so Cheddar goes back
-// to Base camp and each hold pays again when it's solved. Coins, outfits, scenes and frames stay
-// (syncUnlocks never takes them away). That mode's Bonus Yards close again until the summit is
-// re-solved, because bonusOpen checks the summit hold. Returns how many holds were cleared.
+// Restart one Climb (v1.46, Settings): clear every hold's progress so Cheddar goes back to Base camp.
+// v1.51: `paid` is kept, so a re-climb pays only improvements (a messy hold redone clean pays the gap),
+// and the summit bonus (db.summits) never pays twice. Coins, outfits, scenes and frames stay. That mode's
+// Bonus Yards close again until the summit is re-solved, because bonusOpen checks progress only.
+// Returns how many holds were cleared.
 export function resetClimb(db, climb) {
   shopDefaults(db);
-  const mine = (k) => k.startsWith(`${climb}:`);
-  const ids = new Set([...Object.keys(db.progress || {}), ...Object.keys(db.paid)].filter(mine));
-  for (const k of ids) { if (db.progress) delete db.progress[k]; delete db.paid[k]; }
-  return ids.size;
+  const ids = Object.keys(db.progress || {}).filter((k) => k.startsWith(`${climb}:`));
+  for (const k of ids) delete db.progress[k];
+  return ids.length;
 }
 // Unlock every scene and frame the player's Climb progress has earned. Idempotent: safe to run on
 // every launch and after every solve, never takes anything away, and also covers players whose
@@ -358,21 +403,29 @@ export function syncUnlocks(db) {
 // Bonus Yards: an endless pool of extra boards per mode, opened by that mode's summit hold.
 // climb prefix -> { b: bonus prefix, summit: last hold }.
 export const BONUS = { kc: { b: 'kb', summit: 40 }, c: { b: 'b', summit: 60 }, hc: { b: 'hb', summit: 80 }, xc: { b: 'xb', summit: 120 } };
-export const bonusOpen = (db, climb) => !!BONUS[climb] && everSolved(db, `${climb}:${BONUS[climb].summit}`);
+// Open once the summit is solved in progress (Start over keeps solvedAt, so it can't close them; Restart
+// Climb drops progress, so they close until the summit is re-solved). `paid` isn't checked: it outlives a restart.
+export const bonusOpen = (db, climb) => { const p = BONUS[climb] && db.progress?.[`${climb}:${BONUS[climb].summit}`]; return !!(p && (p.solved || p.solvedAt)); };
 
-// Pay a just-solved puzzle once. Returns { coins, weekly } (both 0 if it was paid before).
+// Pay a just-solved puzzle: the best result pays once. db.paid[pid] holds the coins already paid for it,
+// so a solve pays max(0, new - paid): the same result pays 0, a better one the gap, a worse one 0.
+// Returns { coins, weekly, summit, full, pct, mistakes, prev } (prev = coins paid before this solve).
 export function payout(db, pid, kid) {
   shopDefaults(db);
   const p = db.progress[pid];
-  const out = { coins: 0, weekly: 0 };
-  if (!p?.solved || db.paid[pid]) return out;
-  db.paid[pid] = 1;
-  out.coins = coinsFor(pid, p, kid);
+  const out = { coins: 0, weekly: 0, summit: 0, full: 0, pct: 100, mistakes: 0, prev: 0 };
+  if (!p?.solved) return out;
+  const pay = payFor(pid, p, kid), prev = Number(db.paid[pid]) || 0;
+  Object.assign(out, pay, { coins: Math.max(0, pay.coins - prev), prev });
+  if (pay.coins > prev) db.paid[pid] = pay.coins;
+  // The summit bonus: once per player, ever, whatever the mistakes.
+  const { pre, key, climb } = parse(pid);
+  if (climb && Number(key) === CLIMB_HOLDS[pre] && !db.summits[pre]) { db.summits[pre] = 1; out.summit = summitBonus(pre, kid); }
   if (!kid && onDay(pid, p)) {
     const wk = isoWeek(p.solvedAt);
     if (!db.weeks[wk] && weekDays(db.progress, wk) >= RATES.weeklyDays) { db.weeks[wk] = 1; out.weekly = RATES.weekly; }
   }
-  db.coins += out.coins + out.weekly;
+  db.coins += out.coins + out.weekly + out.summit;
   return out;
 }
 
@@ -388,9 +441,10 @@ export function lessonPay(db, id, kid) {
   return c;
 }
 
-// First launch with the shop: credit every puzzle already solved (base rates, no clean bonus,
+// First launch with the shop: credit every puzzle already solved (v1.50 base rates, no clean bonus,
 // no weekly back pay). Weeks that already qualify are marked paid so they can't pay later.
-// Kids also get their starting 100. Runs once per player (db.shopV).
+// Kids also get their starting 100. Runs once per player (db.shopV). Sets paid[pid] = 1 (the old
+// flag); topUp, which runs right after, turns every flag into the coins it stands for.
 export function backPay(db, kid) {
   shopDefaults(db);
   if (db.shopV) return null;
@@ -398,13 +452,49 @@ export function backPay(db, kid) {
   for (const [pid, p] of Object.entries(db.progress || {})) {
     if (!p?.solved || db.paid[pid]) continue;
     db.paid[pid] = 1; puzzles++;
-    coins += coinsFor(pid, p, kid, false);
+    coins += oldCoinsFor(pid, p, kid, false);
   }
   if (!kid) for (const p of Object.values(db.progress || {})) if (p?.solvedAt) { const wk = isoWeek(p.solvedAt); if (weekDays(db.progress, wk) >= RATES.weeklyDays) db.weeks[wk] = 1; }
   const start = kid ? RATES.kidStart : 0;
   db.coins += coins + start;
   db.shopV = 1;
   return { coins, puzzles, start };
+}
+
+// v1.51 one-time top-up ("Coins got a raise!"), once per player (shopV 1 -> 2). Until now paid[pid] was a
+// flag (1). For every Climb hold paid: the old payout (v1.50 rules, clean bonus from the saved mistakes)
+// vs the new one (saved mistakes): credit the difference, at least 0, and store the new amount. Summits
+// already reached get their summit bonus. Dailies, past days, Bonus Yards and Wild Week aren't topped
+// up: their paid becomes the old amount, so a later improvement can't pay twice. Safe to run twice.
+// Returns null if already done, else { coins, holds, climbs: [{ climb, holds, coins, summit }], summits }.
+export function topUp(db, kid) {
+  shopDefaults(db);
+  if (!db.shopV || db.shopV >= 2) return null;
+  const by = {};
+  let coins = 0, holds = 0;
+  for (const pid of Object.keys(db.paid)) {
+    const p = db.progress?.[pid] || {}, { pre, climb } = parse(pid);
+    // A flag (1) means "paid under the old rules". Every converted amount is at least 2 (the old minimum),
+    // so a second run sees amounts, not flags, and pays nothing again.
+    const old = db.paid[pid] === 1 ? oldCoinsFor(pid, p, kid) : Number(db.paid[pid]) || 0;
+    if (!climb) { db.paid[pid] = old; continue; }
+    const now = payFor(pid, p, kid).coins, gain = Math.max(0, now - old);
+    db.paid[pid] = Math.max(now, old);
+    const c = (by[pre] ||= { climb: pre, holds: 0, coins: 0, summit: 0 });
+    c.holds++; c.coins += gain; coins += gain; holds++;
+  }
+  let summits = 0;
+  for (const climb of Object.keys(CLIMB_HOLDS)) {
+    const b = summitBonus(climb, kid), pid = `${climb}:${CLIMB_HOLDS[climb]}`;
+    if (!b || db.summits[climb] || !everSolved(db, pid)) continue;
+    db.summits[climb] = 1;
+    (by[climb] ||= { climb, holds: 0, coins: 0, summit: 0 }).summit = b;
+    summits += b;
+  }
+  db.coins += coins + summits;
+  db.shopV = 2;
+  const order = ['kc', 'c', 'hc', 'xc'];
+  return { coins: coins + summits, holds, summits, climbs: order.filter((c) => by[c]).map((c) => by[c]) };
 }
 
 // Buy an item. Returns false if it's owned already or the player can't afford it.
@@ -431,7 +521,10 @@ export function buy(db, id, kid) {
 export const SNIFF_PRICE = { hd: 25, hc: 25, hb: 25, xd: 50, xc: 50, xb: 50 };
 // part: 'look' (tap 1), 'answer' (tap 2), or leave it out for the whole step.
 export function sniffPrice(db, pid, part) {
-  const all = db.paid?.[pid] ? 0 : SNIFF_PRICE[String(pid).split(':')[0]] ?? 0;
+  // Free only on a replay: paid and solved before in progress. A re-climbed hold (Restart Climb keeps
+  // `paid` but drops progress) isn't a replay, so its hints cost again (v1.51).
+  const replay = db.paid?.[pid] && db.progress?.[pid]?.solvedAt;
+  const all = replay ? 0 : SNIFF_PRICE[String(pid).split(':')[0]] ?? 0;
   const look = all / 5;
   return part === 'look' ? look : part === 'answer' ? all - look : all;
 }

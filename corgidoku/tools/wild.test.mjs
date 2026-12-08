@@ -52,7 +52,9 @@ for (const p of KNOWN) {
 }
 // ---------- shop: rates, unlock order, prizes ----------
 const shop = await import('../shop.js');
-const { payout, wildOpen, wildCount, syncUnlocks, buy, shopDefaults, coinsFor, WILD } = shop;
+const { payout: pay0, wildOpen, wildCount, syncUnlocks, buy, shopDefaults, oldCoinsFor, WILD } = shop;
+// v1.51 payout returns the math too; these tests only look at coins and the weekly bonus.
+const payout = (...a) => { const o = pay0(...a); return { coins: o.coins, weekly: o.weekly }; };
 const fresh = () => { const db = { progress: {} }; shopDefaults(db); return db; };
 const solveIt = (db, pid, at, mistakes = 0) => { db.progress[pid] = { solved: true, solvedAt: at, mistakes }; return payout(db, pid, false); };
 {
@@ -64,7 +66,7 @@ const solveIt = (db, pid, at, mistakes = 0) => { db.progress[pid] = { solved: tr
   // Five Wild solves on five days never make the weekly bonus.
   const w = fresh();
   for (const d of ['23', '24', '25', '26', '27']) assert.equal(solveIt(w, `w:2026-11-${d}`, `2026-11-${d}`).weekly, 0, 'no weekly from Wild');
-  assert.equal(coinsFor('w:2026-11-23', { mistakes: 0 }, false, false), 20, 'back pay rate without clean');
+  assert.equal(oldCoinsFor('w:2026-11-23', { mistakes: 0 }, false, false), 20, 'back pay rate without clean');
 }
 {
   // Monday: only Monday's Cozy; beating it opens Monday's Hard, then Extreme.
