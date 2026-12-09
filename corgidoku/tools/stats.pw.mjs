@@ -97,6 +97,7 @@ const closeAny = async (page) => { for (const id of ['#home3', '#home2', '#no'])
   // A brainstorm paw (slot 2) on a corgi spot, then Undo.
   await page.click('#swatches .sw[data-k="1"]');
   await tapOnce(page, spot(1));
+  await page.waitForTimeout(1500); // past the 2 s grace (v1.56), so this Undo is a take-back
   await page.click('#undo');
   await page.click('#swatches .sw[data-k="0"]');
   pr = (await db(page)).progress[`d:${TODAY}`];
@@ -123,9 +124,14 @@ const closeAny = async (page) => { for (const id of ['#home3', '#home2', '#no'])
   await tapOnce(page, late);
   pr = (await db(page)).progress[`d:${TODAY}`];
   assert.deepEqual([pr.ct.pw, pr.ct.pwr], [1 + n, 3], 'after 2 s it counts as taking it back');
+  // v1.56: a swipe undone at once doesn't count at all.
+  await dragRow(4);
+  await page.click('#undo');
+  pr = (await db(page)).progress[`d:${TODAY}`];
+  assert.deepEqual([pr.ct.pw, pr.ct.pwx, pr.ct.pwr, pr.ct.un], [1 + n, 2, 3, 2], 'a quick Undo cancels the swipe');
   await page.click('#clearpaws'); // the other n - 2 swiped paws: taken back
   pr = (await db(page)).progress[`d:${TODAY}`];
-  assert.deepEqual([pr.ct.pw, pr.ct.pwx, pr.ct.pxb, pr.ct.pwr, pr.ct.un], [1 + n, 2, 1, n + 1, 1]);
+  assert.deepEqual([pr.ct.pw, pr.ct.pwx, pr.ct.pxb, pr.ct.pwr, pr.ct.un], [1 + n, 2, 1, n + 1, 2]);
   // A wrong corgi: a mistake.
   const wrong = s[0] === 0 ? 1 : 0;
   await tapTwice(page, wrong); await page.waitForTimeout(800);
@@ -142,7 +148,7 @@ const closeAny = async (page) => { for (const id of ['#home3', '#home2', '#no'])
   D = await db(page);
   assert.equal(D.log.length, 4);
   const e = D.log.at(-1);
-  assert.deepEqual([e.id, e.k, e.md, e.d, e.n, e.st, e.m, e.sl, e.sa, e.cp, e.pwx, e.pxb, e.pwr, e.un, e.ap, e.rx, e.v], [`d:${TODAY}`, 'daily', 'cozy', TODAY, n, P.st, 1, 1, 1, n, 2, 1, n + 1, 1, 1, 0, VERSION]);
+  assert.deepEqual([e.id, e.k, e.md, e.d, e.n, e.st, e.m, e.sl, e.sa, e.cp, e.pwx, e.pxb, e.pwr, e.un, e.ap, e.rx, e.v], [`d:${TODAY}`, 'daily', 'cozy', TODAY, n, P.st, 1, 1, 1, n, 2, 1, n + 1, 2, 1, 0, VERSION]);
   assert.equal(e.pw, 1 + n); assert.ok(e.tp >= 3 + 2 + 2 * n, `taps ${e.tp}`);
   assert.deepEqual(e.fit, worn, 'outfit snapshot');
   assert.ok(e.t >= 1 && Math.abs(e.t - D.progress[`d:${TODAY}`].best) <= 1, 'time = the game clock');
@@ -163,7 +169,7 @@ const closeAny = async (page) => { for (const id of ['#home3', '#home2', '#no'])
   const [, head, ...rows] = rep.split('\n');
   assert.match(head, /,flips,taps,corgis,paws,wrongpaws,brainstormwrong,pawsback,undos,answers,autopaws,relaxed$/);
   const row = rows.find((r) => r.includes(`d:${TODAY}`)).split(',');
-  assert.deepEqual(row.slice(-8), [1 + n, 2, 1, n + 1, 1, 1, 1, 0].map(String), 'report columns');
+  assert.deepEqual(row.slice(-8), [1 + n, 2, 1, n + 1, 2, 1, 1, 0].map(String), 'report columns');
   assert.ok(rows.find((r) => r.includes('d:2026-12-01')).endsWith(',,,,,,,,,,'), 'backfilled: blank');
   await ctx.close();
 }

@@ -3,7 +3,7 @@
 // a puzzle's progress keeps its counters (ct) and its logged flag (lg) through Start over and Snack break.
 // tools/stats.pw.mjs checks the same flows in the real app.
 import assert from 'node:assert/strict';
-import { logDefaults, backfillLog, fillLog, logSolve, solveEntry, newCounts, pawDiff, tapOffGrace, notePaws, TAPOFF_GRACE_MS, makeUid, kindOfPid, modeOfPid, fitOf } from '../stats.js';
+import { logDefaults, backfillLog, fillLog, logSolve, solveEntry, newCounts, pawDiff, tapOffGrace, notePaws, undoPaws, TAPOFF_GRACE_MS, makeUid, kindOfPid, modeOfPid, fitOf } from '../stats.js';
 import { resetClimb, shopDefaults } from '../shop.js';
 
 // ---------- uid ----------
@@ -189,6 +189,19 @@ const freshDb = () => { const db = { progress: {} }; shopDefaults(db); logDefaul
   assert.equal(tapOffGrace(ct, recent, spot(3), sol, n, 5700), true);
   assert.deepEqual([ct.pw, ct.pwx, ct.pxb], [2, 0, 0]);
   assert.equal(tapOffGrace(ct, null, 12, sol, n, 0), false);
+}
+// ---------- Undo gets the grace too (v1.56) ----------
+{
+  const b = new Array(n * n).fill(EMPTY), a = b.slice();
+  a[0] = PAW; // an old paw, placed at 0 s
+  const ct = pawDiff(newCounts(), b, a, sol, n), recent = notePaws({}, b, a, 0);
+  const a2 = a.slice(); for (const i of [10, 11]) a2[i] = PAW; // a swipe at 5 s (cell 10 is a corgi spot)
+  pawDiff(ct, a, a2, sol, n); notePaws(recent, a, a2, 5000);
+  assert.deepEqual([ct.pw, ct.pwx], [3, 1]);
+  undoPaws(ct, recent, a2, a, sol, n, 6000); // Undo at 6 s: the swipe is cancelled
+  assert.deepEqual([ct.pw, ct.pwx, ct.pwr], [1, 0, 0]);
+  undoPaws(ct, recent, a, b, sol, n, 9000); // Undo of the old paw: a take-back
+  assert.deepEqual([ct.pw, ct.pwr], [1, 1]);
 }
 
 // ---------- entry shape ----------

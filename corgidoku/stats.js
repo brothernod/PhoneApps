@@ -54,7 +54,8 @@ export function pawDiff(ct, before, after, sol, n, { sign = 1, adds = true } = {
 
 // The tap-off grace (v1.55, Jonathan): tapping off a hand paw within TAPOFF_GRACE_MS of putting it down
 // (by a tap or a swipe) cancels it as if it was never placed: no pw, pwx, pxb, and no pwr. It covers misclicks
-// and crooked finger drags. Undo, Clear paws and the swatch clear get no grace.
+// and crooked finger drags. An Undo gets the same grace (v1.56): each paw it takes off that was put down in
+// the last 2 s is cancelled, the rest count as taken back. Clear paws and the swatch clear get no grace.
 // recent = { cell: { at, v } }, the hand paws placed lately (notePaws keeps it).
 export const TAPOFF_GRACE_MS = 2000;
 export function notePaws(recent, before, after, now) {
@@ -70,6 +71,12 @@ export function tapOffGrace(ct, recent, i, sol, n, now) {
   ct.pw--;
   if (sol[Math.floor(i / n)] === i % n) { ct.pwx--; if (r.v >= 5) ct.pxb--; }
   return true;
+}
+
+// Count an Undo's paw removals with the grace (v1.56). before/after = the board around the Undo.
+export function undoPaws(ct, recent, before, after, sol, n, now) {
+  for (let i = 0; i < after.length; i++) if (isPaw(Number(before[i])) && !isPaw(Number(after[i])) && !tapOffGrace(ct, recent, i, sol, n, now)) ct.pwr++;
+  return ct;
 }
 
 // ---------- what an entry says ----------
