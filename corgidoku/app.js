@@ -1,5 +1,5 @@
 import { decodeRegions, decodeSolution, transformBoard, sniff, rng, grade } from './engine.js';
-import { logDefaults, backfillLog, fillLog, logSolve, newCounts, pawDiff } from './stats.js';
+import { logDefaults, backfillLog, fillLog, logSolve, newCounts, pawDiff, undoGrace } from './stats.js';
 import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still } from './art.js';
 import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount } from './shop.js';
 import { PAWS, EDGES, MOTIONS, pawSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
@@ -8,7 +8,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.53'; // bump with CACHE in sw.js on every release
+const VERSION = '1.54'; // bump with CACHE in sw.js on every release
 const YARD_COLORS = ['#FFA8D2', '#C9AEFF', '#93D7FF', '#93F0C8', '#FFE77A', '#FFBE8F', '#FF9C9C', '#EFB2F7', '#86E6EA', '#CDF78A'];
 const YARD_NAMES = ['pink', 'purple', 'blue', 'mint', 'yellow', 'orange', 'red', 'lavender', 'teal', 'lime']; // how Sniff names each yard color
 // Yard colors are shuffled per puzzle (v1.31). Every shipped board grew yard k from row k's corgi, so
@@ -978,7 +978,10 @@ function undo() {
     next = null;
   }
   if (!next) return say('Nothing to undo yet!');
-  G.ct.un++; pawDiff(G.ct, now, next, G.sol, G.n, { adds: false });
+  // Undo right after a paw tap or drag (2 s) cancels that move's paws; later it counts as taking them back.
+  G.ct.un++;
+  if (!undoGrace(G.ct, G.lastMove, now, G.sol, G.n, performance.now())) pawDiff(G.ct, now, next, G.sol, G.n, { adds: false });
+  G.lastMove = null;
   G.cells = next;
   persist(); drawBoard();
 }
@@ -1017,7 +1020,7 @@ function attachInput(board) {
   };
   board.onpointerup = (e) => {
     if (start === null) return;
-    if (dragging) { G.ct.tp++; const h = G.history.at(-1); if (h) pawDiff(G.ct, h.cells, G.cells, G.sol, G.n); persist(); drawBoard(); }
+    if (dragging) { G.ct.tp++; const h = G.history.at(-1); if (h) { pawDiff(G.ct, h.cells, G.cells, G.sol, G.n); G.lastMove = { at: performance.now(), before: h.cells.slice(), after: G.cells.slice() }; } persist(); drawBoard(); }
     else if (wLock()) {} // a tap that ends around a Wild swap is ignored, so it can't land on the wrong map
     else if (cellAt(e) === start || moved(e) <= tapSlop()) { G.ct.tp++; tap(start, down.x, down.y); }
     start = null; dragging = false;
@@ -1040,6 +1043,7 @@ function tap(i, x = 0, y = 0) {
   if (quick) {
     const h = G.history.pop();
     if (h) { pawDiff(G.ct, h.cells, G.cells, G.sol, G.n, { sign: -1 }); G.cells = h.cells; } // the first tap was half of a double-tap
+    G.lastMove = null;
     if (G.cells[i] === NOPE) return say('Cheddar already sniffed here: no corgi in this spot.', true);
     snapshot();
     placeCorgi(i);
@@ -1049,6 +1053,7 @@ function tap(i, x = 0, y = 0) {
   const was = G.cells.slice();
   G.cells[i] = G.cells[i] === EMPTY || G.cells[i] === AUTO ? pawValue() : EMPTY;
   pawDiff(G.ct, was, G.cells, G.sol, G.n);
+  G.lastMove = { at: performance.now(), before: was, after: G.cells.slice() };
   persist(); drawBoard();
 }
 

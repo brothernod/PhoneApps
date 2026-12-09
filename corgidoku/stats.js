@@ -52,6 +52,17 @@ export function pawDiff(ct, before, after, sol, n, { sign = 1, adds = true } = {
   return ct;
 }
 
+// The Undo grace window (v1.54, Jonathan): an Undo within UNDO_GRACE_MS of a paw tap or drag cancels
+// that move's paws as if they were never placed (a finger can't always drag a straight line). Later
+// Undos count as taking paws back. move = { at, before, after } (the board around the last tap or drag).
+// Returns true if the grace applied (the caller then skips counting the Undo's removals).
+export const UNDO_GRACE_MS = 2000;
+export function undoGrace(ct, move, cells, sol, n, now) {
+  if (!move || now - move.at > UNDO_GRACE_MS || move.after.length !== cells.length || move.after.some((v, i) => Number(v) !== Number(cells[i]))) return false;
+  pawDiff(ct, move.before, move.after, sol, n, { sign: -1 });
+  return true;
+}
+
 // ---------- what an entry says ----------
 const MODE_OF = { kd: 'chill', kc: 'chill', kb: 'chill', d: 'cozy', c: 'cozy', b: 'cozy', hd: 'hard', hc: 'hard', hb: 'hard', xd: 'extreme', xc: 'extreme', xb: 'extreme', w: 'cozy', hw: 'hard', xw: 'extreme' };
 export const modeOfPid = (pid) => MODE_OF[String(pid).split(':')[0]] || null;
