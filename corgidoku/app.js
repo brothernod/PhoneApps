@@ -10,7 +10,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.61'; // bump with CACHE in sw.js on every release
+const VERSION = '1.62'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = '';
@@ -1731,15 +1731,17 @@ function payLabel(pid) {
   if (k === 'b') return `${modeName(pre)} bonus yard ${key}`;
   return '';
 }
-// The sum shown under the coins: "Extreme hold 87 · 31 × 75% (1 mistake) = 23", "Clean! 31",
-// "+8 for improving", "Already paid".
+// The sum shown under the coins, one line per part (v1.62: the sum gets its own line so it never wraps
+// mid-sum): "Extreme hold 87" / "31 × 75% (1 mistake) = 23", "Clean! Extreme hold 87" / "31",
+// "+8 for improving" / "Extreme hold 87 now pays 31", "Already paid" / "your best paid 31".
+const payLines = (...parts) => parts.map((t) => `<em class="pl">${t}</em>`).join('');
 function payMath(e, pid = G.pid) {
   if (!e.full) return '';
   const lbl = payLabel(pid), m = e.mistakes;
-  if (e.prev && !e.coins) return `Already paid${e.prev ? ` · your best paid ${fmtN(e.prev)}` : ''}`;
-  if (e.prev) return `+${fmtN(e.coins)} for improving · ${lbl} now pays ${fmtN(e.prev + e.coins)}`;
-  if (e.pct === 100) return m ? `${lbl} · ${fmtN(e.full)} (mistakes are free here!)` : `Clean! ${lbl} · ${fmtN(e.full)}`;
-  return `${lbl} · ${fmtN(e.full)} × ${e.pct}% (${m >= 3 ? '3+ mistakes' : `${m} mistake${m === 1 ? '' : 's'}`}) = ${fmtN(e.prev + e.coins)}`;
+  if (e.prev && !e.coins) return payLines('Already paid', `your best paid ${fmtN(e.prev)}`);
+  if (e.prev) return payLines(`+${fmtN(e.coins)} for improving`, `${lbl} now pays ${fmtN(e.prev + e.coins)}`);
+  if (e.pct === 100) return m ? payLines(lbl, `${fmtN(e.full)} (mistakes are free here!)`) : payLines(`Clean! ${lbl}`, fmtN(e.full));
+  return payLines(lbl, `${fmtN(e.full)} × ${e.pct}% (${m >= 3 ? '3+ mistakes' : `${m} mistake${m === 1 ? '' : 's'}`}) = ${fmtN(e.prev + e.coins)}`);
 }
 function earnBlock(e) {
   const math = payMath(e);
