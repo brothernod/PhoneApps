@@ -1,0 +1,16 @@
+{
+  "name": "corgidoku-board",
+  "private": true,
+  "type": "module",
+  "description": "Corgidoku family board: Cloudflare Worker + D1 (see README.md)",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "db:local": "wrangler d1 execute corgidoku-board --local --file schema.sql",
+    "db:remote": "wrangler d1 execute corgidoku-board --remote --file schema.sql",
+    "deploy": "wrangler deploy",
+    "admin": "node admin.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
+  }
+}

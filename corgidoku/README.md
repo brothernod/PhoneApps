@@ -14,6 +14,8 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `pawart.js` | The paw looks (v1.47): the five starters, the bought paws, outlines and motion patterns, their shared defs and CSS (see Paws) |
 | `stats.js` | The solve log (v1.53): `db.uid`, `db.log`, the per-puzzle counters, backfill (pure functions, no DOM; see Solve log) |
 | `records.js` | Records (v1.57): streaks, fastest per size, pace, Climb passes and laps (the ghost), play style, all from `db.log` (pure functions; see Records) |
+| `family.js` | The family board, app side (v1.59): its own storage key, the send queue, invite links (pure functions; see Family board) |
+| `server/` | The family board's Cloudflare Worker + D1 (`worker.js`, `board.js`, `schema.sql`, `admin.mjs`); deploy steps in `server/README.md` |
 | `shop.js` | Coins and the Closet: earning rules, back pay, prices, item catalog, scene and frame catalog with Climb unlock rules (pure functions, no DOM) |
 | `scenes.js` | The scene pictures (390×844 SVG strings) behind the whole app |
 | `engine.js` | Generator, exact solver, human-technique grader and the Sniff hint (`findStep` is shared by the grader and the hint) |
@@ -38,6 +40,10 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `tools/stats.pw.mjs` | The solve log in the browser at 390×844 (same setup as `coins.pw.mjs`): backfill, a real solve with a wrong paw, Undo, a mistake and a Sniff, a replay, Snack break, a kid's re-climb, the field report columns |
 | `tools/records.test.mjs` | Records math on hand-made logs: streaks (backfilled skipped, Relaxed and re-climbs counted), fastest per size, pace, Climb passes, laps and the ghost, paw accuracy by both rules |
 | `tools/records.pw.mjs` | Records in the browser at 390×844 (same setup as `coins.pw.mjs`): the home tile, every card from a seeded log, empty states, Holden's ghost line on a re-climb, the kid's Records |
+| `tools/family.test.mjs` | Family board tests: the board math against records.js, the app's send queue and invites, and the real Worker under `wrangler dev` (join, lockout, no double counting, hidden times, renames, admin) |
+| `tools/family.pw.mjs` | The family board in the browser at 390×844 against a fresh local Worker (same setup as `coins.pw.mjs`, plus `npm install` in `server/`); checks the player's save stays byte-for-byte the same |
+| `tools/family-seed.mjs` | Starts a local board and seeds four relatives with two weeks of solves (for trying the Family view) |
+| `tools/upgrade.pw.mjs` | Upgrade safety: plays the previous release, then opens this one on the same storage and checks every save is byte-for-byte the same; an unreadable save is kept aside |
 | `tools/paws.test.mjs` | Paw loadout tests: owning, buying, the swap rule, outlines, motion, Reset to starters, repairing saved data, every look drawn |
 | `tools/paw-sheet.mjs` | Render check for paws: PNGs of each paw big and at 10×10 board size on all 10 yards (needs Playwright and Chrome) |
 | `tools/pool-9.json` | 9×9 boards used on every other Sunday |
@@ -371,6 +377,8 @@ Push 1 of the leaderboard plan (`claude/corgidoku-leaderboard-plan.md` in the Co
 
 ## Records (v1.57)
 
+Since v1.59 the top of the screen has a **🏆 Me / 👪 Family** switch once the family board is set up (see Family board).
+
 Push 2 of the leaderboard plan: the current player's personal bests, built from `db.log` only (`records.js` does the math, `renderRecords()` in `app.js` draws it). Open it from the **🏆 Records** tile next to Day streak and Solved on home. Mode tabs at the top (the player's own modes). Every row shows Cheddar's head in the outfit worn at that solve (`fit`).
 
 - **Clean streak** (now / best): **dailies only** (v1.58), each solved on its own date, in a row with no mistakes and no Sniff look or answer. Past days, Climb holds and Bonus Yards neither extend nor break it. Relaxed solves count (mistakes are still logged). Backfilled solves are skipped, so streaks start at v1.53.
@@ -383,6 +391,21 @@ Push 2 of the leaderboard plan: the current player's personal bests, built from 
 - **Solves from before v1.53** (`bf`) count for times only (fastest, pace, Climb laps) with a "before stats" tag or ≈, since their time could include a Sniff or replays.
 - **`pwb`** (new log field in v1.57): how many hand paws placed were brainstorm colors, so Prime accuracy has its own denominator. Entries before v1.57 use `pw`.
 - **Tests:** `node tools/records.test.mjs`; `node tools/records.pw.mjs` with `python3 -m http.server 8765` running here.
+
+## Family board (v1.59)
+
+Push 3 of the leaderboard plan: a shared board on Cloudflare (`server/`, deploy steps in `server/README.md`) for the grown-ups of the family (about 5 people, built for 10). Kids are never on it.
+
+- **Where:** Records gets a **🏆 Me / 👪 Family** switch at the top, and Settings gets a **👪 Family board** row (grown-ups only). Both stay hidden until the board exists (`FAMILY_API` in `app.js`, or an invite link that carried `&api=`), so nothing changes for anyone until it's turned on.
+- **Joining:** one family code. A link (`…/corgidoku/#join=CODE`) opens a Join sheet, or the code (or the whole link) can be pasted in Records → Family. On iPhone and iPad, a link opened in a Safari tab shows "Play from your Home Screen?" with **Copy invite**, because the Home Screen app's saves are separate from Safari's. The server gives each person a secret key; a forwarded code can only add a new player (whom the admin can remove), never post as someone else. Wrong codes lock that address out after 20 an hour.
+- **Names** follow Settings → Your name (first 12 characters, unique, case doesn't matter). The Join form picks the board name and doesn't change Your name. A taken name keeps the old one and says so at the bottom of the Family view. An admin rename sticks until the person changes Your name.
+- **The view:** everyone's current Cheddar (gallery strip, you first and ringed), the player's mode tabs (Cozy, Hard, Extreme), then four cards, each with a **Just me** chip:
+  - ☀️ **Today's daily:** times stay hidden until you've solved that mode's daily (you see who has, with "time hidden"), with **Play today's puzzle**. After that it's ranked by time with clean / mistakes tags; a Sniff solve is listed last without a rank. Resets each day.
+  - ⏱️ **Fastest ever** per board size (top 5, plus your row), ✨ **Clean streaks** (now, best), 🐾 **Pace per step** (ranked by "usually", the median of the last 10, best shown too). Same rules as local Records (`records.js`).
+- **What posts:** every solve in `db.log` since v1.53 in Cozy, Hard and Extreme (dailies, past days, Climb holds with their pass, Bonus Yards). Not backfilled solves, Chill, Wild, or kid players. Only the fields the boards need; taps and paw stats never leave the phone (paw accuracy stays in Records).
+- **Offline:** the queue is the log minus what the server acknowledged (`sent` in `corgidoku:fam`). It's sent on launch, after a win, when the app comes back, when the phone is back online, and when the Family view opens. The footer shows "N solves waiting to send". The server ignores anything it already has (`uid`, `id`, `pass`), so a resend or a second device never counts twice.
+- **Backup and restore:** `corgidoku:fam` (with the key) is in the Backup code, so restoring onto a new phone or an iPad keeps the same player.
+- **Safety (Jonathan: "make 10000% sure my sister's game doesn't wipe"):** the board never writes a player's save. Everything it keeps is in its own key, `corgidoku:fam`; it only reads `db.log` and `db.worn`. A dead or unreachable server, a bad reply or a removed player only affects that key, and the game, Records and play all work without it. `tools/upgrade.pw.mjs` plays v1.58, then opens v1.59 on the same storage and checks every save is byte-for-byte the same, and `tools/family.pw.mjs` checks the save doesn't change through join, failed joins, sync and board views. **Rescue copy:** if a player's save ever can't be read, `loadDb` copies it to `corgidoku:rescue:<player>` before anything can write over it (it's in Backup codes too).
 
 ## Weekly bonus welcome (v1.58)
 

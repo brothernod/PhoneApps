@@ -1,0 +1,14 @@
+# Corgidoku family board (v1.59). Deploy steps: README.md in this folder.
+name = "corgidoku-board"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Pages allowed to call the board. localhost:8765 is for testing the app locally.
+ORIGINS = "https://brothernod.github.io,http://localhost:8765"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "corgidoku-board"
+# Paste the id that `npx wrangler d1 create corgidoku-board` prints. (Local dev works with any value.)
+database_id = "00000000-0000-0000-0000-000000000000"

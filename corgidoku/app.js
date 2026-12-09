@@ -1,15 +1,19 @@
 import { decodeRegions, decodeSolution, transformBoard, sniff, rng, grade } from './engine.js';
-import { logDefaults, backfillLog, fillLog, logSolve, newCounts, pawDiff, tapOffGrace, notePaws, undoPaws } from './stats.js';
+import { logDefaults, backfillLog, fillLog, logSolve, newCounts, pawDiff, tapOffGrace, notePaws, undoPaws, fitOf } from './stats.js';
 import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still } from './art.js';
 import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, weekPlan, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount } from './shop.js';
 import { recordsFor, ghostLap, paceOf, CLIMB_OF } from './records.js';
+import { FAM_KEY, BATCH, famState, parseInvite, boardName, pending, sentKey, famError, NAME_MAX } from './family.js';
 import { PAWS, EDGES, MOTIONS, pawSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
 import { winStats, weekStats, winText, weekText, drawWinCard, drawWeekCard } from './share.js';
 import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTrick, trickDone, offerText, linkName, migrateLessons } from './tricks.js';
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.58'; // bump with CACHE in sw.js on every release
+const VERSION = '1.59'; // bump with CACHE in sw.js on every release
+// The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
+// link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
+const FAMILY_API = '';
 const YARD_COLORS = ['#FFA8D2', '#C9AEFF', '#93D7FF', '#93F0C8', '#FFE77A', '#FFBE8F', '#FF9C9C', '#EFB2F7', '#86E6EA', '#CDF78A'];
 const YARD_NAMES = ['pink', 'purple', 'blue', 'mint', 'yellow', 'orange', 'red', 'lavender', 'teal', 'lime']; // how Sniff names each yard color
 // Yard colors are shuffled per puzzle (v1.31). Every shipped board grew yard k from row k's corgi, so
@@ -76,8 +80,13 @@ let db;
 function loadDb() {
   const base = structuredClone(defaults);
   if (isKid()) Object.assign(base.settings, kidDefaults);
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(me().key) || '{}') || {}; } catch {}
+  let saved = {}, raw = null;
+  try { raw = localStorage.getItem(me().key); saved = JSON.parse(raw || '{}') || {}; } catch {
+    // v1.59: a save that can't be read is copied aside before anything can write over it (it's in Backup codes too).
+    try { if (raw && !localStorage.getItem(`corgidoku:rescue:${player}`)) localStorage.setItem(`corgidoku:rescue:${player}`, raw); } catch {}
+    saved = {};
+  }
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
   db = { ...base, ...saved };
   db.settings = { ...base.settings, ...saved.settings };
   // Shop fields are additive. The first launch with the shop pays for puzzles already solved.
@@ -395,7 +404,8 @@ function renderHome() {
     location.reload();
   };
   show('home');
-  if (welcome) welcomeSheet();
+  if (famInvite) famInviteSheet();
+  else if (welcome) welcomeSheet();
   else if (raise) raiseParty();
   else if (unlocked.length) { const u = unlocked; unlocked = []; unlockSheet(u); }
   else if (showWild() && !db.seenWild) wildIntro();
@@ -589,6 +599,7 @@ let recMode = null;
 const recModes = () => modesFor().filter((k) => !(isKid() && k === 'kids'));
 const timedFor = (m) => !isKid() || m === 'hard';
 function renderRecords(md) {
+  if (famView === 'fam' && famOn()) { famTried = 0; return renderFamily(md); } // opening the Family view fetches fresh
   const ms = recModes();
   md ||= ms.includes(recMode) ? recMode : ms.includes(mode()) ? mode() : ms[0];
   recMode = md;
@@ -647,13 +658,228 @@ function renderRecords(md) {
   const styleCard = `<div class="rcard"><h4>🎨 How you play</h4>${s.solves ? `<div class="rtiles">${tiles.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
     <small>Just for you, not ranked. Accuracy = paws not on a corgi's spot; the big number counts only your first (Prime) paw, since the other colors are for what-ifs. From ${s.solves} solve${s.solves === 1 ? '' : 's'} since v1.53.</small>`
     : '<p class="rnone">Your play style shows up after your next solve.</p>'}</div>`;
-  $('records').innerHTML = `<div class="bar"><button class="back">‹</button><h2>🏆 Records</h2><span class="ghost"></span></div>
+  $('records').innerHTML = `<div class="bar"><button class="back">‹</button><h2>🏆 Records</h2><span class="ghost"></span></div>${famSwitch(false)}
     <div class="rhero">${cheddarHead(headLook())}<div><b>${esc(nm())}</b><span>${r.total} ${MODES[md].label.split(' ')[1]} solve${r.total === 1 ? '' : 's'} logged</span></div></div>
     <div class="modes${ms.length > 2 ? ' three' : ''} rmodes">${tabs}</div>
     ${timed ? streakCard + fastCard + paceCard + climbCard + styleCard : streakCard + climbCard}`;
   $('records').querySelector('.back').onclick = renderHome;
   $('records').querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { renderRecords(b.dataset.rm); $('records').scrollTop = 0; }));
+  wireSwitch();
   show('records');
+}
+// ---------- the family board (v1.59, leaderboard plan push 3) ----------
+// Records gets a Me / Family switch (grown-ups only, and only once the board exists: FAMILY_API, or an invite
+// link with &api=). The Family view: everyone's current Cheddar (the gallery strip), then the player's mode
+// tabs and the four boards, each with a "Just me" chip. Rules are records.js's, worked out by the Worker.
+// Safety: everything here lives in corgidoku:fam (fam below). The player's save is only read (db.log, db.worn).
+let fam = famState(lsGet(FAM_KEY));
+function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+const famSave = () => { try { localStorage.setItem(FAM_KEY, JSON.stringify(fam)); } catch {} };
+const famApi = () => fam.api || FAMILY_API;
+const famOn = () => !isKid() && !!(famApi() || fam.key);
+const famIn = () => !!(fam.key && !fam.gone && famApi());
+let famView = 'me', famBoard = null, famAt = 0, famTried = 0, famLoading = false, famErr = '', famBusy = null, famInvite = null, famJoinErr = '', famDraft = null;
+const famJust = {};
+
+async function famFetch(path, body, api = famApi()) {
+  if (!api) return { ok: false, status: 0, j: { error: 'net' } };
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 10000);
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (fam.key && path !== '/join') headers.Authorization = `Bearer ${fam.key}`;
+    const r = await fetch(api + path, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined, signal: ac.signal, cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && fam.key && path !== '/join') { fam.gone = 1; famSave(); }
+    return { ok: r.ok, status: r.status, j };
+  } catch { return { ok: false, status: 0, j: { error: 'net' } }; } finally { clearTimeout(to); }
+}
+
+// Send what's waiting (the offline queue is simply the log minus what the server has acknowledged), the
+// current outfit for the gallery, and a new board name when "Your name" changed. Only for the grown-up
+// player; a kid playing on the same phone just leaves it for later. Never writes the player's save.
+function famSync() {
+  if (!famIn() || isKid() || famBusy) return famBusy || Promise.resolve();
+  famBusy = (async () => {
+    const want = boardName(nm());
+    if (want && want !== fam.mine && want !== fam.clash) {
+      const r = await famFetch('/name', { name: want });
+      if (r.ok) { fam.name = r.j.name; fam.mine = want; delete fam.clash; famSave(); }
+      else if (r.j.error === 'name_taken') { fam.clash = want; famSave(); }
+    }
+    const fit = fitOf(db.worn), fitJ = JSON.stringify(fit);
+    let todo = pending(db.log, fam.sent), first = true;
+    while (famIn() && (todo.length || (first && fitJ !== fam.fit))) {
+      const batch = todo.slice(0, BATCH);
+      const r = await famFetch('/sync', { entries: batch, fit });
+      if (!r.ok) break;
+      fam.sent.push(...batch.map(sentKey));
+      fam.fit = fitJ;
+      if (r.j.name) fam.name = r.j.name;
+      famSave();
+      if (batch.length) famTried = 0; // new solves on the board: the Family view fetches fresh next time
+      todo = todo.slice(BATCH); first = false;
+    }
+  })().finally(() => { famBusy = null; });
+  return famBusy;
+}
+const famWaiting = () => (famIn() ? pending(db.log, fam.sent).length : 0);
+
+async function famLoad() {
+  famLoading = true; famTried = Date.now();
+  await famSync();
+  const r = await famFetch(`/boards?today=${todayISO()}`);
+  if (r.ok) { famBoard = r.j; famAt = Date.now(); famErr = ''; } else famErr = r.status === 401 ? 'gone' : 'net';
+  famLoading = false;
+}
+
+// Join with a code (or a pasted invite link). The name is the board name; "Your name" isn't changed.
+async function famJoin(text, name) {
+  const inv = parseInvite(text);
+  if (!inv) return { error: 'bad_code' };
+  const api = inv.api || famApi(), nmb = boardName(name);
+  if (!api) return { error: 'net' };
+  if (!nmb) return { error: 'bad_name' };
+  const r = await famFetch('/join', { code: inv.code, uid: db.uid, name: nmb, fit: fitOf(db.worn) }, api);
+  if (!r.ok) return { error: r.j.error || 'net', name: nmb };
+  fam = { ...(inv.api ? { api: inv.api } : fam.api ? { api: fam.api } : {}), key: r.j.key, pid: r.j.pid, name: r.j.name, mine: boardName(nm()), sent: [], joined: new Date().toISOString() };
+  famSave();
+  famBoard = null; famTried = 0;
+  await famSync();
+  return { ok: true };
+}
+
+const famSwitch = (on) => (famOn() ? `<div class="modes rview"><button class="mode${on ? '' : ' on'}" data-view="me">🏆 Me</button><button class="mode${on ? ' on' : ''}" data-view="fam">👪 Family</button></div>` : '');
+function wireSwitch() {
+  $('records').querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => { famView = b.dataset.view; renderRecords(recMode); $('records').scrollTop = 0; }));
+}
+
+const famTime = (ms) => { const d = new Date(ms); return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
+function famJoinCard(code = '') {
+  const gone = fam.key && fam.gone;
+  return `<div class="rcard fjoin"><h4>👪 ${gone ? 'Join again?' : 'Join the family board'}</h4>
+    <p class="rline">${gone ? famError('no_key') : 'Race the family on today\'s daily, fastest times, clean streaks and pace. Kids stay off it.'}</p>
+    <label class="flab">Family code or invite link<input class="name" id="f-code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="cheddar-…" value="${esc(code)}"></label>
+    <label class="flab">Your name on the board<input class="name" id="f-name" maxlength="${NAME_MAX}" autocomplete="off" value="${esc(boardName(fam.name || nm()))}"></label>
+    ${famJoinErr ? `<p class="bad">${esc(famJoinErr)}</p>` : ''}
+    <button class="cta" id="f-join">Join 🐾</button>
+    <small>Your game stays on this phone. The board gets your solve times, mistakes and Sniffs, and the outfit you wear. Never your coins, closet or paw stats.</small></div>`;
+}
+function wireJoin(done) {
+  const go = $('f-join');
+  if (!go) return;
+  go.onclick = async () => {
+    go.disabled = true; go.textContent = 'Joining…';
+    const code = $('f-code').value, r = await famJoin(code, $('f-name').value);
+    famJoinErr = r.ok ? '' : famError(r.error, r.name);
+    famDraft = r.ok ? null : code;
+    if (r.ok) famInvite = null;
+    done();
+  };
+}
+
+// One board row: rank, Cheddar in their outfit, name and a line, the number on the right.
+function famRow(b, x, val, sub = '', tags = '', fit = x.fit) {
+  const p = b.players.find((y) => y.p === x.p), mine = x.p === b.me;
+  return `<div class="rrow frow${mine ? ' me' : ''}"><b class="frank">${x.r ?? ''}</b>${fitHead(fit || p?.fit || {})}
+    <div class="rmid"><b>${esc(p?.name || '?')}${mine ? ' <i class="fyou">you</i>' : ''}</b>${sub ? `<span>${sub}</span>` : ''}</div>
+    <div class="fright"><b>${val}</b>${tags}</div></div>`;
+}
+const famCard = (id, title, rows, b, empty, note = '') => {
+  const just = !!famJust[id], list = just ? rows.filter((r) => r.x.p === b.me) : rows;
+  return `<div class="rcard fcard"><h4>${title}<button class="fme${just ? ' on' : ''}" data-just="${id}">Just me</button></h4>
+    ${list.length ? list.map((r) => r.html).join('') : `<p class="rnone">${just && rows.length ? 'You\'re not on this one yet.' : empty}</p>`}${note ? `<small>${note}</small>` : ''}</div>`;
+};
+const timeTag = (x) => (x.sn ? '<i class="rold">used Sniff</i>' : x.m ? `<i class="rbad">${x.m} mistake${x.m === 1 ? '' : 's'}</i>` : '<i class="rok">clean</i>');
+const mName = (m) => MODES[m].label.split(' ')[1];
+
+function renderFamily(md) {
+  const ms = recModes();
+  md ||= ms.includes(recMode) ? recMode : ms.includes(mode()) ? mode() : ms[0];
+  recMode = md;
+  const top = `<div class="bar"><button class="back">‹</button><h2>👪 Family</h2><span class="ghost"></span></div>${famSwitch(true)}`;
+  let body = '';
+  const b = famBoard;
+  if (!famIn()) body = famJoinCard(famDraft ?? '');
+  else if (!b) body = `<div class="rcard"><p class="rnone">${famLoading || !famTried ? 'Fetching the family board… 🐾' : famError('net')}</p>${!famLoading && famTried ? '<button class="cta" id="f-retry">Try again</button>' : ''}</div>`;
+  else {
+    const bd = b.boards[md];
+    const gal = `<div class="fgal">${[...b.players].sort((x, y) => (y.p === b.me) - (x.p === b.me) || x.p - y.p).map((p) => `<div class="${p.p === b.me ? 'me' : ''}">${cheddarHead({ head: item(p.fit?.head)?.art || '', face: item(p.fit?.face)?.art || '' })}<span>${esc(p.name)}</span></div>`).join('')}</div>`;
+    const tabs = `<div class="modes${ms.length > 2 ? ' three' : ''} rmodes">${ms.map((k) => `<button class="mode${k === md ? ' on' : ''}" data-rm="${k}">${MODES[k].label}</button>`).join('')}</div>`;
+    // Today's daily race
+    const t = bd.today, rowsT = t.solved ? t.rows.map((x) => ({ x, html: famRow(b, x, clock(x.t), `${x.n}×${x.n}`, timeTag(x)) }))
+      : t.rows.map((x) => ({ x, html: famRow(b, x, '✓', 'solved it', '<i class="rold">time hidden</i>') }));
+    const todayTitle = `☀️ Today's ${mName(md)} daily`;
+    const todayNote = t.solved ? 'Sniff solves are listed without a rank. Resets tomorrow.' : '';
+    let todayCard = famCard('today', todayTitle, rowsT, b, t.solved ? '' : 'Nobody has solved it yet. Be first!', todayNote);
+    if (!t.solved) todayCard = todayCard.replace('</h4>', `</h4><p class="fhide">🙈 Times stay hidden until you solve it.</p><button class="cta fplay" id="f-play">Play today's puzzle ☀️</button>`);
+    // Fastest ever, per size
+    // Top 5 per size, plus your own row if you're further down.
+    const fastRows = bd.fastest.flatMap(({ n, rows }) => rows.filter((x, i) => i < 5 || x.p === b.me).map((x, i) => ({ x, html: `${i === 0 || famJust.fastest ? `<div class="fsz">${n}×${n}</div>` : ''}${famRow(b, x, clock(x.t), x.d ? `${shortDate(x.d)} ${x.k === 'daily' ? 'daily' : '(past day)'}` : '', timeTag(x))}` })));
+    const fastCard = famCard('fastest', '⏱️ Fastest ever', fastRows, b, 'Solve a daily (or a past day) without Sniff to get on it.', 'Dailies and past days, no Sniff. Mistakes are allowed and shown.');
+    // Clean streaks
+    const stRows = bd.streaks.map((x) => ({ x, html: famRow(b, x, `${x.cur}<span class="funit">now</span>`, `best ${x.best}`, '', null) }));
+    const stCard = famCard('streaks', '✨ Clean streaks', stRows, b, 'Solve a daily on its day to start one.', 'Dailies in a row, each on its day with no mistakes and no Sniff.');
+    // Pace
+    const pcRows = bd.pace.map((x) => ({ x, html: famRow(b, x, `${one(x.typical)}<span class="funit">s/step</span>`, `best ${one(x.best)} · ${x.count} solve${x.count === 1 ? '' : 's'}`) }));
+    const pcCard = famCard('pace', '🐾 Pace per step', pcRows, b, 'Solve any board without Sniff to get a pace.', 'Usually = the middle of your last 10 solves (seconds per logic step), so big and small boards compare fairly.');
+    const wait = famWaiting();
+    const foot = `<p class="ffoot">${famErr === 'net' ? '📴 Offline · ' : ''}Updated ${famTime(famAt)}${wait ? ` · ${wait} solve${wait === 1 ? '' : 's'} waiting to send` : ''}<br>On the board as <b>${esc(fam.name || '')}</b>${fam.clash ? ` · <span class="bad">“${esc(fam.clash)}” is taken; change Your name in Settings</span>` : ''}. Only solves since v1.53 count. Paw stats stay on your phone.</p>`;
+    body = gal + tabs + todayCard + fastCard + stCard + pcCard + foot;
+  }
+  $('records').innerHTML = top + body;
+  $('records').querySelector('.back').onclick = renderHome;
+  wireSwitch();
+  $('records').querySelectorAll('[data-rm]').forEach((x) => (x.onclick = () => { renderFamily(x.dataset.rm); $('records').scrollTop = 0; }));
+  $('records').querySelectorAll('[data-just]').forEach((x) => (x.onclick = () => { famJust[x.dataset.just] = !famJust[x.dataset.just]; renderFamily(md); }));
+  if ($('f-play')) $('f-play').onclick = () => { useMode(md); play(D(todayISO())); };
+  if ($('f-retry')) $('f-retry').onclick = () => { famTried = 0; renderFamily(md); };
+  wireJoin(() => renderFamily(md));
+  show('records');
+  if (famIn() && !famLoading && Date.now() - famTried > 30000) famLoad().then(() => { if (famView === 'fam' && $('records').classList.contains('on')) renderFamily(recMode); });
+}
+
+// An invite link (…#join=CODE, maybe &api=URL) opened the app. On an iPhone or iPad in a Safari tab, the
+// Home Screen app keeps separate saves, so offer to copy the invite instead of joining the Safari copy.
+function famLinkCheck() {
+  if (!/[#&]join=/.test(location.hash)) return;
+  const inv = parseInvite(location.hash);
+  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  if (inv) famInvite = inv;
+}
+const iosTab = () => (/iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) && !(navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);
+function famInviteSheet() {
+  const inv = famInvite;
+  if (isKid()) switchPlayer('main'); // the board is for the grown-up player
+  const link = `${location.origin}${location.pathname}#join=${encodeURIComponent(inv.code)}${inv.api ? `&api=${encodeURIComponent(inv.api)}` : ''}`;
+  if (famIn()) {
+    famInvite = null;
+    sheet(`<h3>You're on the family board 👪</h3><p>This phone is already on it as <b>${esc(fam.name || nm())}</b>.</p><button class="cta" id="fi-open">Open the board</button><button class="cta alt" id="fi-no">OK</button>`);
+    $('fi-open').onclick = () => { closeSheet(); famView = 'fam'; renderRecords(); };
+    $('fi-no').onclick = closeSheet;
+    return;
+  }
+  if (iosTab()) {
+    sheet(`<h3>Play from your Home Screen? 📱</h3><p>On iPhone and iPad, Corgidoku on the Home Screen keeps its own saves, separate from Safari.</p>
+      <p>If that's where you play: copy the invite, open Corgidoku from your Home Screen, then go to <b>🏆 Records → 👪 Family</b> and paste it.</p>
+      <button class="cta" id="fi-copy">📋 Copy invite</button><button class="cta alt" id="fi-here">I play here in Safari</button>`);
+    $('fi-copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('fi-copy').textContent = 'Copied ✓'; } catch { $('fi-copy').outerHTML = `<textarea class="code" readonly>${esc(link)}</textarea>`; } };
+    $('fi-here').onclick = () => famJoinSheet(inv);
+    return;
+  }
+  famJoinSheet(inv);
+}
+function famJoinSheet(inv, err = '') {
+  sheet(`<h3>Join the family board 👪</h3><p>Race the family on today's daily, fastest times, clean streaks and pace.</p>
+    <label class="flab">Your name on the board<input class="name" id="fj-name" maxlength="${NAME_MAX}" autocomplete="off" value="${esc(boardName(nm()))}"></label>
+    ${err ? `<p class="bad">${esc(err)}</p>` : ''}<button class="cta" id="fj-go">Join 🐾</button><button class="cta alt" id="fj-no">Not now</button>
+    <p class="wksmall">Your game stays on this phone. The board gets your solve times, mistakes and Sniffs, and your outfit.</p>`);
+  $('fj-no').onclick = () => { famInvite = null; closeSheet(); };
+  $('fj-go').onclick = async () => {
+    $('fj-go').disabled = true; $('fj-go').textContent = 'Joining…';
+    const r = await famJoin(`#join=${encodeURIComponent(inv.code)}${inv.api ? `&api=${encodeURIComponent(inv.api)}` : ''}`, $('fj-name').value);
+    if (!r.ok) return famJoinSheet(inv, famError(r.error, r.name));
+    famInvite = null; closeSheet(); famView = 'fam'; renderRecords();
+  };
 }
 
 // ---------- the climb ----------
@@ -1415,6 +1641,7 @@ function win() {
   G.best = G.best ? Math.min(G.best, G.elapsed) : G.elapsed;
   logWin();
   stopWild(); stopClock(); persist(); drawClock();
+  setTimeout(famSync, 1500); // the family board (v1.59): send it once the party has started; queued if offline
   // The best result pays once (v1.51): a replay pays only if it beats what was paid before.
   const earned = payout(db, G.pid, isKid());
   const got = syncUnlocks(db); // a milestone hold unlocks a scene, a summit also a frame
@@ -2291,7 +2518,8 @@ function settings() {
       <small>Everyone keeps their own progress.</small>
       <label class="toggle kidnm"><div>Kid 1 name<small>⭐ Blank = Holden</small></div><input type="text" class="name" id="s-kid1" maxlength="20" autocomplete="off" value="${esc(kidNames.holden || '')}" placeholder="Holden"></label>
       <label class="toggle kidnm"><div>Kid 2 name<small>🐙 Blank = Quentin</small></div><input type="text" class="name" id="s-kid2" maxlength="20" autocomplete="off" value="${esc(kidNames.quentin || '')}" placeholder="Quentin"></label></div>
-    ${isKid() ? '' : `<label class="toggle"><div>Your name<small>Shown on the home screen</small></div><input type="text" class="name" id="s-name" maxlength="20" autocomplete="off" value="${esc(nm())}"></label>`}
+    ${isKid() ? '' : `<label class="toggle"><div>Your name<small>Shown on the home screen${famIn() ? ' and the family board (first 12 letters)' : ''}</small></div><input type="text" class="name" id="s-name" maxlength="20" autocomplete="off" value="${esc(nm())}"></label>`}
+    ${famOn() ? `<button class="toggle srow" id="s-fam"><div>👪 Family board<small>${famIn() ? `On the board as ${esc(fam.name || '')}` : 'Join with the family code'}</small></div><span class="chev">›</span></button>` : ''}
     ${climbLevel() > 1 || Object.keys(db.progress).some((k) => k.startsWith(`${MODES[mode()].c}:`)) ? `<button class="cta alt" id="s-reclimb">🧗‍♀️ Restart ${MODES[mode()].climb}</button>` : ''}
     <label class="toggle"><div>Auto paw marks<small>Mark spots a new corgi rules out</small></div><input type="checkbox" id="s-auto" ${s.autoPaws ? 'checked' : ''}></label>
     <label class="toggle"><div>Relaxed mode<small>Mistakes never cost treats</small></div><input type="checkbox" id="s-relax" ${s.relaxed ? 'checked' : ''}></label>
@@ -2321,7 +2549,8 @@ function settings() {
     try { localStorage.setItem(NAMES_KEY, JSON.stringify(kidNames)); } catch {}
     save();
   };
-  $('s-done').onclick = () => { apply(); closeSheet(); renderHome(); };
+  $('s-done').onclick = () => { apply(); closeSheet(); renderHome(); famSync(); };
+  if ($('s-fam')) $('s-fam').onclick = () => { apply(); closeSheet(); famView = 'fam'; renderRecords(); famSync(); };
   $('s-motion').onclick = () => { apply(); motionPage(); };
   document.querySelectorAll('.players .pl').forEach((b) => (b.onclick = () => {
     apply();
@@ -2361,6 +2590,7 @@ initTricks({
   db: () => db, save, isKid, mode, modesFor, esc, show, sheet, closeSheet, renderHome, dressed, reduceMotion,
   todayISO, addDays, yardPerm, tapWindow, tapSlop, YARD_COLORS, YARD_NAMES,
 });
+famLinkCheck(); // an invite link (#join=…) opened the app: its sheet shows once home is up
 document.body.insertAdjacentHTML('afterbegin', artDefs); // the shared die-cut filter for every Cheddar
 // The paws' shared shape, clip, mask and gradients (one hidden svg), and their CSS (v1.47).
 document.body.insertAdjacentHTML('afterbegin', pawDefs());
@@ -2370,12 +2600,13 @@ if (reduceMotion()) for (const it of ITEMS) if (it.art.includes('<animate')) it.
 // Wild Week puzzles. Optional: if they can't load, the rest of the game still works.
 const wildLoad = fetch('wild.json').then((r) => r.json()).then((d) => { WDATA = d; }).catch(() => {});
 Promise.all([...Object.entries(MODES).map(([k, m]) => fetch(m.file).then((r) => r.json()).then((d) => { DATA[k] = d; })), wildLoad])
-  .then(() => { useMode(mode()); applyScene(); fillSteps(); renderHome(); homeSwipe(); modesFor().forEach((m) => ensureBonus(m)?.then?.(fillSteps)); loadLessons(); })
+  .then(() => { useMode(mode()); applyScene(); fillSteps(); renderHome(); homeSwipe(); famSync(); modesFor().forEach((m) => ensureBonus(m)?.then?.(fillSteps)); loadLessons(); })
   .catch(() => { $('home').innerHTML = '<p style="margin-top:40vh;font-weight:800">Cheddar couldn\'t find the puzzles. Check your connection and reopen.</p>'; });
 
 document.addEventListener('visibilitychange', () => {
   document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden && G && !G.solved && $('play').classList.contains('on')) persist();
-  if (!document.hidden) { unshift(); requestAnimationFrame(() => syncPaws(document.querySelector('.screen.on'))); } });
+  if (!document.hidden) { unshift(); requestAnimationFrame(() => syncPaws(document.querySelector('.screen.on'))); famSync(); } });
+window.addEventListener('online', () => famSync());
 // The window itself never scrolls (only .screen does). iOS can still nudge it, after the keyboard
 // closes or when the app comes back, and every screen then sits too high. Put it back.
 function unshift() { const se = document.scrollingElement; if (window.scrollY || (se && se.scrollTop)) window.scrollTo(0, 0); if (se) se.scrollTop = 0; document.body.scrollTop = 0; }
