@@ -373,15 +373,20 @@ Push 1 of the leaderboard plan (`claude/corgidoku-leaderboard-plan.md` in the Co
 
 Push 2 of the leaderboard plan: the current player's personal bests, built from `db.log` only (`records.js` does the math, `renderRecords()` in `app.js` draws it). Open it from the **🏆 Records** tile next to Day streak and Solved on home. Mode tabs at the top (the player's own modes). Every row shows Cheddar's head in the outfit worn at that solve (`fit`).
 
-- **Clean streak** (now / best): solves in a row, in log order, with no mistakes and no Sniff look or answer. Every kind counts (dailies, past days, Climb holds, re-climbs, Bonus Yards). Relaxed solves count (mistakes are still logged). Backfilled solves are skipped, so streaks start at v1.53.
+- **Clean streak** (now / best): **dailies only** (v1.58), each solved on its own date, in a row with no mistakes and no Sniff look or answer. Past days, Climb holds and Bonus Yards neither extend nor break it. Relaxed solves count (mistakes are still logged). Backfilled solves are skipped, so streaks start at v1.53.
 - **Fastest daily**, one row per board size: dailies and past days only, no Sniff; mistakes allowed and shown as a pink tag (a clean one gets a mint tag). Ties keep the earlier solve.
 - **Pace per step**: seconds ÷ grader steps (`st`), best ever and the median of the last 10. Every kind but Wild, no Sniff.
 - **The Climb as passes:** a hold's first entry is pass 1; each re-climb after Restart Climb (`rc: 1`) is the next pass. Each pass shows how high it got, and a lap table gives the total game-clock time to holds 5, 10, 15… The 👻 column is this pass minus the one before (mint = ahead). A lap with a missing time (a hold paid before v1.53 with no saved time) shows –.
+- **Kids (v1.58):** no Records for Chill; the tabs are Cozy and Hard. On Cozy they see only the clean streak and the Climb passes, with "Faster 👻 / Slower 👻" per lap instead of times. On Hard they see everything with times. Their ghost line on the win sheet is "faster / slower than your last climb" on Chill and Cozy, with times on Hard.
 - **Ghost line on the win sheet:** every 5th hold of a re-climb, "👻 Hold 10: 1:12 ahead of your last climb" with both times (`ghostLap`).
 - **How you play** (not ranked): taps and paws per corgi, paw accuracy with Auto paws on and off, wrong paws, paws back and Undos per solve, clean %. Accuracy shows both rules: the big number counts only Prime Paws on a corgi's spot (`pwx − pxb`, over Prime paws placed `pw − pwb`), and "all colors" counts every paw (`pwx / pw`). Only solves with full counters count (not backfilled, not `ps`).
 - **Solves from before v1.53** (`bf`) count for times only (fastest, pace, Climb laps) with a "before stats" tag or ≈, since their time could include a Sniff or replays.
 - **`pwb`** (new log field in v1.57): how many hand paws placed were brainstorm colors, so Prime accuracy has its own denominator. Entries before v1.57 use `pw`.
 - **Tests:** `node tools/records.test.mjs`; `node tools/records.pw.mjs` with `python3 -m http.server 8765` running here.
+
+## Weekly bonus welcome (v1.58)
+
+The weekly bonus (+50 coins for solving a daily, any mode, on its own day on 5 days of a Mon–Sun week; grown-ups only) now gets a welcome. On the **first open of each day**, home shows a sheet: "Good morning, Halina! ☀️", seven Mon–Sun pips (✓ done, ringed today, grey missed), "2 of 5 days this week. 3 more for 50. You can miss 2 more days." (or "Every day left counts!", or "the bonus will have to wait" when 5 can't be reached), and **Play today's puzzle** / **Later**. It doesn't show once the week's bonus is earned, and kids never see it. `weekPlan(db, today)` in `shop.js`; the day it last showed is `db.weekHi`. It comes after the other home sheets (welcome, raise, unlocks, Wild Week, paw news), so it never stacks on them.
 
 ## Wild Week (v1.31)
 

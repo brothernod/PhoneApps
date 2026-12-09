@@ -25,7 +25,7 @@ const dailyOf = (m, iso) => DATA[m].daily.find((x) => x.date === iso);
 
 const browser = await chromium.launch({ executablePath: arg('chrome', '/usr/bin/google-chrome') });
 const errors = [];
-const base = (extra = {}) => ({ seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, shopV: 3, coins: 500, settings: { mode: 'cozy', timer: true }, progress: {}, paid: {}, summits: {}, ...extra });
+const base = (extra = {}) => ({ weekHi: '9999-12-31', seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, shopV: 3, coins: 500, settings: { mode: 'cozy', timer: true }, progress: {}, paid: {}, summits: {}, ...extra });
 
 async function open(store, player = null) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });

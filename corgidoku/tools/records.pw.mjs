@@ -4,7 +4,8 @@
 // Checks: the 🏆 Records tile on home (bottom pills still on screen); the Records screen from a seeded
 // log matches records.js (streak, fastest per size with tags, pace, Climb passes and laps, play style);
 // mode tabs and empty states; Holden re-climbing the Chill Climb gets the ghost line on hold 5's win
-// sheet; the kid's Records; no console errors.
+// sheet; the kid's Records (Cozy and Hard only, no times on Cozy); the daily weekly-bonus welcome
+// (v1.58); no console errors.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +22,7 @@ const sol = (p) => [...p.s].map(Number);
 
 const browser = await chromium.launch({ executablePath: arg('chrome', '/usr/bin/google-chrome') });
 const errors = [];
-const base = (extra = {}) => ({ seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, shopV: 3, coins: 500, settings: { mode: 'cozy', timer: true }, progress: {}, paid: {}, summits: {}, uid: '0123456789abcdef', ...extra });
+const base = (extra = {}) => ({ weekHi: '9999-12-31', seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, shopV: 3, coins: 500, settings: { mode: 'cozy', timer: true }, progress: {}, paid: {}, summits: {}, uid: '0123456789abcdef', ...extra });
 
 async function open(store, player = null) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
@@ -70,9 +71,9 @@ const LOG = [
   await page.click('#go-rec');
   await page.waitForSelector('#records.on .rcard');
   assert.match(await page.locator('.rhero').innerText(), /24 Cozy solves logged/);
-  // Streak: backfilled skipped; the Sniff on Dec 3 broke it; then 1 + 6 re-climbs + 1 = 8 now.
-  assert.deepEqual([R.streak.cur, R.streak.best], [8, 8]);
-  assert.deepEqual(await texts(page, '.rpair b'), ['8', '8']);
+  // Streak (dailies on their day only): Dec 1 clean, Dec 2 mistakes, Dec 3 a Sniff, Dec 7 clean = 1 now, best 1.
+  assert.deepEqual([R.streak.cur, R.streak.best, R.streak.n], [1, 1, 4]);
+  assert.deepEqual(await texts(page, '.rpair b'), ['1', '1']);
   // Fastest per size: 6×6 1:11 clean, 7×7 the backfilled 2:21 (marked), 8×8 4:20 with 2 mistakes.
   const rows = await card(page, 1).locator('.rrow').allInnerTexts();
   assert.equal(rows.length, 3);
@@ -102,7 +103,7 @@ const LOG = [
   // Hard has nothing yet: every empty state shows.
   await page.click('[data-rm="hard"]');
   const hard = await page.locator('#records').innerText();
-  assert.match(hard, /0 Hard solves logged[\s\S]*starts with your next solve[\s\S]*Solve a daily[\s\S]*see your pace[\s\S]*Climb a hold[\s\S]*after your next solve/);
+  assert.match(hard, /0 Hard solves logged[\s\S]*starts with your next daily[\s\S]*Solve a daily[\s\S]*see your pace[\s\S]*Climb a hold[\s\S]*after your next solve/);
   await page.click('[data-rm="extreme"]');
   assert.match(await card(page, 1).innerText(), /10×10[\s\S]*15:00[\s\S]*1 mistake/);
   await page.click('#records .back');
@@ -117,7 +118,11 @@ const LOG = [
   const pass2 = Array.from({ length: 4 }, (_, i) => ({ ...pass1[i], t: 20, m: 0, rc: 1, at: '2026-12-08T10:00:00.000Z' }));
   const progress = Object.fromEntries(pass2.map((e) => [e.id, { solved: true, solvedAt: '2026-12-08', best: 20, lg: 1, mistakes: 0, hints: 0 }]));
   const paid = Object.fromEntries(pass1.map((e) => [e.id, 15]));
-  const kid = base({ settings: { mode: 'kids', relaxed: true, timer: false, easyTap: true, dressBoard: true }, coins: 100, log: [...pass1, ...pass2], progress, paid });
+  // Cozy for the kid: a first pass to hold 5 at 60 s a hold, a re-climb at 20 s, and one clean daily.
+  const cz1 = Array.from({ length: 5 }, (_, i) => ({ ...pass1[i], id: `c:${i + 1}`, md: 'cozy' }));
+  const cz2 = cz1.map((e) => ({ ...e, t: 20, m: 0, rc: 1 }));
+  const czd = { ...pass1[0], id: 'd:2026-12-07', md: 'cozy', k: 'daily', m: 0, t: 90 };
+  const kid = base({ settings: { mode: 'kids', relaxed: true, timer: false, easyTap: true, dressBoard: true }, coins: 100, log: [...cz1, ...pass1, ...pass2, ...cz2, czd], progress, paid });
   const { ctx, page } = await open({ 'corgidoku:v1': base(), [K]: kid }, 'holden');
   await page.click('#go-climb');
   await page.locator('.hold[data-i="5"]').click(); await page.waitForSelector('#board > *');
@@ -131,8 +136,8 @@ const LOG = [
   const g = ghostLap(D.log, e);
   assert.ok(g && g.pass === 2 && g.then === 300 && g.diff < 0, 'ahead of pass 1');
   const line = await page.locator('.ghostl').innerText();
-  assert.match(line, /👻 Hold 5: .* ahead of your last climb/);
-  assert.ok(line.includes('vs 5:00'), line);
+  assert.match(line, /👻 Hold 5: faster than your last climb!/);
+  assert.ok(!/\d:\d\d/.test(line), `no times for a kid on Chill: ${line}`);
   await page.screenshot({ path: `${OUT}/4-kid-ghost.png` });
   // Hold 6 is not a lap: no ghost line.
   await page.click('#next'); await page.waitForSelector('#board > *');
@@ -144,12 +149,51 @@ const LOG = [
   await page.click('#go-rec');
   await page.waitForSelector('#records.on .rcard');
   const tabs = await texts(page, '#records [data-rm]');
-  assert.deepEqual(tabs.map((t) => t.trim()), ['🐣 Chill', '🌈 Cozy', '🔥 Hard'], "the kid's modes");
-  const climb = await card(page, 3).innerText();
-  assert.match(climb, /The Chill Climb[\s\S]*Pass 1[\s\S]*6 of 40[\s\S]*Pass 2[\s\S]*6 of 40/);
-  assert.match(await card(page, 0).innerText(), /6\s*Now\s*6\s*Best/i, 'pass 1 had mistakes; the re-climb is 6 clean in a row');
+  assert.deepEqual(tabs.map((t) => t.trim()), ['🌈 Cozy', '🔥 Hard'], 'no Chill Records for kids; opens on Cozy');
+  assert.equal(await page.locator('#records [data-rm="cozy"].on').count(), 1);
+  assert.equal(await page.locator('#records .rcard').count(), 2, 'kid on Cozy: streak and Climb only');
+  assert.match(await card(page, 0).innerText(), /1\s*Now\s*1\s*Best/i, 'one clean daily (Climb holds are not in the streak)');
+  const climb = await card(page, 1).innerText();
+  assert.match(climb, /The Climb[\s\S]*Pass 1[\s\S]*5 of 60[\s\S]*Pass 2[\s\S]*5 of 60[\s\S]*Faster 👻/);
+  assert.ok(!/\d:\d\d/.test(climb), `no times on a kid's Cozy: ${climb}`);
   await page.screenshot({ path: `${OUT}/5-kid-records.png` });
+  await page.click('[data-rm="hard"]');
+  assert.equal(await page.locator('#records .rcard').count(), 5, 'kid on Hard: everything, with times');
   await ctx.close();
+}
+
+// ---------- 3. the daily weekly-bonus welcome (v1.58): grown-ups, first open of the day ----------
+{
+  const pad = (x) => String(x).padStart(2, '0'), d0 = new Date(), TODAY = `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`;
+  const dow = (new Date(TODAY + 'T00:00:00Z').getUTCDay() + 6) % 7;
+  const ago = (k) => new Date(Date.parse(TODAY + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10);
+  // Every earlier day this week solved on its day (so the bonus is never already earned by Thursday... cap at 4).
+  const progress = {};
+  for (let k = 1; k <= Math.min(dow, 4); k++) progress[`d:${ago(k)}`] = { solved: true, solvedAt: ago(k), best: 60, lg: 1 };
+  const done = Math.min(dow, 4);
+  const { ctx, page } = await open({ 'corgidoku:v1': base({ weekHi: undefined, progress }) });
+  await page.waitForSelector('.wkpips');
+  assert.equal(await page.locator('.wkp').count(), 7);
+  assert.equal(await page.locator('.wkp.done').count(), done);
+  assert.equal(await page.locator('.wkp.today').count(), 1);
+  const text = await page.locator('#sheet').innerText();
+  assert.match(text, /Good (morning|afternoon|evening), Halina!/);
+  if (done) assert.match(text, new RegExp(`${done} of 5\\s*days this week`));
+  await page.screenshot({ path: `${OUT}/6-weekly-welcome.png` });
+  await page.click('#wk-go');
+  await page.waitForSelector('#board > *');
+  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem('corgidoku:v1')).weekHi)), TODAY);
+  await page.reload(); await page.waitForSelector('#go-climb'); await page.waitForTimeout(400);
+  assert.equal(await page.locator('.wkpips').count(), 0, 'once a day');
+  await ctx.close();
+  // Already earned this week: no sheet, but the day is marked. A kid never sees it.
+  const wk = (() => { const d = new Date(TODAY + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - dow + 3); const y = d.getUTCFullYear(); return `${y}-W${pad(Math.ceil(((d - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7))}`; })();
+  const o2 = await open({ 'corgidoku:v1': base({ weekHi: undefined, weeks: { [wk]: 1 } }) });
+  assert.equal(await o2.page.locator('.wkpips').count(), 0, 'earned: no welcome');
+  await o2.ctx.close();
+  const o3 = await open({ 'corgidoku:v1': base(), 'corgidoku:v1:holden': base({ weekHi: undefined, settings: { mode: 'kids' } }) }, 'holden');
+  assert.equal(await o3.page.locator('.wkpips').count(), 0, 'kids: no weekly');
+  await o3.ctx.close();
 }
 
 await browser.close();

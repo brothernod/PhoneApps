@@ -1,7 +1,7 @@
 import { decodeRegions, decodeSolution, transformBoard, sniff, rng, grade } from './engine.js';
 import { logDefaults, backfillLog, fillLog, logSolve, newCounts, pawDiff, tapOffGrace, notePaws, undoPaws } from './stats.js';
 import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still } from './art.js';
-import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount } from './shop.js';
+import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, weekPlan, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount } from './shop.js';
 import { recordsFor, ghostLap, paceOf, CLIMB_OF } from './records.js';
 import { PAWS, EDGES, MOTIONS, pawSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
 import { winStats, weekStats, winText, weekText, drawWinCard, drawWeekCard } from './share.js';
@@ -9,7 +9,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.57'; // bump with CACHE in sw.js on every release
+const VERSION = '1.58'; // bump with CACHE in sw.js on every release
 const YARD_COLORS = ['#FFA8D2', '#C9AEFF', '#93D7FF', '#93F0C8', '#FFE77A', '#FFBE8F', '#FF9C9C', '#EFB2F7', '#86E6EA', '#CDF78A'];
 const YARD_NAMES = ['pink', 'purple', 'blue', 'mint', 'yellow', 'orange', 'red', 'lavender', 'teal', 'lime']; // how Sniff names each yard color
 // Yard colors are shuffled per puzzle (v1.31). Every shipped board grew yard k from row k's corgi, so
@@ -400,6 +400,28 @@ function renderHome() {
   else if (unlocked.length) { const u = unlocked; unlocked = []; unlockSheet(u); }
   else if (showWild() && !db.seenWild) wildIntro();
   else if (!db.seenPaws && !pawNewsShown) pawNews();
+  else if (!isKid() && (db.weekHi || '') < t) weekHi(t);
+}
+
+// The daily welcome (v1.58, Jonathan): on the first open of each day, grown-ups see how far along this
+// week's 5-of-7 bonus is. Not once it's earned for the week; kids have no weekly bonus.
+const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+function weekHi(t = todayISO()) {
+  db.weekHi = t; save();
+  const w = weekPlan(db, t);
+  if (w.earned) return;
+  const h = new Date().getHours(), hello = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening', icon = h < 12 ? '☀️' : h < 17 ? '🌤️' : '🌙';
+  const pips = w.days.map((d, i) => `<span class="wkp ${d.state}"><i>${d.state === 'done' ? '✓' : ''}</i><small>${DOW[i]}</small></span>`).join('');
+  const spare = w.left - w.need, s = (k) => (k === 1 ? '' : 's');
+  const line = !w.possible ? `<b>${w.done} of ${w.goal}</b> days this week, so the bonus will have to wait. A fresh week starts Monday!`
+    : w.done === 0 && w.left === 7 ? `New week! Solve a daily on <b>${w.goal} of 7 days</b> for <b>${coin(w.coins)}</b>. You can miss two.`
+    : `<b>${w.done} of ${w.goal}</b> days this week. ${w.need} more for <b>${coin(w.coins)}</b>. ${spare ? `You can miss ${spare} more day${s(spare)}.` : 'Every day left counts!'}`;
+  const todo = !prog(D(t))?.solved;
+  sheet(`<h3>${hello}, ${esc(nm())}! ${icon}</h3><div class="wkpips">${pips}</div><p>${line}</p>
+    <p class="wksmall">Any mode's daily counts, solved on its own day.</p>
+    ${todo ? '<button class="cta" id="wk-go">Play today\'s puzzle ☀️</button>' : ''}<button class="cta${todo ? ' alt' : ''}" id="wk-later">${todo ? 'Later' : 'OK'}</button>`);
+  if (todo) $('wk-go').onclick = () => { closeSheet(); play(D(t)); };
+  $('wk-later').onclick = closeSheet;
 }
 
 // "New: paws in the closet!" (v1.47): a pop-up on home, once per launch, until the player has opened
@@ -562,15 +584,21 @@ const pct = (x) => (x == null ? '–' : `${Math.round(x * 100)}%`);
 const one = (x) => (x == null ? '–' : (Math.round(x * 10) / 10).toLocaleString('en-US'));
 const signed = (d) => `${d < 0 ? '−' : '+'}${clock(Math.abs(d))}`;
 let recMode = null;
-function renderRecords(md = recMode && modesFor().includes(recMode) ? recMode : mode()) {
+// Kids have no Records for Chill (Jonathan, v1.58): theirs start at Cozy. Kids see times only on Hard;
+// on Cozy they get the streak and the Climb passes, and the ghost says faster/slower with no numbers.
+const recModes = () => modesFor().filter((k) => !(isKid() && k === 'kids'));
+const timedFor = (m) => !isKid() || m === 'hard';
+function renderRecords(md) {
+  const ms = recModes();
+  md ||= ms.includes(recMode) ? recMode : ms.includes(mode()) ? mode() : ms[0];
   recMode = md;
   const name = (k) => (k === 'kids' ? 'chill' : k); // records.js uses the log's mode names
-  const r = recordsFor(db.log, name(md)), kid = isKid();
-  const tabs = modesFor().map((k) => `<button class="mode${k === md ? ' on' : ''}" data-rm="${k}">${MODES[k].label}</button>`).join('');
+  const r = recordsFor(db.log, name(md)), timed = timedFor(md);
+  const tabs = ms.map((k) => `<button class="mode${k === md ? ' on' : ''}" data-rm="${k}">${MODES[k].label}</button>`).join('');
   // Clean streak
   const streakCard = `<div class="rcard"><h4>✨ Clean streak</h4>
     <div class="rpair"><div><b>${r.streak.cur}</b><span>Now</span></div><div><b>${r.streak.best}</b><span>Best</span></div></div>
-    <small>Solves in a row with no mistakes and no Sniff${r.streak.n ? '' : ' · starts with your next solve'}</small></div>`;
+    <small>Dailies in a row, each solved on its day with no mistakes and no Sniff${r.streak.n ? '' : ' · starts with your next daily'}</small></div>`;
   // Fastest dailies by size
   const fastRows = r.fastest.map(({ n, e }) => `<div class="rrow">${fitHead(e.fit)}<b class="rsz">${n}×${n}</b>
       <div class="rmid"><b>${clock(e.t)}</b><span>${entryName(e)}</span></div><div class="rtags">${mistakeTag(e)}${oldTag(e)}</div></div>`).join('');
@@ -592,7 +620,11 @@ function renderRecords(md = recMode && modesFor().includes(recMode) ? recMode : 
       <div class="rbarw"><div class="rbarf" style="width:${Math.min(100, (p.top / total) * 100)}%"></div></div>
       <b>${p.count >= total ? 'Summit! 🏔️' : `${p.top} of ${total}`}</b></div>`).join('');
     const showPasses = ps.slice(-2), laps = last.laps.length || prev?.laps.length ? Math.max(...showPasses.map((p) => p.laps.length)) : 0;
-    if (laps) {
+    if (laps && !timed) {
+      // Kids on Cozy: no times, just faster or slower than the last pass at each lap.
+      const rows = last.laps.filter((l) => l.diff != null).map((l) => `<tr><td>${l.hold}</td><td class="${l.diff <= 0 ? 'ahead' : 'behind'}">${l.diff < 0 ? 'Faster 👻' : l.diff > 0 ? 'Slower 👻' : 'Tied 👻'}</td></tr>`);
+      if (rows.length) climbCard += `<table class="rlaps"><tr><th>Hold</th><th>Pass ${last.pass} vs ${prev.pass}</th></tr>${rows.join('')}</table>`;
+    } else if (laps) {
       const head = `<tr><th>Hold</th>${showPasses.map((p) => `<th>${ps.length > 1 ? `Pass ${p.pass}` : 'Time'}</th>`).join('')}${prev ? '<th>👻</th>' : ''}</tr>`;
       const rows = [];
       for (let i = 0; i < laps; i++) {
@@ -617,8 +649,8 @@ function renderRecords(md = recMode && modesFor().includes(recMode) ? recMode : 
     : '<p class="rnone">Your play style shows up after your next solve.</p>'}</div>`;
   $('records').innerHTML = `<div class="bar"><button class="back">‹</button><h2>🏆 Records</h2><span class="ghost"></span></div>
     <div class="rhero">${cheddarHead(headLook())}<div><b>${esc(nm())}</b><span>${r.total} ${MODES[md].label.split(' ')[1]} solve${r.total === 1 ? '' : 's'} logged</span></div></div>
-    <div class="modes${modesFor().length > 2 ? ' three' : ''} rmodes">${tabs}</div>
-    ${streakCard}${fastCard}${paceCard}${climbCard}${kid && !s.solves ? '' : styleCard}`;
+    <div class="modes${ms.length > 2 ? ' three' : ''} rmodes">${tabs}</div>
+    ${timed ? streakCard + fastCard + paceCard + climbCard + styleCard : streakCard + climbCard}`;
   $('records').querySelector('.back').onclick = renderHome;
   $('records').querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { renderRecords(b.dataset.rm); $('records').scrollTop = 0; }));
   show('records');
@@ -1452,6 +1484,8 @@ function logWin() {
 function ghostLine() {
   const g = G.logged && ghostLap(db.log, G.logged);
   if (!g) return '';
+  const m = modeOf(String(G.pid).split(':')[0]);
+  if (!timedFor(m)) return `<div class="ghostl">👻 Hold ${g.hold}: <b>${g.diff < 0 ? 'faster than' : g.diff > 0 ? 'slower than' : 'tied with'}</b> your last climb${g.diff < 0 ? '!' : ''}</div>`;
   const d = Math.abs(g.diff), how = g.diff < 0 ? `${clock(d)} ahead of` : g.diff > 0 ? `${clock(d)} behind` : 'tied with';
   return `<div class="ghostl">👻 Hold ${g.hold}: <b>${how}</b> your last climb<span>${clock(g.now)} vs ${g.bf ? '≈' : ''}${clock(g.then)}</span></div>`;
 }

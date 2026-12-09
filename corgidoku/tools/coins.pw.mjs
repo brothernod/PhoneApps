@@ -21,7 +21,7 @@ const sol = (p) => [...p.s].map(Number);
 const browser = await chromium.launch({ executablePath: arg('chrome', '/usr/bin/google-chrome') });
 const errors = [];
 const solved = (m = 0) => ({ solved: true, solvedAt: '2026-12-01', mistakes: m, cells: '', best: 60 });
-const base = (extra = {}) => ({ seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, shopV: 3, coins: 500, scenes: ['lawn', 'beach', 'ocean', 'autumn', 'lava', 'snowy', 'night', 'aurora', 'canyon', 'clouds', 'space'], frames: [], settings: { mode: 'extreme', timer: false }, progress: {}, paid: {}, summits: {}, ...extra });
+const base = (extra = {}) => ({ weekHi: '9999-12-31', seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, shopV: 3, coins: 500, scenes: ['lawn', 'beach', 'ocean', 'autumn', 'lava', 'snowy', 'night', 'aurora', 'canyon', 'clouds', 'space'], frames: [], settings: { mode: 'extreme', timer: false }, progress: {}, paid: {}, summits: {}, ...extra });
 
 async function open(store, player = null) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });

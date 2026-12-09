@@ -2,6 +2,9 @@
 // Pure functions over db.log (see stats.js), no DOM, no storage: node tools/records.test.mjs
 //
 // Jonathan's calls (2026-12-08):
+//   - Clean streaks are dailies only, solved on their date (v1.58).
+//   - Kids have no Chill Records; Cozy shows no times (streak and Climb passes, ghost faster/slower);
+//     Hard shows times (v1.58, in app.js).
 //   - Relaxed solves count everywhere (mistakes are still logged, so clean streaks stay honest).
 //   - Backfilled solves (bf: 1, from before v1.53) count for times only (fastest, pace, Climb laps),
 //     marked "before stats"; never for streaks or paw stats.
@@ -20,13 +23,13 @@ export const sniffFree = (e) => !!e.bf || (!(e.sl | 0) && !(e.sa | 0));
 export const isClean = (e) => !e.bf && !(e.m | 0) && !(e.sl | 0) && !(e.sa | 0);
 const ofMode = (log, md) => (log || []).filter((e) => e && e.md === md);
 
-// Clean streaks: the current and best run of clean solves, in the order they were logged (any kind:
-// dailies, past days, Climb holds and re-climbs, Bonus Yards). Backfilled entries are skipped, so
-// streaks start at v1.53.
+// Clean streaks: the current and best run of clean dailies, in the order they were logged. Only a daily
+// solved on its own date counts (k 'daily', Jonathan v1.58); past days, Climb holds, Bonus Yards and Wild
+// neither extend nor break it. Backfilled entries are skipped, so streaks start at v1.53.
 export function streaks(log, md) {
   let cur = 0, best = 0, n = 0;
   for (const e of ofMode(log, md)) {
-    if (e.bf) continue;
+    if (e.bf || e.k !== 'daily') continue;
     n++;
     if (isClean(e)) { cur++; if (cur > best) best = cur; } else cur = 0;
   }

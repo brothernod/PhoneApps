@@ -1,7 +1,7 @@
 // Coin tuning (v1.51; kids' rates raised in v1.52): node tools/coins.test.mjs
 // The plan is claude/corgidoku-coin-tuning-plan.md in the Corgidoku project.
 import assert from 'node:assert/strict';
-import { payFor, payout, holdPay, mistakePct, summitBonus, topUp, backPay, resetClimb, bonusOpen, sniffPrice, shopDefaults, oldCoinsFor, CLIMB_HOLDS, RATES, SHOP_V } from '../shop.js';
+import { payFor, payout, holdPay, mistakePct, summitBonus, topUp, backPay, resetClimb, bonusOpen, sniffPrice, shopDefaults, oldCoinsFor, CLIMB_HOLDS, RATES, SHOP_V, weekPlan } from '../shop.js';
 
 const fresh = () => { const db = { progress: {} }; shopDefaults(db); return db; };
 const solve = (db, pid, kid, mistakes = 0, at = '2026-12-08') => { db.progress[pid] = { solved: true, solvedAt: at, mistakes }; return payout(db, pid, kid); };
@@ -214,5 +214,25 @@ const oldPlayer = (kid) => {
   // The top-up compares with the old rate incl. the clean bonus (2 + 3 = 5) vs Hard hold 3's new 4: no raise.
   assert.equal(t.coins, Math.max(0, holdPay('hc', 3) - oldCoinsFor('hc:3', p.progress['hc:3'], false)));
   assert.equal(p.paid['hc:3'], 5);
+}
+// ---------- the weekly welcome's plan (v1.58): week of Mon 2026-12-07 ----------
+{
+  const solved = (d) => ({ solved: true, solvedAt: d });
+  // Mon Cozy, Mon Hard (same day), Tue Extreme on its day, Wed a past day solved late (doesn't count).
+  const db = { progress: { 'd:2026-12-07': solved('2026-12-07'), 'hd:2026-12-07': solved('2026-12-07'), 'xd:2026-12-08': solved('2026-12-08'), 'd:2026-12-01': solved('2026-12-09'), 'c:4': solved('2026-12-09') }, weeks: {} };
+  const w = weekPlan(db, '2026-12-09'); // Wednesday
+  assert.equal(w.week, '2026-W50');
+  assert.deepEqual(w.days.map((d) => d.state), ['done', 'done', 'today', 'ahead', 'ahead', 'ahead', 'ahead']);
+  assert.deepEqual(w.days.map((d) => d.date), ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']);
+  assert.deepEqual([w.done, w.need, w.left, w.possible, w.earned, w.coins, w.goal], [2, 3, 5, true, false, 50, 5]);
+  const sat = weekPlan(db, '2026-12-12');
+  assert.deepEqual(sat.days.map((d) => d.state), ['done', 'done', 'missed', 'missed', 'missed', 'today', 'ahead']);
+  assert.deepEqual([sat.need, sat.left, sat.possible], [3, 2, false], 'Saturday with 2 days: not this week');
+  db.progress['d:2026-12-12'] = solved('2026-12-12');
+  assert.equal(weekPlan(db, '2026-12-12').days[5].state, 'done', "today's daily done");
+  const mon = weekPlan({ progress: {} }, '2026-12-14');
+  assert.deepEqual([mon.week, mon.done, mon.need, mon.left, mon.days[0].state], ['2026-W51', 0, 5, 7, 'today']);
+  assert.equal(weekPlan({ progress: {}, weeks: { '2026-W51': 1 } }, '2026-12-16').earned, true);
+  assert.equal(weekPlan({ progress: {} }, '2027-01-03').days[0].date, '2026-12-28', 'a week across the new year');
 }
 console.log('coin tests passed');

@@ -216,6 +216,23 @@ export function weekDays(progress, week) {
   return days.size;
 }
 
+// This week's progress toward the weekly bonus (v1.58, for the daily welcome sheet). today = local ISO date.
+// days: Mon..Sun with state 'done' (a daily solved on its day), 'today', 'missed' or 'ahead'.
+// need = days still needed; left = days left including today; earned = the bonus was paid this week;
+// possible = need <= left.
+export function weekPlan(db, today) {
+  const wk = isoWeek(today), d0 = new Date(today + 'T00:00:00Z'), dow = (d0.getUTCDay() + 6) % 7;
+  const done = new Set();
+  for (const [pid, p] of Object.entries(db.progress || {})) if (p?.solved && onDay(pid, p) && isoWeek(p.solvedAt) === wk) done.add(p.solvedAt);
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const iso = new Date(d0.getTime() + (i - dow) * 864e5).toISOString().slice(0, 10);
+    days.push({ date: iso, state: done.has(iso) ? 'done' : i === dow ? 'today' : i < dow ? 'missed' : 'ahead' });
+  }
+  const need = Math.max(0, RATES.weeklyDays - done.size), left = 7 - dow;
+  return { week: wk, days, done: done.size, need, left, earned: !!db.weeks?.[wk], possible: need <= left, coins: RATES.weekly, goal: RATES.weeklyDays };
+}
+
 // Fresh shop fields for a player db. Additive: old keys are never touched.
 export function shopDefaults(db) {
   db.coins ??= 0; db.paid ??= {}; db.summits ??= {}; db.weeks ??= {}; db.owned ??= []; db.worn ??= {}; db.scenes ??= []; db.frames ??= [];

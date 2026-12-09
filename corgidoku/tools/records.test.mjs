@@ -20,20 +20,23 @@ assert.ok(!isClean({ id: 'd:1', md: 'cozy', t: 90, bf: 1 }), 'a backfilled solve
 assert.ok(sniffFree({ id: 'd:1', bf: 1 }), 'a backfilled time counts for times');
 assert.ok(isClean(E('d:1', { rx: 1 })), 'Relaxed counts (Jonathan)');
 
-// ---------- streaks ----------
+// ---------- streaks: dailies solved on their day only (v1.58) ----------
 {
   const log = [
     { id: 'd:a', md: 'cozy', k: 'daily', t: 50, bf: 1 }, { id: 'd:b', md: 'cozy', k: 'daily', t: 60, bf: 1 }, // skipped
-    E('d:1'), E('d:2'), E('c:1'), E('d:3', { m: 1 }), // run of 3, broken
+    E('d:1'), E('d:2'), E('c:1', { m: 2 }), E('d:3', { m: 1 }), // run of 2 (a messy hold doesn't break it), then broken
     E('hd:1'), // other mode: doesn't break Cozy's run
-    E('d:4'), E('c:2', { rc: 1 }), E('b:1'), E('d:5', { rx: 1 }), // run of 4 (a re-climb and a Relaxed solve count)
+    E('d:4'), E('c:2', { rc: 1 }), E('b:1', { sl: 1 }), E('d:5', { rx: 1 }), E('d:9', { k: 'past', m: 3 }), // 2 again: Relaxed counts; past days, holds and yards don't
   ];
-  assert.deepEqual(streaks(log, 'cozy'), { cur: 4, best: 4, n: 8 });
-  log.push(E('d:6', { sa: 1 }));
-  assert.deepEqual(streaks(log, 'cozy'), { cur: 0, best: 4, n: 9 }, 'a Sniff answer breaks it');
-  log.push(E('d:7'));
-  assert.deepEqual(streaks(log, 'cozy'), { cur: 1, best: 4, n: 10 });
+  assert.deepEqual(streaks(log, 'cozy'), { cur: 2, best: 2, n: 5 });
+  log.push(E('d:6'), E('d:7'));
+  assert.deepEqual(streaks(log, 'cozy'), { cur: 4, best: 4, n: 7 });
+  log.push(E('d:8', { sa: 1 }));
+  assert.deepEqual(streaks(log, 'cozy'), { cur: 0, best: 4, n: 8 }, 'a Sniff answer breaks it');
+  log.push(E('d:10'));
+  assert.deepEqual(streaks(log, 'cozy'), { cur: 1, best: 4, n: 9 });
   assert.deepEqual(streaks(log, 'hard'), { cur: 1, best: 1, n: 1 });
+  assert.deepEqual(streaks([E('c:1'), E('c:2')], 'cozy'), { cur: 0, best: 0, n: 0 }, 'Climb holds alone make no streak');
   assert.deepEqual(streaks([], 'cozy'), { cur: 0, best: 0, n: 0 });
   assert.deepEqual(streaks(undefined, 'cozy'), { cur: 0, best: 0, n: 0 });
 }
@@ -136,7 +139,7 @@ assert.ok(isClean(E('d:1', { rx: 1 })), 'Relaxed counts (Jonathan)');
 // ---------- all of it, and pwb from the real counters ----------
 {
   const r = recordsFor([E('d:1'), E('c:1'), E('hd:1')], 'cozy');
-  assert.deepEqual([r.md, r.total, r.streak.cur, r.fastest.length, r.pace.count, r.climb.length, r.play.solves], ['cozy', 2, 2, 1, 2, 1, 2]);
+  assert.deepEqual([r.md, r.total, r.streak.cur, r.fastest.length, r.pace.count, r.climb.length, r.play.solves], ['cozy', 2, 1, 1, 2, 1, 2]);
   // pwb counts brainstorm paws placed, and the tap-off grace takes one back.
   const ct = newCounts(), n = 4, sol = [1, 3, 0, 2], before = Array(16).fill(0);
   const after = before.slice(); after[0] = 5; after[1] = 6; after[2] = 1; // two brainstorm, one Prime (cell 1 = row 0's corgi)
