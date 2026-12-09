@@ -52,14 +52,23 @@ export function pawDiff(ct, before, after, sol, n, { sign = 1, adds = true } = {
   return ct;
 }
 
-// The Undo grace window (v1.54, Jonathan): an Undo within UNDO_GRACE_MS of a paw tap or drag cancels
-// that move's paws as if they were never placed (a finger can't always drag a straight line). Later
-// Undos count as taking paws back. move = { at, before, after } (the board around the last tap or drag).
-// Returns true if the grace applied (the caller then skips counting the Undo's removals).
-export const UNDO_GRACE_MS = 2000;
-export function undoGrace(ct, move, cells, sol, n, now) {
-  if (!move || now - move.at > UNDO_GRACE_MS || move.after.length !== cells.length || move.after.some((v, i) => Number(v) !== Number(cells[i]))) return false;
-  pawDiff(ct, move.before, move.after, sol, n, { sign: -1 });
+// The tap-off grace (v1.55, Jonathan): tapping off a hand paw within TAPOFF_GRACE_MS of putting it down
+// (by a tap or a swipe) cancels it as if it was never placed: no pw, pwx, pxb, and no pwr. It covers misclicks
+// and crooked finger drags. Undo, Clear paws and the swatch clear get no grace.
+// recent = { cell: { at, v } }, the hand paws placed lately (notePaws keeps it).
+export const TAPOFF_GRACE_MS = 2000;
+export function notePaws(recent, before, after, now) {
+  for (let i = 0; i < after.length; i++) if (!isPaw(Number(before[i])) && isPaw(Number(after[i]))) recent[i] = { at: now, v: Number(after[i]) };
+  return recent;
+}
+// Returns true if the grace applied (the caller then skips counting the tap).
+export function tapOffGrace(ct, recent, i, sol, n, now) {
+  const r = recent?.[i];
+  if (!r) return false;
+  delete recent[i];
+  if (now - r.at > TAPOFF_GRACE_MS) return false;
+  ct.pw--;
+  if (sol[Math.floor(i / n)] === i % n) { ct.pwx--; if (r.v >= 5) ct.pxb--; }
   return true;
 }
 

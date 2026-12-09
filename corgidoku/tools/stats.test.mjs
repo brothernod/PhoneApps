@@ -3,7 +3,7 @@
 // a puzzle's progress keeps its counters (ct) and its logged flag (lg) through Start over and Snack break.
 // tools/stats.pw.mjs checks the same flows in the real app.
 import assert from 'node:assert/strict';
-import { logDefaults, backfillLog, fillLog, logSolve, solveEntry, newCounts, pawDiff, undoGrace, UNDO_GRACE_MS, makeUid, kindOfPid, modeOfPid, fitOf } from '../stats.js';
+import { logDefaults, backfillLog, fillLog, logSolve, solveEntry, newCounts, pawDiff, tapOffGrace, notePaws, TAPOFF_GRACE_MS, makeUid, kindOfPid, modeOfPid, fitOf } from '../stats.js';
 import { resetClimb, shopDefaults } from '../shop.js';
 
 // ---------- uid ----------
@@ -168,31 +168,27 @@ const freshDb = () => { const db = { progress: {} }; shopDefaults(db); logDefaul
 }
 { const db = { progress: {} }; assert.equal(backfillLog(db), 0); assert.deepEqual(db.log, []); assert.match(db.uid, /^[0-9a-f]{16}$/); }
 
-// ---------- the Undo grace window (v1.54) ----------
+// ---------- the tap-off grace (v1.55) ----------
 {
-  assert.equal(UNDO_GRACE_MS, 2000);
+  assert.equal(TAPOFF_GRACE_MS, 2000);
   const before = new Array(n * n).fill(EMPTY), after = before.slice();
-  for (const i of [10, 11, 12]) after[i] = PAW; // a drag over row 2, whose answer is col 0 (cell 10)
-  const ct = pawDiff(newCounts(), before, after, sol, n);
+  for (const i of [10, 11, 12]) after[i] = PAW; // a swipe over row 2, whose answer is col 0 (cell 10)
+  const ct = pawDiff(newCounts(), before, after, sol, n), recent = notePaws({}, before, after, 1000);
   assert.deepEqual([ct.pw, ct.pwx], [3, 1]);
-  const move = { at: 1000, before, after };
-  // Undo 1.5 s later: the drag never happened.
-  const a = { ...ct };
-  assert.equal(undoGrace(a, move, after, sol, n, 2500), true);
-  assert.deepEqual([a.pw, a.pwx, a.pxb, a.pwr], [0, 0, 0, 0]);
-  // Undo 2.5 s later: no grace (the caller counts the removals as pwr).
-  const b = { ...ct };
-  assert.equal(undoGrace(b, move, after, sol, n, 3500), false);
-  assert.deepEqual([b.pw, b.pwx], [3, 1]);
-  // The board changed since (a corgi, another paw): no grace.
-  const moved = after.slice(); moved[20] = PAW;
-  assert.equal(undoGrace({ ...ct }, move, moved, sol, n, 1500), false);
-  assert.equal(undoGrace({ ...ct }, null, after, sol, n, 1500), false);
-  // A tap that took a paw off, undone quickly: its take-back is cancelled too.
-  const c = pawDiff(newCounts(), after, before, sol, n);
-  assert.equal(c.pwr, 3);
-  undoGrace(c, { at: 0, before: after, after: before }, before, sol, n, 500);
-  assert.equal(c.pwr, 0);
+  // Tapping off the corgi-spot paw 1.5 s later: it never happened.
+  assert.equal(tapOffGrace(ct, recent, 10, sol, n, 2500), true);
+  assert.deepEqual([ct.pw, ct.pwx, ct.pwr], [2, 0, 0]);
+  assert.equal(tapOffGrace(ct, recent, 10, sol, n, 2500), false, 'once per paw');
+  // Tapping off another one 2.5 s after the swipe: no grace (the caller counts pwr).
+  assert.equal(tapOffGrace(ct, recent, 11, sol, n, 3500), false);
+  assert.deepEqual([ct.pw, ct.pwx], [2, 0]);
+  // A misclick by tap: a brainstorm paw on a corgi spot, tapped off 0.7 s later.
+  const b2 = after.slice(), a2 = after.slice(); a2[spot(3)] = 6;
+  pawDiff(ct, b2, a2, sol, n); notePaws(recent, b2, a2, 5000);
+  assert.deepEqual([ct.pw, ct.pwx, ct.pxb], [3, 1, 1]);
+  assert.equal(tapOffGrace(ct, recent, spot(3), sol, n, 5700), true);
+  assert.deepEqual([ct.pw, ct.pwx, ct.pxb], [2, 0, 0]);
+  assert.equal(tapOffGrace(ct, null, 12, sol, n, 0), false);
 }
 
 // ---------- entry shape ----------
