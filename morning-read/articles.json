@@ -214,7 +214,20 @@
       "tryThis": "On your next Claude Code refactor, change a type or method signature yourself first so the Java compiler flags every caller, then tell the agent its job is done when the build is green and it must not change any public signatures.",
       "pickReason": "Short (~7 min) practical primary write-up useful at work, back to AI engineering after yesterday's Java pick.",
       "createdAt": "2026-12-08T10:25:00Z"
+    },
+    {
+      "id": "2026-12-09",
+      "date": "2026-12-09",
+      "title": "Your parallel Agent limit",
+      "url": "https://addyosmani.com/blog/cognitive-parallel-agents/",
+      "source": "Addy Osmani",
+      "minutes": 7,
+      "topic": "focus",
+      "why": "Running several agents at once is real cognitive work: you're holding multiple contexts and making constant judgment calls. Osmani names the trap of supervising more than you understand and gives a practical way to find your own limit.",
+      "tryThis": "Next time you run Claude Code on more than one task, decide the session length and the number of threads before you start, and give each one a written acceptance check. Cut scope before you cut threads. It also works as a ground rule to hand your junior devs.",
+      "pickReason": "Focus hadn't come up since Nov 25, and this is a 7-minute practical read, right in the sweet spot.",
+      "createdAt": "2026-12-09T10:20:10Z"
     }
   ],
-  "updatedAt": "2026-12-08T10:25:00Z"
+  "updatedAt": "2026-12-09T10:20:10Z"
 }
