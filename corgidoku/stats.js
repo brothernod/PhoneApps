@@ -32,10 +32,11 @@ export function logDefaults(db) {
 //   pw  hand paws placed (a cell going from empty/auto to a paw; recoloring a paw doesn't count)
 //   pwx hand paws placed on a corgi's answer spot, any color, counted when placed even if removed later
 //   pxb how many of pwx were brainstorm colors (slots 2-5)
+//   pwb how many of pw were brainstorm colors (v1.57, so Prime Paw accuracy has its own denominator)
 //   pwr hand paws taken back (tapped off, drag-erased, Clear paws, swatch double-tap, Undo)
 //   un  Undos that changed the board
 //   sa  Sniff answers shown (once per step; sl, the looks, is progress.hints)
-export const COUNTERS = ['tp', 'cp', 'pw', 'pwx', 'pxb', 'pwr', 'un', 'sa'];
+export const COUNTERS = ['tp', 'cp', 'pw', 'pwx', 'pxb', 'pwb', 'pwr', 'un', 'sa'];
 export const newCounts = (saved) => Object.fromEntries(COUNTERS.map((k) => [k, Number(saved?.[k]) || 0]));
 
 // Count the hand-paw changes between two boards. sign -1 takes a change back (a double-tap's first tap).
@@ -46,6 +47,7 @@ export function pawDiff(ct, before, after, sol, n, { sign = 1, adds = true } = {
     const a = Number(before[i]), b = Number(after[i]);
     if (!isPaw(a) && isPaw(b) && adds) {
       ct.pw += sign;
+      if (b >= 5) ct.pwb += sign;
       if (sol[Math.floor(i / n)] === i % n) { ct.pwx += sign; if (b >= 5) ct.pxb += sign; }
     } else if (isPaw(a) && !isPaw(b)) ct.pwr += sign;
   }
@@ -69,6 +71,7 @@ export function tapOffGrace(ct, recent, i, sol, n, now) {
   delete recent[i];
   if (now - r.at > TAPOFF_GRACE_MS) return false;
   ct.pw--;
+  if (r.v >= 5) ct.pwb--;
   if (sol[Math.floor(i / n)] === i % n) { ct.pwx--; if (r.v >= 5) ct.pxb--; }
   return true;
 }
@@ -101,7 +104,7 @@ export function solveEntry(g) {
   e.t = Math.round(g.elapsed);
   e.m = g.mistakes | 0;
   e.sl = g.hints | 0; e.sa = ct.sa;
-  for (const k of ['tp', 'cp', 'pw', 'un', 'pwx', 'pxb', 'pwr']) e[k] = Math.max(0, ct[k]);
+  for (const k of ['tp', 'cp', 'pw', 'pwb', 'un', 'pwx', 'pxb', 'pwr']) e[k] = Math.max(0, ct[k]);
   e.ap = g.autoPaws ? 1 : 0; e.rx = g.relaxed ? 1 : 0;
   e.fit = fitOf(g.worn);
   e.v = g.v;

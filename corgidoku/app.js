@@ -2,13 +2,14 @@ import { decodeRegions, decodeSolution, transformBoard, sniff, rng, grade } from
 import { logDefaults, backfillLog, fillLog, logSolve, newCounts, pawDiff, tapOffGrace, notePaws, undoPaws } from './stats.js';
 import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still } from './art.js';
 import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount } from './shop.js';
+import { recordsFor, ghostLap, paceOf, CLIMB_OF } from './records.js';
 import { PAWS, EDGES, MOTIONS, pawSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
 import { winStats, weekStats, winText, weekText, drawWinCard, drawWeekCard } from './share.js';
 import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTrick, trickDone, offerText, linkName, migrateLessons } from './tricks.js';
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.56'; // bump with CACHE in sw.js on every release
+const VERSION = '1.57'; // bump with CACHE in sw.js on every release
 const YARD_COLORS = ['#FFA8D2', '#C9AEFF', '#93D7FF', '#93F0C8', '#FFE77A', '#FFBE8F', '#FF9C9C', '#EFB2F7', '#86E6EA', '#CDF78A'];
 const YARD_NAMES = ['pink', 'purple', 'blue', 'mint', 'yellow', 'orange', 'red', 'lavender', 'teal', 'lime']; // how Sniff names each yard color
 // Yard colors are shuffled per puzzle (v1.31). Every shipped board grew yard k from row k's corgi, so
@@ -363,6 +364,7 @@ function renderHome() {
     <div class="stats">
       <div class="stat"><b>${streak()}</b><span>Day streak</span></div>
       <div class="stat"><b>${solvedCount()}</b><span>Solved</span></div>
+      <button class="stat rec" id="go-rec" aria-label="Records"><b>🏆</b><span>Records</span></button>
     </div>
     <div class="row">
       <button class="pill" id="go-past"><span class="e">📅</span>Past days</button>
@@ -377,6 +379,7 @@ function renderHome() {
   if ($('go-bonus')) $('go-bonus').onclick = playBonus;
   if (bonusUnlocked() && !BDATA[mode()]) { const m = mode(); ensureBonus(m).then((d) => { if (d && m === mode() && $('home').classList.contains('on')) renderHome(); }); }
   $('go-past').onclick = renderPast;
+  $('go-rec').onclick = () => renderRecords();
   $('go-help').onclick = () => help();
   $('go-tricks').onclick = renderTricks;
   $('go-set').onclick = settings;
@@ -534,6 +537,91 @@ function renderPast() {
   $('past').querySelector('.back').onclick = renderHome;
   $('past').querySelectorAll('[data-pid]').forEach((b) => (b.onclick = () => play(b.dataset.pid)));
   show('past');
+}
+
+// ---------- records (v1.57, leaderboard plan push 2) ----------
+// The current player's personal bests, built from db.log only (records.js does the math): clean
+// streaks, fastest daily per board size, pace per logic step, Climb passes as lap times (the ghost),
+// and the unranked play-style stats. Each row shows Cheddar's head in the outfit worn at that solve.
+// Solves from before v1.53 count for times only, marked "before stats".
+const fitHead = (fit = {}) => `<span class="rhead">${cheddarHead({ head: item(fit.head)?.art || '', face: item(fit.face)?.art || '' })}</span>`;
+const oldTag = (e) => (e?.bf ? '<i class="rold">before stats</i>' : '');
+const mistakeTag = (e) => (e.bf ? '' : e.m ? `<i class="rbad">${e.m} mistake${e.m === 1 ? '' : 's'}</i>` : '<i class="rok">clean</i>');
+const shortDate = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const whenOf = (e) => { if (!e.at) return ''; if (e.at.length <= 10) return shortDate(e.at); const d = new Date(e.at); return `${MON[d.getMonth()]} ${d.getDate()}`; };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function entryName(e) {
+  const key = String(e.id).split(':')[1];
+  if (e.k === 'daily') return `${shortDate(key)} daily`;
+  if (e.k === 'past') return `${shortDate(key)} (past day)`;
+  if (e.k === 'climb') return `Hold ${key}${e.rc ? ' (re-climb)' : ''}`;
+  if (e.k === 'bonus') return `Bonus yard ${key}`;
+  return 'Wild';
+}
+const pct = (x) => (x == null ? '–' : `${Math.round(x * 100)}%`);
+const one = (x) => (x == null ? '–' : (Math.round(x * 10) / 10).toLocaleString('en-US'));
+const signed = (d) => `${d < 0 ? '−' : '+'}${clock(Math.abs(d))}`;
+let recMode = null;
+function renderRecords(md = recMode && modesFor().includes(recMode) ? recMode : mode()) {
+  recMode = md;
+  const name = (k) => (k === 'kids' ? 'chill' : k); // records.js uses the log's mode names
+  const r = recordsFor(db.log, name(md)), kid = isKid();
+  const tabs = modesFor().map((k) => `<button class="mode${k === md ? ' on' : ''}" data-rm="${k}">${MODES[k].label}</button>`).join('');
+  // Clean streak
+  const streakCard = `<div class="rcard"><h4>✨ Clean streak</h4>
+    <div class="rpair"><div><b>${r.streak.cur}</b><span>Now</span></div><div><b>${r.streak.best}</b><span>Best</span></div></div>
+    <small>Solves in a row with no mistakes and no Sniff${r.streak.n ? '' : ' · starts with your next solve'}</small></div>`;
+  // Fastest dailies by size
+  const fastRows = r.fastest.map(({ n, e }) => `<div class="rrow">${fitHead(e.fit)}<b class="rsz">${n}×${n}</b>
+      <div class="rmid"><b>${clock(e.t)}</b><span>${entryName(e)}</span></div><div class="rtags">${mistakeTag(e)}${oldTag(e)}</div></div>`).join('');
+  const fastCard = `<div class="rcard"><h4>⏱️ Fastest daily</h4>${fastRows || '<p class="rnone">Solve a daily (or a past day) without Sniff to set one.</p>'}
+    ${fastRows ? '<small>Dailies and past days, no Sniff. Mistakes are allowed and shown.</small>' : ''}</div>`;
+  // Pace per step
+  const pb = r.pace.best;
+  const paceCard = `<div class="rcard"><h4>🐾 Pace per step</h4>${pb ? `<div class="rrow">${fitHead(pb.fit)}<b class="rsz">${pb.n}×${pb.n}</b>
+      <div class="rmid"><b>${one(paceOf(pb))} s / step</b><span>${clock(pb.t)} · ${pb.st} steps · ${entryName(pb)}</span></div><div class="rtags">${oldTag(pb)}</div></div>
+      <p class="rline">Usually <b>${one(r.pace.typical)} s / step</b> <span>(last ${Math.min(10, r.pace.count)} solve${r.pace.count === 1 ? '' : 's'})</span></p>`
+    : '<p class="rnone">Solve any board without Sniff to see your pace.</p>'}
+    <small>Seconds per logic step, so big and small boards compare fairly. Every board but Wild, no Sniff.</small></div>`;
+  // Climb passes and laps
+  const pre = CLIMB_OF[name(md)], total = CLIMB_HOLDS[pre], ps = r.climb, last = ps.at(-1), prev = ps.at(-2);
+  let climbCard = `<div class="rcard"><h4>🧗‍♀️ ${MODES[md].climb}</h4>`;
+  if (!ps.length) climbCard += '<p class="rnone">Climb a hold to start your record.</p>';
+  else {
+    climbCard += ps.slice(-3).map((p) => `<div class="rpass${p === last && ps.length > 1 ? ' now' : ''}"><span>${ps.length > 1 ? `Pass ${p.pass}` : 'Your climb'}</span>
+      <div class="rbarw"><div class="rbarf" style="width:${Math.min(100, (p.top / total) * 100)}%"></div></div>
+      <b>${p.count >= total ? 'Summit! 🏔️' : `${p.top} of ${total}`}</b></div>`).join('');
+    const showPasses = ps.slice(-2), laps = last.laps.length || prev?.laps.length ? Math.max(...showPasses.map((p) => p.laps.length)) : 0;
+    if (laps) {
+      const head = `<tr><th>Hold</th>${showPasses.map((p) => `<th>${ps.length > 1 ? `Pass ${p.pass}` : 'Time'}</th>`).join('')}${prev ? '<th>👻</th>' : ''}</tr>`;
+      const rows = [];
+      for (let i = 0; i < laps; i++) {
+        const hold = (i + 1) * 5;
+        const cell = (p) => { const l = p.laps.find((x) => x.hold === hold); return `<td>${l?.t != null ? clock(l.t) + (l.bf ? '<sup>≈</sup>' : '') : l ? '–' : ''}</td>`; };
+        const l = last.laps.find((x) => x.hold === hold), d = l?.diff;
+        rows.push(`<tr><td>${hold}</td>${showPasses.map(cell).join('')}${prev ? `<td class="${d == null ? '' : d <= 0 ? 'ahead' : 'behind'}">${d == null ? '' : signed(d)}</td>` : ''}</tr>`);
+      }
+      climbCard += `<table class="rlaps">${head}${rows.join('')}</table>
+        <small>${prev ? 'Total time to each hold. 👻 = this pass against the one before (− is ahead).' : `Total time to each hold, like lap times. Restart ${MODES[md].climb} in Settings to race these as a ghost 👻.`}${showPasses.some((p) => p.laps.some((x) => x.bf)) ? ' ≈ uses a time from before stats.' : ''}</small>`;
+    }
+  }
+  climbCard += '</div>';
+  // Play style (unranked)
+  const s = r.play, acc = (a) => (a.solves ? `${pct(a.prime)}<span>all colors ${pct(a.all)}</span>` : '–');
+  const tiles = [['Taps per corgi', one(s.tapsPerCorgi)], ['Paws per corgi', one(s.pawsPerCorgi)],
+    ['Accuracy · auto paws on', acc(s.auto)], ['Accuracy · auto paws off', acc(s.manual)],
+    ['Wrong paws per solve', `${one(s.wrongPrimePerSolve)}<span>all colors ${one(s.wrongPerSolve)}</span>`], ['Paws back per solve', one(s.backPerSolve)],
+    ['Undos per solve', one(s.undosPerSolve)], ['Clean solves', pct(s.cleanPct)]];
+  const styleCard = `<div class="rcard"><h4>🎨 How you play</h4>${s.solves ? `<div class="rtiles">${tiles.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+    <small>Just for you, not ranked. Accuracy = paws not on a corgi's spot; the big number counts only your first (Prime) paw, since the other colors are for what-ifs. From ${s.solves} solve${s.solves === 1 ? '' : 's'} since v1.53.</small>`
+    : '<p class="rnone">Your play style shows up after your next solve.</p>'}</div>`;
+  $('records').innerHTML = `<div class="bar"><button class="back">‹</button><h2>🏆 Records</h2><span class="ghost"></span></div>
+    <div class="rhero">${cheddarHead(headLook())}<div><b>${esc(nm())}</b><span>${r.total} ${MODES[md].label.split(' ')[1]} solve${r.total === 1 ? '' : 's'} logged</span></div></div>
+    <div class="modes${modesFor().length > 2 ? ' three' : ''} rmodes">${tabs}</div>
+    ${streakCard}${fastCard}${paceCard}${climbCard}${kid && !s.solves ? '' : styleCard}`;
+  $('records').querySelector('.back').onclick = renderHome;
+  $('records').querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { renderRecords(b.dataset.rm); $('records').scrollTop = 0; }));
+  show('records');
 }
 
 // ---------- the climb ----------
@@ -1320,6 +1408,7 @@ function win() {
     sheet(`<div style="width:150px;margin:0 auto">${cheddarLoaf(dressed())}</div><h3>Pawsome! 🎉</h3>
       <p>Solved in <b>${clock(G.elapsed)}</b>${G.kind === 'd' ? ` · streak <b>${streak()}</b> 🔥` : ''}</p>
       <p>${winLine()}</p>
+      ${ghostLine()}
       ${earnBlock(earned)}
       ${db.settings.research ? ratingRow() : ''}
       ${opened ? `<div class="earn">🦴 Bonus Yards are open!<span>Endless extra boards, ${payFor(`${MODES[mode()].b}:1`, {}, isKid()).full} coins each</span></div>` : ''}
@@ -1354,9 +1443,17 @@ function logWin() {
   let st = info?.st;
   if (st == null && !G.wild) { try { st = grade(G.n, G.reg).steps; } catch {} }
   const p = { lg: 0 };
-  logSolve(db, p, { pid: G.pid, solvedAt: G.solvedAt, at: new Date().toISOString(), n: G.n, st, elapsed: G.elapsed, mistakes: G.mistakes, hints: G.hints, ct: G.ct,
+  G.logged = logSolve(db, p, { pid: G.pid, solvedAt: G.solvedAt, at: new Date().toISOString(), n: G.n, st, elapsed: G.elapsed, mistakes: G.mistakes, hints: G.hints, ct: G.ct,
     autoPaws: db.settings.autoPaws, relaxed: db.settings.relaxed, worn: db.worn, v: VERSION, flips: G.wild ? G.wild.flips : null, flipsEst: G.wild?.fe, partial: G.ps });
   G.lg = p.lg;
+}
+
+// The ghost on the win sheet (v1.57): every 5th hold of a re-climb, how this pass compares with the last.
+function ghostLine() {
+  const g = G.logged && ghostLap(db.log, G.logged);
+  if (!g) return '';
+  const d = Math.abs(g.diff), how = g.diff < 0 ? `${clock(d)} ahead of` : g.diff > 0 ? `${clock(d)} behind` : 'tied with';
+  return `<div class="ghostl">👻 Hold ${g.hold}: <b>${how}</b> your last climb<span>${clock(g.now)} vs ${g.bf ? '≈' : ''}${clock(g.then)}</span></div>`;
 }
 
 // ---------- coin math on the win sheet (v1.51) ----------

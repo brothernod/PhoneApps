@@ -13,6 +13,7 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `share.js` | Wild Week share cards: the win card and week recap drawn on a 1080×1350 canvas, and the Wordle-style text (see Wild Week) |
 | `pawart.js` | The paw looks (v1.47): the five starters, the bought paws, outlines and motion patterns, their shared defs and CSS (see Paws) |
 | `stats.js` | The solve log (v1.53): `db.uid`, `db.log`, the per-puzzle counters, backfill (pure functions, no DOM; see Solve log) |
+| `records.js` | Records (v1.57): streaks, fastest per size, pace, Climb passes and laps (the ghost), play style, all from `db.log` (pure functions; see Records) |
 | `shop.js` | Coins and the Closet: earning rules, back pay, prices, item catalog, scene and frame catalog with Climb unlock rules (pure functions, no DOM) |
 | `scenes.js` | The scene pictures (390×844 SVG strings) behind the whole app |
 | `engine.js` | Generator, exact solver, human-technique grader and the Sniff hint (`findStep` is shared by the grader and the hint) |
@@ -35,6 +36,8 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `tools/coins.pw.mjs` | Coin tuning in the browser at 390×844 (needs Playwright, Chrome and `python3 -m http.server 8765` in this folder): win-sheet math, Start over / Snack break / Undo keeping mistakes, the summit and raise parties, Restart Climb, a kid on Cozy |
 | `tools/stats.test.mjs` | Solve log tests: logged once, replays and Start over / Snack break don't log again, re-climbs log `rc`, the paw counts in a scripted play, backfill idempotent, the outfit snapshot |
 | `tools/stats.pw.mjs` | The solve log in the browser at 390×844 (same setup as `coins.pw.mjs`): backfill, a real solve with a wrong paw, Undo, a mistake and a Sniff, a replay, Snack break, a kid's re-climb, the field report columns |
+| `tools/records.test.mjs` | Records math on hand-made logs: streaks (backfilled skipped, Relaxed and re-climbs counted), fastest per size, pace, Climb passes, laps and the ghost, paw accuracy by both rules |
+| `tools/records.pw.mjs` | Records in the browser at 390×844 (same setup as `coins.pw.mjs`): the home tile, every card from a seeded log, empty states, Holden's ghost line on a re-climb, the kid's Records |
 | `tools/paws.test.mjs` | Paw loadout tests: owning, buying, the swap rule, outlines, motion, Reset to starters, repairing saved data, every look drawn |
 | `tools/paw-sheet.mjs` | Render check for paws: PNGs of each paw big and at 10×10 board size on all 10 yards (needs Playwright and Chrome) |
 | `tools/pool-9.json` | 9×9 boards used on every other Sunday |
@@ -365,6 +368,20 @@ Push 1 of the leaderboard plan (`claude/corgidoku-leaderboard-plan.md` in the Co
 - **Once only.** The counters (`ct`) and a logged flag (`lg`) live in the puzzle's `progress`, which Start over and Snack break keep, so a replay never logs and a restart can't clean the counts. **Restart Climb** drops progress, so a re-climbed hold logs again, marked `rc: 1` (Jonathan's call, 2026-12-08). A puzzle started before v1.53 and solved after is marked `ps: 1` (its counters missed the earlier moves).
 - **Backfill** (`backfillLog`, every launch, idempotent): each puzzle solved before v1.53 gets an entry marked `bf: 1` with what the save holds (id, kind, mode, date, `at` = the solve date, size, best time, Wild flips) and no mistakes, Sniffs or paw stats, since old mistake counts include replays. So backfilled entries count for fastest times, not streaks. Climb holds paid but cleared by Restart Climb get an entry with no time. Steps (`st`) are filled in once the puzzle files load (`fillLog`).
 - **Tests:** `node tools/stats.test.mjs`; `node tools/stats.pw.mjs` with `python3 -m http.server 8765` running here.
+
+## Records (v1.57)
+
+Push 2 of the leaderboard plan: the current player's personal bests, built from `db.log` only (`records.js` does the math, `renderRecords()` in `app.js` draws it). Open it from the **🏆 Records** tile next to Day streak and Solved on home. Mode tabs at the top (the player's own modes). Every row shows Cheddar's head in the outfit worn at that solve (`fit`).
+
+- **Clean streak** (now / best): solves in a row, in log order, with no mistakes and no Sniff look or answer. Every kind counts (dailies, past days, Climb holds, re-climbs, Bonus Yards). Relaxed solves count (mistakes are still logged). Backfilled solves are skipped, so streaks start at v1.53.
+- **Fastest daily**, one row per board size: dailies and past days only, no Sniff; mistakes allowed and shown as a pink tag (a clean one gets a mint tag). Ties keep the earlier solve.
+- **Pace per step**: seconds ÷ grader steps (`st`), best ever and the median of the last 10. Every kind but Wild, no Sniff.
+- **The Climb as passes:** a hold's first entry is pass 1; each re-climb after Restart Climb (`rc: 1`) is the next pass. Each pass shows how high it got, and a lap table gives the total game-clock time to holds 5, 10, 15… The 👻 column is this pass minus the one before (mint = ahead). A lap with a missing time (a hold paid before v1.53 with no saved time) shows –.
+- **Ghost line on the win sheet:** every 5th hold of a re-climb, "👻 Hold 10: 1:12 ahead of your last climb" with both times (`ghostLap`).
+- **How you play** (not ranked): taps and paws per corgi, paw accuracy with Auto paws on and off, wrong paws, paws back and Undos per solve, clean %. Accuracy shows both rules: the big number counts only Prime Paws on a corgi's spot (`pwx − pxb`, over Prime paws placed `pw − pwb`), and "all colors" counts every paw (`pwx / pw`). Only solves with full counters count (not backfilled, not `ps`).
+- **Solves from before v1.53** (`bf`) count for times only (fastest, pace, Climb laps) with a "before stats" tag or ≈, since their time could include a Sniff or replays.
+- **`pwb`** (new log field in v1.57): how many hand paws placed were brainstorm colors, so Prime accuracy has its own denominator. Entries before v1.57 use `pw`.
+- **Tests:** `node tools/records.test.mjs`; `node tools/records.pw.mjs` with `python3 -m http.server 8765` running here.
 
 ## Wild Week (v1.31)
 
