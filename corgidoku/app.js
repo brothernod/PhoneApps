@@ -10,7 +10,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.59'; // bump with CACHE in sw.js on every release
+const VERSION = '1.60'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = '';
@@ -104,11 +104,12 @@ function loadDb() {
   logDefaults(db);
   const bf = backfillLog(db, puzzleInfo);
   if (bp) welcome = bp;
-  raise = tu && tu.coins > 0 ? tu : null;
+  // v1.60: the raise waits in the save until its party is actually on screen. Before, it lived only in
+  // memory, so a launch that never reached home (puzzles didn't load, app closed mid-load) paid it silently.
+  if (tu && tu.coins > 0) db.raiseDue = tu;
   unlocked = got;
   if (bp || tu || got.length || mig || bf || !hadLog) { try { localStorage.setItem(me().key, JSON.stringify(db)); } catch {} }
 }
-let raise = null; // v1.51 top-up result waiting for its one-time "Coins got a raise!" party
 let welcome = null; // back pay result waiting for its one-time "Welcome to the closet" sheet
 let unlocked = []; // scenes/frames found by the launch sync, waiting for their one-time sheet
 loadDb();
@@ -404,9 +405,10 @@ function renderHome() {
     location.reload();
   };
   show('home');
+  if (partyStop) return; // a coin party is up (home redrew under it): the next sheet waits for its Later
   if (famInvite) famInviteSheet();
   else if (welcome) welcomeSheet();
-  else if (raise) raiseParty();
+  else if (db.raiseDue) raiseParty();
   else if (unlocked.length) { const u = unlocked; unlocked = []; unlockSheet(u); }
   else if (showWild() && !db.seenWild) wildIntro();
   else if (!db.seenPaws && !pawNewsShown) pawNews();
@@ -1792,7 +1794,7 @@ function summitParty(bonus, done) {
 }
 // The one-time raise (v1.51): what the player has climbed so far and what each Climb earned.
 function raiseParty() {
-  const r = raise; raise = null;
+  const r = db.raiseDue;
   const kid = isKid();
   const solved = (pre) => Object.keys(db.progress).filter((k) => k.startsWith(pre + ':') && (db.progress[k]?.solved || db.paid[k])).length;
   const dailies = Object.keys(db.progress).filter((k) => kindOf(k.split(':')[0]) === 'd' && db.progress[k]?.solvedAt).length;
@@ -1810,6 +1812,7 @@ function raiseParty() {
       ${trail.length ? `<p class="ctrail">Plus ${trail.join(' and ')} solved. What a trail, ${esc(nm())}! 🐾</p>` : ''}
       <p class="cnew">${kid ? 'Puzzles pay more now, and higher holds pay the most!' : 'From now on everything pays double, higher holds pay more, and each mistake costs a share (1 → 75%, 2 → 50%, 3+ → 25%). Beat your own result to earn the difference.'}</p>`,
     buttons: [['cp-closet', `Shop the closet ${closetIcon()}`, false, () => renderCloset()], ['cp-ok', 'Later', true, () => renderHome()]] });
+  delete db.raiseDue; save(); // shown: now it's done
 }
 
 // ---------- the Wild win party ----------

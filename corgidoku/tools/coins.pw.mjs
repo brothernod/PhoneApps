@@ -201,6 +201,36 @@ const earnText = (page) => page.locator('#earn').innerText();
   await ctx.close();
 }
 
+// ---------- 5c. v1.60: a launch that never reaches home keeps the raise; then it shows before the weekly welcome ----------
+{
+  const p = {}, paid = {};
+  for (let h = 1; h <= 60; h++) p[`c:${h}`] = solved(1), paid[`c:${h}`] = 1;
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  await ctx.addInitScript((s) => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.clear(); localStorage.setItem('corgidoku:v1', JSON.stringify(s)); } },
+    base({ weekHi: '', shopV: 1, coins: 400, progress: p, paid, settings: { mode: 'cozy', timer: false, name: 'Halina' } }));
+  const page = await ctx.newPage(); page.on('pageerror', (e) => errors.push(String(e)));
+  // 1st launch: the puzzles can't load (weak signal), so home never shows. The raise is paid and waits.
+  await page.route('**/puzzles.json', (r) => r.abort());
+  await page.goto(URL); await page.waitForFunction(() => /couldn't find the puzzles/.test(document.body.innerText));
+  let d = await db(page);
+  assert.equal(d.shopV, 3); assert.ok(d.coins > 400); assert.ok(d.raiseDue?.coins > 0, 'the raise waits in the save');
+  assert.equal(d.coins - 400, d.raiseDue.coins);
+  // 2nd launch: the party, not the weekly welcome; the welcome after Later.
+  await page.unroute('**/puzzles.json');
+  await page.reload(); await page.waitForSelector('.cparty'); await page.waitForTimeout(3400);
+  assert.match(await page.locator('.cwin').innerText(), /Coins got a raise!/);
+  assert.equal(Number((await page.locator('#ccount').innerText()).replace(/,/g, '')), d.raiseDue.coins);
+  assert.equal(await page.locator('#overlay.on').count(), 0, 'nothing waits under the party');
+  d = await db(page); assert.equal(d.raiseDue, undefined, 'cleared once shown');
+  await page.click('#cp-ok');
+  await page.waitForSelector('#overlay.on .wkpips');
+  assert.match(await page.locator('#sheet').innerText(), /Good (morning|afternoon|evening), Halina!/);
+  await page.click('#wk-later');
+  await page.reload(); await page.waitForSelector('#go-climb'); await page.waitForTimeout(800);
+  assert.equal(await page.locator('.cparty').count(), 0, 'the raise shows once');
+  await ctx.close();
+}
+
 // ---------- 6. A kid on Cozy with mistakes gets full pay ----------
 {
   const { ctx, page } = await open({ 'corgidoku:v1:holden': base({ settings: { mode: 'cozy', relaxed: true, timer: false } }) }, 'holden');
