@@ -1,7 +1,7 @@
 import { decodeRegions, decodeSolution, transformBoard, sniff, rng, grade } from './engine.js';
 import { logDefaults, backfillLog, fillLog, logSolve, newCounts, pawDiff, tapOffGrace, notePaws, undoPaws, fitOf } from './stats.js';
 import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still } from './art.js';
-import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, weekPlan, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount } from './shop.js';
+import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, weekPlan, raiseReplay, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount } from './shop.js';
 import { recordsFor, ghostLap, paceOf, CLIMB_OF } from './records.js';
 import { FAM_KEY, BATCH, famState, parseInvite, boardName, pending, sentKey, famError, NAME_MAX } from './family.js';
 import { PAWS, EDGES, MOTIONS, pawSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
@@ -10,7 +10,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.60'; // bump with CACHE in sw.js on every release
+const VERSION = '1.61'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = '';
@@ -1793,8 +1793,8 @@ function summitParty(bonus, done) {
     buttons: [['cp-ok', 'Woohoo! 🎉', false, done]] });
 }
 // The one-time raise (v1.51): what the player has climbed so far and what each Climb earned.
-function raiseParty() {
-  const r = db.raiseDue;
+// replay (v1.61): Settings' button shows it again, rebuilt; nothing is paid or saved.
+function raiseParty(r = db.raiseDue, replay = false) {
   const kid = isKid();
   const solved = (pre) => Object.keys(db.progress).filter((k) => k.startsWith(pre + ':') && (db.progress[k]?.solved || db.paid[k])).length;
   const dailies = Object.keys(db.progress).filter((k) => kindOf(k.split(':')[0]) === 'd' && db.progress[k]?.solvedAt).length;
@@ -1807,12 +1807,12 @@ function raiseParty() {
   }).join('');
   const trail = [dailies && `${fmtN(dailies)} dail${dailies === 1 ? 'y' : 'ies'}`, yards && `${fmtN(yards)} bonus yard${yards === 1 ? '' : 's'}`].filter(Boolean);
   coinParty({ title: 'Coins got a raise!', total: r.coins,
-    sub: 'for the Climbs you\'ve already done',
+    sub: replay ? 'for the Climbs you\'d already done (a replay: already in your coins)' : 'for the Climbs you\'ve already done',
     rows: `<div class="crows">${rows}</div>
       ${trail.length ? `<p class="ctrail">Plus ${trail.join(' and ')} solved. What a trail, ${esc(nm())}! 🐾</p>` : ''}
       <p class="cnew">${kid ? 'Puzzles pay more now, and higher holds pay the most!' : 'From now on everything pays double, higher holds pay more, and each mistake costs a share (1 → 75%, 2 → 50%, 3+ → 25%). Beat your own result to earn the difference.'}</p>`,
     buttons: [['cp-closet', `Shop the closet ${closetIcon()}`, false, () => renderCloset()], ['cp-ok', 'Later', true, () => renderHome()]] });
-  delete db.raiseDue; save(); // shown: now it's done
+  if (!replay) { delete db.raiseDue; save(); } // shown: now it's done
 }
 
 // ---------- the Wild win party ----------
@@ -2513,6 +2513,7 @@ function restoreSheet(msg = '') {
   };
 }
 
+const replayRaise = () => raiseReplay(db, isKid());
 function settings() {
   const s = db.settings;
   sheet(`<h3>Settings</h3>
@@ -2531,11 +2532,13 @@ function settings() {
     <label class="toggle"><div>Dress up board corgis<small>Corgis on the board wear ${isKid() ? 'your' : 'Cheddar\'s'} hat and glasses</small></div><input type="checkbox" id="s-dress" ${s.dressBoard ? 'checked' : ''}></label>
     <button class="toggle srow" id="s-motion"><div>✨ Sparkles and motion<small>Frame sparkles, paw motion</small></div><span class="chev">›</span></button>
     <label class="toggle"><div>Field research mode 🔬<small>Rate how hard each puzzle felt, 1–10, to help tune the game</small></div><input type="checkbox" id="s-research" ${s.research ? 'checked' : ''}></label>
+    ${replayRaise().coins > 0 ? '<button class="cta alt" id="s-raise">🪙 Replay my coin raise</button>' : ''}
     <button class="cta alt" id="s-report">📤 Send report <small>(${report().count} solved, ${report().rated} rated)</small></button>
     <div class="backup"><b>Backup</b><small>Keeps coins and progress safe if Safari clears the site. Adding Corgidoku to the Home Screen helps too.</small>
       <div class="two"><button class="cta alt" id="s-copy">📋 Copy backup code</button><button class="cta alt" id="s-restore">📥 Restore from code</button></div></div>
     <button class="cta" id="s-done">Done</button>`);
   $('s-copy').onclick = () => { apply(); copyBackup(); };
+  if ($('s-raise')) $('s-raise').onclick = () => { apply(); closeSheet(); raiseParty(replayRaise(), true); };
   $('s-restore').onclick = () => restoreSheet();
   if ($('s-reclimb')) $('s-reclimb').onclick = () => {
     apply();

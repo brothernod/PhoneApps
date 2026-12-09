@@ -215,6 +215,7 @@ const earnText = (page) => page.locator('#earn').innerText();
   let d = await db(page);
   assert.equal(d.shopV, 3); assert.ok(d.coins > 400); assert.ok(d.raiseDue?.coins > 0, 'the raise waits in the save');
   assert.equal(d.coins - 400, d.raiseDue.coins);
+  const owed = d.raiseDue.coins;
   // 2nd launch: the party, not the weekly welcome; the welcome after Later.
   await page.unroute('**/puzzles.json');
   await page.reload(); await page.waitForSelector('.cparty'); await page.waitForTimeout(3400);
@@ -228,6 +229,23 @@ const earnText = (page) => page.locator('#earn').innerText();
   await page.click('#wk-later');
   await page.reload(); await page.waitForSelector('#go-climb'); await page.waitForTimeout(800);
   assert.equal(await page.locator('.cparty').count(), 0, 'the raise shows once');
+  // v1.61: Settings → Replay my coin raise shows it again with the same total, paying and saving nothing.
+  const before = JSON.stringify(await db(page));
+  await page.click('#go-set'); await page.click('#s-raise');
+  await page.waitForSelector('.cparty'); await page.waitForTimeout(3400);
+  assert.match(await page.locator('.cwin').innerText(), /a replay: already in your coins/);
+  assert.equal(Number((await page.locator('#ccount').innerText()).replace(/,/g, '')), owed);
+  await page.screenshot({ path: `${OUT}/11-raise-replay.png` });
+  await page.click('#cp-ok'); await page.waitForSelector('#go-climb');
+  const after = JSON.parse(JSON.stringify(await db(page)));
+  assert.equal(JSON.stringify(after), before, 'the replay changes nothing in the save');
+  await ctx.close();
+}
+{
+  // Nothing to replay: no button.
+  const { ctx, page } = await open({ 'corgidoku:v1': base({ settings: { mode: 'cozy', timer: false } }) });
+  await page.click('#go-set'); await page.waitForSelector('#s-done');
+  assert.equal(await page.locator('#s-raise').count(), 0);
   await ctx.close();
 }
 

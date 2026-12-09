@@ -525,6 +525,30 @@ export function topUp(db, kid) {
   return { coins: coins + summits, holds, summits, climbs: order.filter((c) => by[c]).map((c) => by[c]) };
 }
 
+// v1.61: the raise rebuilt for a replay (Settings → Replay my coin raise; Jonathan missed the party).
+// Pure, changes nothing. Counts the Climb holds solved before the solve log started (its backfilled
+// entries), or every paid hold if there's no log: today's pay minus the v1.50 pay, at least 0, plus the
+// summit bonus where that summit is among them. Close to what was paid, not exact (mistakes saved since).
+export function raiseReplay(db, kid) {
+  const log = Array.isArray(db.log) ? db.log : [];
+  const before = log.length ? new Set(log.filter((e) => e.bf).map((e) => e.id)) : null;
+  const by = {}, row = (c) => (by[c] ||= { climb: c, holds: 0, coins: 0, summit: 0 });
+  let coins = 0, holds = 0, summits = 0;
+  for (const pid of Object.keys(db.paid || {})) {
+    const { pre, climb } = parse(pid);
+    if (!climb || (before && !before.has(pid))) continue;
+    const p = db.progress?.[pid] || {}, gain = Math.max(0, payFor(pid, p, kid).coins - oldCoinsFor(pid, p, kid));
+    const c = row(pre); c.holds++; c.coins += gain; coins += gain; holds++;
+  }
+  for (const climb of Object.keys(CLIMB_HOLDS)) {
+    const b = summitBonus(climb, kid), pid = `${climb}:${CLIMB_HOLDS[climb]}`;
+    if (!b || !db.summits?.[climb] || !db.paid?.[pid] || (before && !before.has(pid))) continue;
+    row(climb).summit = b; summits += b;
+  }
+  const order = ['kc', 'c', 'hc', 'xc'];
+  return { coins: coins + summits, holds, summits, climbs: order.filter((c) => by[c]).map((c) => by[c]) };
+}
+
 // Buy an item. Returns false if it's owned already or the player can't afford it.
 export function buy(db, id, kid) {
   shopDefaults(db);

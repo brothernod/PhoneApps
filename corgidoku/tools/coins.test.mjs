@@ -1,7 +1,8 @@
 // Coin tuning (v1.51; kids' rates raised in v1.52): node tools/coins.test.mjs
 // The plan is claude/corgidoku-coin-tuning-plan.md in the Corgidoku project.
 import assert from 'node:assert/strict';
-import { payFor, payout, holdPay, mistakePct, summitBonus, topUp, backPay, resetClimb, bonusOpen, sniffPrice, shopDefaults, oldCoinsFor, CLIMB_HOLDS, RATES, SHOP_V, weekPlan } from '../shop.js';
+import { payFor, payout, holdPay, mistakePct, summitBonus, topUp, backPay, resetClimb, bonusOpen, sniffPrice, shopDefaults, oldCoinsFor, CLIMB_HOLDS, RATES, SHOP_V, weekPlan, raiseReplay } from '../shop.js';
+import { backfillLog } from '../stats.js';
 
 const fresh = () => { const db = { progress: {} }; shopDefaults(db); return db; };
 const solve = (db, pid, kid, mistakes = 0, at = '2026-12-08') => { db.progress[pid] = { solved: true, solvedAt: at, mistakes }; return payout(db, pid, kid); };
@@ -234,5 +235,25 @@ const oldPlayer = (kid) => {
   assert.deepEqual([mon.week, mon.done, mon.need, mon.left, mon.days[0].state], ['2026-W51', 0, 5, 7, 'today']);
   assert.equal(weekPlan({ progress: {}, weeks: { '2026-W51': 1 } }, '2026-12-16').earned, true);
   assert.equal(weekPlan({ progress: {} }, '2027-01-03').days[0].date, '2026-12-28', 'a week across the new year');
+}
+// v1.61: the replay matches the real raise for a player who jumped from v1.50, and ignores holds climbed since.
+{
+  const S = (m) => ({ solved: true, solvedAt: '2026-12-01', mistakes: m, best: 90 });
+  for (const kid of [false, true]) {
+    const db = { shopV: 1, coins: 0, progress: {}, paid: {}, summits: {} };
+    for (let h = 1; h <= 60; h++) db.progress[`c:${h}`] = S(h % 3 ? 0 : 1), db.paid[`c:${h}`] = 1;
+    for (let h = 1; h <= 30; h++) db.progress[`xc:${h}`] = S(h % 4 ? 0 : 2), db.paid[`xc:${h}`] = 1;
+    db.progress['d:2026-12-01'] = S(0); db.paid['d:2026-12-01'] = 1;
+    const tu = topUp(db, kid);
+    backfillLog(db);
+    const r = raiseReplay(db, kid);
+    assert.equal(r.coins, tu.coins, `replay = raise (kid ${kid})`);
+    assert.deepEqual(r.climbs, tu.climbs);
+    // A hold climbed after the raise isn't in the replay.
+    db.progress['xc:31'] = S(0); db.paid['xc:31'] = 40; db.log.push({ id: 'xc:31', k: 'climb', md: 'extreme' });
+    assert.equal(raiseReplay(db, kid).coins, tu.coins);
+    assert.deepEqual(db.paid['xc:31'], 40, 'the replay changes nothing');
+  }
+  assert.equal(raiseReplay({ progress: {}, paid: {}, summits: {}, log: [] }, false).coins, 0, 'nothing to replay');
 }
 console.log('coin tests passed');
