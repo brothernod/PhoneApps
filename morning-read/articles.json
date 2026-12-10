@@ -200,7 +200,8 @@
       "why": "Structured concurrency is finally final in JDK 28: fork related subtasks on virtual threads, and if one fails the rest are cancelled and nothing leaks past the scope. It's a short, code-backed rundown of the finished API and exactly what changed from the preview versions, so you know what migrating would actually involve.",
       "tryThis": "Find one batch step at work that fans out with an ExecutorService and Futures (parallel lookups or file loads), and sketch it as a StructuredTaskScope on paper: what should happen when one call fails or times out? That's a ready-made example for walking your junior devs through the new model.",
       "pickReason": "You loved the JDK 27 piece and asked for more Java, so Java gets more room; kept it short (~6 min) since 8+ min reads keep landing as long.",
-      "createdAt": "2026-12-07T10:25:00Z"
+      "createdAt": "2026-12-07T10:25:00Z",
+      "somedayAt": "2026-12-10T10:15:20Z"
     },
     {
       "id": "2026-12-08",
@@ -227,7 +228,20 @@
       "tryThis": "Next time you run Claude Code on more than one task, decide the session length and the number of threads before you start, and give each one a written acceptance check. Cut scope before you cut threads. It also works as a ground rule to hand your junior devs.",
       "pickReason": "Focus hadn't come up since Nov 25, and this is a 7-minute practical read, right in the sweet spot.",
       "createdAt": "2026-12-09T10:20:10Z"
+    },
+    {
+      "id": "2026-12-10",
+      "date": "2026-12-10",
+      "title": "One attempt isn't enough: Letting coding agents try again changes the leaderboard",
+      "url": "https://www.databricks.com/blog/one-attempt-isnt-enough-letting-coding-agents-try-again-changes-leaderboard",
+      "source": "Databricks AI Research",
+      "minutes": 6,
+      "topic": "ai-eng",
+      "why": "Most agent benchmarks grade only the first try, but that's not how you actually use Claude Code — you let it run tests and fix things. Databricks shows that once agents get a few retries with a minimal signal, the model rankings shift. It's a short, primary-source look at how to judge agents the way you really work with them.",
+      "tryThis": "Choose 3 small real tasks from your batch codebase, each with a test that currently fails. Give your agent up to 3 attempts where it only learns how many tests pass. Note which attempt succeeds and whether it is fixing the real bug or stuck on a wrong guess. That makes a cheap, honest demo for your junior devs.",
+      "pickReason": "Kept to your 5–7 min sweet spot with a work-practical, primary-source angle; ai-eng is due after yesterday's focus pick.",
+      "createdAt": "2026-12-10T10:15:20Z"
     }
   ],
-  "updatedAt": "2026-12-09T10:20:10Z"
+  "updatedAt": "2026-12-10T10:15:20Z"
 }
