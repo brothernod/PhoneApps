@@ -6,13 +6,13 @@ import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopD
 import { recordsFor, ghostLap, paceOf, CLIMB_OF } from './records.js';
 import { FAM_KEY, BATCH, famState, parseInvite, boardName, pending, sentKey, famError, NAME_MAX } from './family.js';
 import { RACE, RACE_HOLDS, climbsOf, raceFor, rivalOf, catchUp, isoOf } from './race.js';
-import { PAWS, EDGES, MOTIONS, pawSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
+import { PAWS, EDGES, MOTIONS, pawSvg, shadowSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
 import { winStats, weekStats, winText, weekText, drawWinCard, drawWeekCard } from './share.js';
 import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTrick, trickDone, offerText, linkName, migrateLessons } from './tricks.js';
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.65'; // bump with CACHE in sw.js on every release
+const VERSION = '1.66'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = 'https://corgidoku-board.brothernod.workers.dev';
@@ -1698,11 +1698,11 @@ function drawBoard() {
   let fresh = false;
   for (let i = 0; i < cells.length; i++) {
     const v = G.cells[i], el = cells[i];
-    const want = v === CORGI ? 'c' : isPaw(v) ? `p${v}${db.paws[slotOf(v)]}${db.pawEdge[slotOf(v)] || ''}` : v === AUTO ? 'a' : v === NOPE ? 'n' : '';
+    const want = v === CORGI ? 'c' : isPaw(v) ? `p${v}${db.paws[slotOf(v)]}${db.pawEdge[slotOf(v)] || ''}` : v === AUTO ? `a${db.paws[0]}${db.pawEdge[0] || ''}` : v === NOPE ? 'n' : '';
     if (el.dataset.v === want) continue;
     el.dataset.v = want;
     el.classList.toggle('nope', v === NOPE);
-    el.innerHTML = v === CORGI ? boardHead() : v === NOPE ? paw(false) : isPaw(v) ? slotPaw(slotOf(v), i, G.n) : v === AUTO ? paw(true) : '';
+    el.innerHTML = v === CORGI ? boardHead() : v === NOPE ? paw(false) : isPaw(v) ? slotPaw(slotOf(v), i, G.n) : v === AUTO ? shadowSvg(db.paws[0], db.pawEdge[0]) : '';
     if (isPaw(v) && PAWS[db.paws[slotOf(v)]]?.anim) fresh = true;
   }
   if (fresh) syncPaws($('play'));

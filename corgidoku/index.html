@@ -295,6 +295,7 @@
   .cell.nope svg.paw{fill:#E0306A;opacity:.85}
   .cell.nope::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(224,48,106,.10) 0 6px,transparent 6px 12px)}
   .cell svg.paw.auto{opacity:.2}
+  .cell svg.paw.pk.pshadow{opacity:.35} /* v1.66: a shadow of a bought Prime Paw (opaque art, so a little more than .2) */
   .cell.wrong{animation:shake .4s}
   .cell.wrong::after{content:"";position:absolute;inset:0;background:rgba(255,60,90,.45)}
   .cell.glow::after{content:"";position:absolute;inset:8%;border-radius:50%;border:3px dashed #fff;box-shadow:0 0 0 3px var(--pink);animation:pulse 1s ease-in-out infinite}
@@ -1014,6 +1015,7 @@
   .zf svg.paw{left:26%;top:26%;width:48%;height:48%;fill:var(--edge);opacity:.5}
   .zf svg.paw.tinted,.zf svg.paw.pk{opacity:1}
   .zf svg.paw.auto{opacity:.2}
+  .zf svg.paw.pk.pshadow{opacity:.35}
   .zf.nope svg.paw{fill:#E0306A;opacity:.85}
   @keyframes zf{0%{transform:none}12%{transform:translate(calc(var(--dx) * -.05),-12px) rotate(calc(var(--r) * -.04)) scale(1.15)}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.5);opacity:0}}
   .board.zturned{animation:zturned .45s ease-out}

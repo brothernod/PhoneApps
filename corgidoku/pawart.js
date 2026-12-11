@@ -73,7 +73,7 @@ const BASE_DEFS = `<path id="pw-d" d="${PAW_D}"/>
 <mask id="pw-out" maskUnits="userSpaceOnUse" x="-10" y="-10" width="60" height="60"><rect x="-10" y="-10" width="60" height="60" fill="#fff"/><use href="#pw-d" fill="#000"/></mask>`;
 const BASE_CSS = `
 .pw .pa{transform-box:fill-box;transform-origin:center}
-.pstill .pw .pa{animation:none!important}
+.pstill .pw .pa,.pshadow .pa{animation:none!important}
 body.sheeted .screen .pw .pa,html.hid .pw .pa{animation-play-state:paused!important}
 @media (prefers-reduced-motion: reduce){.pw .pa{animation:none!important}}`;
 // One hidden svg with every def, added to the page once (not display:none: some browsers won't paint
@@ -469,6 +469,15 @@ export function pawSvg(id, { edge = null, pd = 0 } = {}) {
   if (p.starter && !edge) return paw(false, p.id === 'plum' ? null : p.color);
   const style = pd ? ` style="--pd:${pd.toFixed(2)}s"` : '';
   return `<svg viewBox="0 0 40 40" class="paw pk" aria-label="${p.name} paw mark"${style}>${edge ? edgeEl(edge, p.starter) : ''}${pawArt(p.id)}</svg>`;
+}
+// A shadow paw (an Auto paw, v1.66): the Prime Paw's look, faded and still. A plain starter stays
+// today's Auto paw in its own color (plum exactly as before); any other look is drawn whole and the
+// .pshadow class fades it and stops its motion, so a board of shadows stays calm.
+export function shadowSvg(id, edge = null) {
+  const p = PAWS[id] || PAWS.plum;
+  if (!EDGES[edge]) edge = null;
+  if (p.starter && !edge) return paw(true, p.id === 'plum' ? null : p.color);
+  return `<svg viewBox="0 0 40 40" class="paw pk pshadow" aria-label="${p.name} shadow paw">${edge ? edgeEl(edge, p.starter) : ''}${pawArt(p.id)}</svg>`;
 }
 // The swatch under the board: starters keep today's swatch (full color), others as on the board.
 export function pawSwatch(id, edge = null) {
