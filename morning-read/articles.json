@@ -214,7 +214,8 @@
       "why": "A real team's field notes from using coding agents on a big rewrite, not a vendor pitch. The lessons are about guardrails: who owns API boundaries, how to stop agents duplicating code, and how to give them a clear 'done' signal. Those map straight onto reviewing agent work from a junior-heavy team.",
       "tryThis": "On your next Claude Code refactor, change a type or method signature yourself first so the Java compiler flags every caller, then tell the agent its job is done when the build is green and it must not change any public signatures.",
       "pickReason": "Short (~7 min) practical primary write-up useful at work, back to AI engineering after yesterday's Java pick.",
-      "createdAt": "2026-12-08T10:25:00Z"
+      "createdAt": "2026-12-08T10:25:00Z",
+      "somedayAt": "2026-12-11T10:20:36Z"
     },
     {
       "id": "2026-12-09",
@@ -241,7 +242,20 @@
       "tryThis": "Choose 3 small real tasks from your batch codebase, each with a test that currently fails. Give your agent up to 3 attempts where it only learns how many tests pass. Note which attempt succeeds and whether it is fixing the real bug or stuck on a wrong guess. That makes a cheap, honest demo for your junior devs.",
       "pickReason": "Kept to your 5–7 min sweet spot with a work-practical, primary-source angle; ai-eng is due after yesterday's focus pick.",
       "createdAt": "2026-12-10T10:15:20Z"
+    },
+    {
+      "id": "2026-12-11",
+      "date": "2026-12-11",
+      "title": "Try Out JEP 401 Value Classes and Objects",
+      "url": "https://inside.java/2025/10/27/try-jep-401-value-classes/",
+      "source": "inside.java (Dan Smith, Oracle)",
+      "minutes": 5,
+      "topic": "java",
+      "why": "Value classes (Project Valhalla) are a preview in JDK 28, which just hit rampdown, and they change what == means for objects like Integer and LocalDate. This short hands-on piece from the spec lead shows how to declare one, how to try it in JShell, and a simple benchmark of the memory-layout speedup. It's the kind of 'what's actually coming' Java knowledge that makes you the person on the team who already knows.",
+      "tryThis": "Grab the Valhalla early-access JDK in your homelab, turn one of your batch job's small immutable records (a key or date-range type) into a 'value record', and run it with --enable-preview; then grep your codebase for == on boxed types or synchronized on such objects, the two things that would break.",
+      "pickReason": "Java has been landing well and it's been a few days since the last Java pick; kept it short (~5 min) but hands-on with code.",
+      "createdAt": "2026-12-11T10:20:36Z"
     }
   ],
-  "updatedAt": "2026-12-10T10:15:20Z"
+  "updatedAt": "2026-12-11T10:20:36Z"
 }
