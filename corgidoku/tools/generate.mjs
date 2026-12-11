@@ -28,6 +28,8 @@
 //   node tools/generate.mjs --bonus all            (--workers N, default all cores; --every 30 seconds)
 // Wild Week (one board, several yard maps that take turns), 7 days of Cozy/Hard/Extreme sets:
 //   node tools/generate.mjs --wild --start 2026-11-23 --days 7      (then: node tools/verify.mjs wild.json)
+// Zoomies Week (3-board race runs, 7 days of Cozy/Hard/Extreme runs; about a minute on 2 cores):
+//   node tools/generate.mjs --zoom --start 2026-12-14 --days 7      (then: node tools/verify.mjs zoomies.json)
 // Benchmark (same fixed work on any machine, to compare PCs):
 //   node tools/generate.mjs --bench
 //
@@ -450,7 +452,89 @@ function runWild() {
   process.exit(0);
 }
 
+// ---- Zoomies Week (v1.65, claude/corgidoku-zoomies-week.md) ----
+// Each day and mode: a run of 3 laps (boards) raced on one clock. Lap sizes and grades by mode, day d = 0
+// (Mon) .. 6 (Sun). Each lap's bucket collects a pool (4 boards per day it serves), sorts it by steps and
+// picks each day's board at its share of the week (Mon shortest, Sun longest), like Wild Week.
+// Extreme tiers use the X-tier chain score, here allowing 8x8 (about 3% of fresh 8x8 boards need a what-if).
+const zoomTier = (p) => (p.lv !== 6 ? null : chainScore(p) <= 2 ? 'X1' : chainScore(p) <= 5 ? 'X2' : chainScore(p) <= 11 ? 'X3' : 'X4');
+const ZOOM_LAPS = {
+  cozy: [() => ({ n: 6, k: 'E', ok: (p) => p.lv <= 2 }), () => ({ n: 7, k: 'EM', ok: (p) => p.lv <= 4 }), () => ({ n: 8, k: 'M', ok: (p) => p.lv >= 3 && p.lv <= 4 })],
+  hard: [() => ({ n: 8, k: 'L4', ok: (p) => p.lv === 4 }), () => ({ n: 9, k: 'L45', ok: (p) => p.lv === 4 || p.lv === 5 }), (d) => ({ n: d < 3 ? 9 : 10, k: 'L5', ok: (p) => p.lv === 5 })],
+  extreme: [() => ({ n: 8, k: 'X1', ok: (p) => zoomTier(p) === 'X1' }), () => ({ n: 9, k: 'X2', ok: (p) => zoomTier(p) === 'X2' }), (d) => ({ n: 10, k: d < 3 ? 'X2' : 'X3', ok: (p) => zoomTier(p) === (d < 3 ? 'X2' : 'X3') })],
+};
+const POOL_PER_DAY = 4;
+function collect(workers, seed, maxLevel, buckets, seen) {
+  // buckets: [{ key, n, ok, want, pool }]. Fills every pool; a board goes to the first bucket that takes it.
+  return new Promise((done) => {
+    const sizes = () => [...new Set(buckets.filter((b) => b.pool.length < b.want).map((b) => b.n))];
+    let tried = 0;
+    const t0 = Date.now();
+    runWorkers(workers, seed, sizes(), maxLevel, (p, setSizes) => {
+      tried++;
+      const b = buckets.find((x) => x.n === p.n && x.pool.length < x.want && x.ok(p));
+      if (!b) return false;
+      const ck = canonicalKey(p.n, p.r);
+      if (seen.has(ck)) return false;
+      seen.add(ck);
+      b.pool.push(p);
+      if (tried % 200 === 0 || b.pool.length === b.want) console.log(`  ${((Date.now() - t0) / 1000).toFixed(0)}s  ` + buckets.map((x) => `${x.key} ${x.pool.length}/${x.want}`).join('  '));
+      const s = sizes();
+      setSizes(s);
+      return s.length === 0;
+    }, () => done(tried));
+  });
+}
+async function runZoom() {
+  const start = arg('start', '2026-12-14'), days = Number(arg('days', 7)), seed = Number(arg('seed', 1214));
+  const workers = Number(arg('workers', cpus().length));
+  const out = resolve(here, '..', arg('out', 'zoomies.json'));
+  // No board repeats one in any other file (puzzles, bonus pools, Wild maps, lesson boards), turned or mirrored.
+  const seen = new Set();
+  for (const f of [...ALL_FILES, 'wild.json', 'lessons.json']) {
+    const p = resolve(here, '..', f);
+    if (!existsSync(p)) continue;
+    const d = JSON.parse(readFileSync(p, 'utf8'));
+    for (const b of [...(d.daily || []), ...(d.campaign || []), ...(d.bonus || []), ...(d.boards || [])]) if (b?.n && typeof b.r === 'string') seen.add(canonicalKey(b.n, b.r));
+    for (const day of d.days || []) for (const t of ['cozy', 'hard', 'extreme']) for (const m of day[t]?.r || []) seen.add(canonicalKey(day[t].n, m));
+  }
+  const dates = [...Array(days).keys()].map((d) => addDays(start, d));
+  const result = dates.map((date) => ({ date, cozy: [], hard: [], extreme: [] }));
+  // One bucket per (mode, lap, size, grade), with the days it serves.
+  const buckets = new Map();
+  for (const [md, laps] of Object.entries(ZOOM_LAPS)) laps.forEach((spec, lap) => dates.forEach((_, d) => {
+    const s = spec(d), key = `${md}:${lap + 1}:${s.n}:${s.k}`;
+    if (!buckets.has(key)) buckets.set(key, { key, md, lap, n: s.n, ok: s.ok, days: [], pool: [], want: 0 });
+    const b = buckets.get(key);
+    b.days.push(d); b.want += POOL_PER_DAY;
+  }));
+  const t0 = Date.now();
+  const all = [...buckets.values()];
+  console.log(`Zoomies Week ${start}..${dates.at(-1)}: ${all.length} buckets, ${workers} workers`);
+  // Levels 1-5 first (Cozy and Hard), then what-ifs (Extreme): the grader only reaches level 6 when it must.
+  const triedA = await collect(workers, seed, 5, all.filter((b) => b.md !== 'extreme'), seen);
+  const triedB = await collect(workers, seed + 1, 6, all.filter((b) => b.md === 'extreme'), seen);
+  for (const b of all) {
+    const pool = b.pool.sort((x, y) => x.st - y.st || chainScore(x) - chainScore(y) || x.r.localeCompare(y.r));
+    const used = new Set();
+    for (const d of b.days) {
+      const want = Math.round((0.1 + (0.8 * d) / Math.max(1, days - 1)) * (pool.length - 1));
+      let k = -1;
+      for (let off = 0; k < 0 && off < pool.length; off++) for (const i of [want + off, want - off]) if (k < 0 && i >= 0 && i < pool.length && !used.has(i)) k = i;
+      used.add(k);
+      const { g, ...p } = pool[k];
+      result[d][b.md][b.lap] = p;
+    }
+    console.log(`${b.key}: steps ${b.days.map((d) => result[d][b.md][b.lap].st).join(' ')}`);
+  }
+  const file = { version: 1, generatedAt: new Date().toISOString(), seed, start, end: dates.at(-1), days: result };
+  writeFileSync(out, JSON.stringify(file).replace(/\{"date"/g, '\n{"date"') + '\n');
+  console.log(`wrote ${out} (${days} days, ${triedA + triedB} boards tried) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  process.exit(0);
+}
+
 function main() {
+  if (process.argv.includes('--zoom')) return runZoom();
   if (process.argv.includes('--wild')) return runWild();
   const bonusWorkers = Number(arg('workers', cpus().length));
   if (process.argv.includes('--bench')) return runBench(bonusWorkers);

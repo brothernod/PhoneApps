@@ -402,6 +402,61 @@ export function addPaws(list) { for (const [id, p] of Object.entries(list)) add(
   });
 }
 
+// ---------- Zoomies Week prize paws (v1.65) ----------
+// The paw in the mode's color (plum outline, so it reads on its own-color yard) dashing right, three speed
+// streaks trailing on its left. The paw stays where every paw sits, so White/Black edges line up.
+// Streaks: plum-outlined tapered dashes (round head, pointed tail) about 2 units clear of the paw. Every
+// 1.6 s each one shoots out of the paw (grows from its head), holds, then drifts left and fades. They fire
+// .26 s apart; the stagger is baked into each streak's own keyframes, so every delay is plain var(--pd,0s).
+// The paw nudges forward half a unit as they fire. Accents: Cozy's streaks are rainbow, Extreme has a
+// twinkling spark. Still look: all three streaks full length, the paw in place, Extreme's spark full size.
+{
+  const T = 1.6; // seconds per loop
+  const H = 3.4; // streak height at its round head
+  // [center y, tail x, head x]: the round head reaches head x + H/2.
+  const STREAKS = [[23.6, 2.2, 7.6], [28.2, 0.6, 7.4], [32.8, 1.8, 8.2]];
+  const f = (n) => +n.toFixed(2);
+  const pct = (n) => `${f(n)}%`;
+  // Streak i (transform origin at its head), over its own 62% of the loop starting at OFF[i]: short and
+  // clear -> full, holds, drifts left and fades; hidden the rest of the loop. Middle fires first, then top,
+  // then bottom, .26 s apart, so one to three streaks show at almost every moment (none for the last 6%).
+  const OFF = [16, 0, 32], A = 62;
+  const keys = STREAKS.map((_, i) => {
+    const o = OFF[i], at = (k) => pct(o + A * k);
+    return `@keyframes pwZoomiesStreak${i + 1}{${o ? `0%,${pct(o)}` : '0%'}{transform:translateX(1px) scaleX(.35);opacity:0}${at(0.15)}{opacity:1}`
+      + `${at(0.4)}{transform:translateX(0) scaleX(1);opacity:1}${at(0.58)}{transform:translateX(-.5px) scaleX(1);opacity:1}`
+      + `${at(1)},100%{transform:translateX(-2.6px) scaleX(.7);opacity:0}}`;
+  }).join('\n  ');
+  const SHARED_CSS = `
+  ${keys}
+  @keyframes pwZoomiesNudge{0%,100%{transform:translateX(0)}18%{transform:translateX(.5px)}50%{transform:translateX(0)}}
+  @keyframes pwZoomiesSpark{0%,100%{transform:scale(.55) rotate(0deg);opacity:.5}30%{transform:scale(1.15) rotate(45deg);opacity:1}60%{transform:scale(.8) rotate(90deg);opacity:.85}}`;
+  const streak = (id, i, fill) => {
+    const [y, x1, x2] = STREAKS[i], r = H / 2;
+    return `<path class="pa pw-${id}-s${i + 1}" d="M${x2} ${f(y - r)}A${r} ${r} 0 0 1 ${x2} ${f(y + r)}L${x1} ${y}Z" fill="${fill}"/>`;
+  };
+  const SPARK = 'M34 2.6L35.1 5.9L38.4 7L35.1 8.1L34 11.4L32.9 8.1L29.6 7L32.9 5.9Z';
+  const MODES = [
+    ['zoomcozy', 'Cozy zoomies', '#FF5FA8', ['#FFD23F', '#5FE0B0', '#6FC8FF']],
+    ['zoomhard', 'Hard zoomies', '#FF9F45'],
+    ['zoomext', 'Extreme zoomies', '#9B6BFF', null, true],
+  ];
+  MODES.forEach(([id, name, c, tints, spark], m) => {
+    const s = (i) => streak(id, i, tints ? tints[i] : c);
+    add(id, { name, word: name.toLowerCase(), dot: c, prize: true, anim: true,
+      fill: `<g stroke="${PLUM}" stroke-width="1.1" stroke-linejoin="round" paint-order="stroke">${s(0)}${s(1)}${s(2)}</g>`
+        + use(`class="pa pw-${id}-p" fill="${c}" stroke="${PLUM}" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"`)
+        + (spark ? `<path class="pa pw-${id}-k" d="${SPARK}" fill="#FFE14D" stroke="${PLUM}" stroke-width="1.1" stroke-linejoin="round" paint-order="stroke"/>` : ''),
+      // The keyframes are shared, so only the first paw carries them.
+      css: (m === 0 ? SHARED_CSS : '') + `
+  .pw-${id} .pw-${id}-s1,.pw-${id} .pw-${id}-s2,.pw-${id} .pw-${id}-s3{transform-origin:right center}
+  ${[1, 2, 3].map((i) => `.pw-${id} .pw-${id}-s${i}{animation:pwZoomiesStreak${i} ${T}s cubic-bezier(.3,.6,.4,1) infinite;animation-delay:var(--pd,0s)}`).join('\n  ')}
+  .pw-${id} .pw-${id}-p{animation:pwZoomiesNudge ${T}s ease-in-out infinite;animation-delay:var(--pd,0s)}`
+        + (spark ? `\n  .pw-${id} .pw-${id}-k{animation:pwZoomiesSpark ${T}s ease-in-out infinite;animation-delay:var(--pd,0s)}` : ''),
+    });
+  });
+}
+
 // ---------- drawing a paw ----------
 const cssId = (id) => id.replace(/:/g, '-');
 // The paw's drawing as a fragment (for Closet tiles and the kids' piggy bank).

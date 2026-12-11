@@ -24,6 +24,7 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `puzzles-kids.json` | Chill mode (kids only): 760 daily 5×5/6×6 boards from 2026-10-01 + 40-level Chill Climb (4×4 up to 7×7) |
 | `bonus-cozy.json`, `bonus-hard.json`, `bonus-extreme.json`, `bonus-kids.json` | Bonus Yards: extra boards per mode, opened by that mode's summit (see Bonus Yards) |
 | `wild.json` | Wild Week (Nov 23–29, 2026): 21 multi-map boards, a Cozy, Hard and Extreme set per day (see Wild Week) |
+| `zoomies.json` | Zoomies Week (Dec 14–20, 2026): 21 race runs, a Cozy, Hard and Extreme run of 3 boards per day (see Zoomies Week) |
 | `tools/generate.mjs` | Builds `puzzles.json`; also hunts big boards on a strong PC |
 | `tools/verify.mjs` | Independent checker, written separately from the generator |
 | `tools/sniff.test.mjs` | Tests that every Sniff hint is a valid step and the lowest level available, on every board of all 8 files |
@@ -34,6 +35,8 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `tools/deep-chains.json` | Hunted boards whose What if runs 2–5 forced corgis deep, read by `lessons.mjs` |
 | `tools/lessons.test.mjs` | Checks every lesson board: nothing easier works, the answer is the only step of its level, the evidence re-checked from SPEC, no shipped board reused |
 | `tools/wild.test.mjs` | Wild Week tests: the multi-map solver against brute force, union auto paws, test-page sets grading the same, coin rates, unlock order and prizes |
+| `tools/zoom.test.mjs` | Zoomies Week tests: the boards (grades, ramp, turned boards keeping one answer), run states and the 3 am grace, the race and the best of 7, ballast, prizes, coins paid once, what posts |
+| `tools/zoom.pw.mjs` | Zoomies Week in the browser at 390×844 with the clock set to the event (same setup as `family.pw.mjs`, port 8792): the takeover and home card, a spin-out, the finish card, the Family card, results, prizes, ballast, midnight and 3 am; writes the review mockups |
 | `tools/coins.test.mjs` | Coin tuning (v1.51): every rate, the hold ramp, the mistake factor, kids' free mistakes, the summit bonus, pay-the-best-once, Restart Climb, the one-time top-up, the weekly 50 |
 | `tools/coins.pw.mjs` | Coin tuning in the browser at 390×844 (needs Playwright, Chrome and `python3 -m http.server 8765` in this folder): win-sheet math, Start over / Snack break / Undo keeping mistakes, the summit and raise parties, Restart Climb, a kid on Cozy |
 | `tools/stats.test.mjs` | Solve log tests: logged once, replays and Start over / Snack break don't log again, re-climbs log `rc`, the paw counts in a scripted play, backfill idempotent, the outfit snapshot |
@@ -71,6 +74,9 @@ node tools/verify.mjs puzzles-extreme.json
 node tools/verify.mjs puzzles-kids.json
 node tools/generate.mjs --wild --start 2026-11-23 --days 7
 node tools/verify.mjs wild.json
+node tools/generate.mjs --zoom --start 2026-12-14 --days 7      (about a minute on 2 cores)
+node tools/verify.mjs zoomies.json
+node tools/zoom.test.mjs
 node tools/verify.test.mjs
 node tools/wild.test.mjs
 node tools/sniff.test.mjs
@@ -166,7 +172,7 @@ Placed corgis are always correct, so they're locked: tapping one does nothing, a
 
 ## Shop
 
-Solving puzzles earns coins; coins buy outfits for Cheddar in the **Closet** (home screen → Closet, or tap the coin chip). The coin and the wardrobe are drawn icons (`coinIcon()`, `closetIcon()` in `art.js`) sized to `1em` so they sit in text like the old emoji. Everything is cosmetic and nothing is time-limited, except the Wild Week rave shades (see Wild Week). Hints (Sniff) are free in Chill and Cozy and cost coins in Hard and Extreme (see Sniff).
+Solving puzzles earns coins; coins buy outfits for Cheddar in the **Closet** (home screen → Closet, or tap the coin chip). The coin and the wardrobe are drawn icons (`coinIcon()`, `closetIcon()` in `art.js`) sized to `1em` so they sit in text like the old emoji. Everything is cosmetic and nothing is time-limited, except the Wild Week rave shades (see Wild Week) and the Zoomies Week goggles, paws and helmets (see Zoomies Week). Hints (Sniff) are free in Chill and Cozy and cost coins in Hard and Extreme (see Sniff).
 
 **Earning (v1.51 coin tuning,** `claude/corgidoku-coin-tuning-plan.md` **in the Corgidoku project).** Everything pays about double v1.50, Climb holds ramp up, each summit pays a one-time bonus, and mistakes cost a share instead of the old +3 clean bonus. The rules are `payFor`, `holdPay`, `payout` and `summitBonus` in `shop.js`.
 
@@ -406,6 +412,35 @@ Push 3 of the leaderboard plan: a shared board on Cloudflare (`server/`, deploy 
 - **Offline:** the queue is the log minus what the server acknowledged (`sent` in `corgidoku:fam`). It's sent on launch, after a win, when the app comes back, when the phone is back online, and when the Family view opens. The footer shows "N solves waiting to send". The server ignores anything it already has (`uid`, `id`, `pass`), so a resend or a second device never counts twice.
 - **Backup and restore:** `corgidoku:fam` (with the key) is in the Backup code, so restoring onto a new phone or an iPad keeps the same player.
 - **Safety (Jonathan: "make 10000% sure my sister's game doesn't wipe"):** the board never writes a player's save. Everything it keeps is in its own key, `corgidoku:fam`; it only reads `db.log` and `db.worn`. A dead or unreachable server, a bad reply or a removed player only affects that key, and the game, Records and play all work without it. `tools/upgrade.pw.mjs` plays v1.58, then opens v1.59 on the same storage and checks every save is byte-for-byte the same, and `tools/family.pw.mjs` checks the save doesn't change through join, failed joins, sync and board views. **Rescue copy:** if a player's save ever can't be read, `loadDb` copies it to `corgidoku:rescue:<player>` before anything can write over it (it's in Backup codes too).
+
+## Zoomies Week (v1.65)
+
+One week, **Monday 2026-12-14 to Sunday 2026-12-20**, grown-ups only, raced on the family board. Plan: `claude/corgidoku-zoomies-week.md` in the Corgidoku project. Each day has three **runs** (🌈 Cozy, 🔥 Hard, ⚡ Extreme), each its own race: 3 boards (**laps**) on one clock, the same boards for everyone.
+
+| Mode | Lap 1 | Lap 2 | Lap 3 |
+| --- | --- | --- | --- |
+| 🌈 Cozy | 6×6 easy | 7×7 easy/medium | 8×8 medium |
+| 🔥 Hard | 8×8 L4 | 9×9 L4–5 | 9×9 L5 Mon–Wed, 10×10 L5 Thu–Sun |
+| ⚡ Extreme | 8×8 X1 | 9×9 X2 | 10×10 X2 Mon–Wed, X3 Thu–Sun |
+
+- **When:** a run can be started from midnight to 11:59 pm on its own date (the phone's), with no catch-up. One started before midnight can be finished until **3 am** and still counts for its date (`zoomState` in `shop.js`: open, resume, done, closed, missed, future). After 3 am an unfinished run closes and posts nothing. Each day's results are final at 3 am.
+- **Starting:** tapping a run shows a start sheet (the three sizes, the rules, any ballast); the clock starts on **Go!**.
+- **Spin-out (one treat):** a wrong corgi flashes red, then the board shakes for 3 s while every corgi and paw flies off, then it turns (a quarter, half or three-quarter turn, `transformBoard` t 1–3, with its yard letters shifted) and its colors reshuffle (`yardPerm` seeded by the pid, the lap and the spin-out count). The lap starts again on the turned board; earlier laps stay done. Taps are locked and the clock keeps running for all 4.2 s (0.6 flash + 3.0 fly + 0.6 turn, on the game clock). The run moves to the turned board in the save at once, so a reload mid-spin lands on it and waits out the rest. Shown as 💥 spin-outs; none = ✨ Clean.
+- **In a run:** no Sniff (its spot is 🏁 Rules), no Start over, Relaxed ignored. Undo and Auto paws work. The clock always shows, pauses 1.5 s between laps (a "Lap 1 ✓ 2:41.2" banner and a short party; then the next board slides in) and stops in the background as usual. Lap pills above the board: ✓ split, the current lap ringed, the next sizes, then 💥/✨.
+- **Saved progress** (in `progress[pid]`, additive): `ze` time in tenths, `zl` lap, `zsp` cumulative splits (tenths), `zsh` spin-outs, `zt`/`zf` turn and shift, `zb` ballast tenths, `zbw` fade-in left on this lap, `zw` spin-out left, `zst` start time.
+- **Blind:** nobody sees anyone's time on a day's run until they finish their own (rows say "finished, time hidden"), or until it's final at 3 am.
+- **Winning and coins:** the lowest total time wins (tenths; an exact tie is a shared win; a lone finisher wins). Coins per mode race, paid with the next morning's results (winner / every other finisher): Mon 50/50, Tue 60/40, Wed 70/30, Thu 80/20, Fri 120/30, Sat 150/0, Sun 200/0 (`ZOOM_LADDER`, `zoomPay`, paid once through `paid['zr:<date>:<mode>']`). Runs pay nothing else and don't count for streaks, the weekly bonus or Solved.
+- **Prizes** (never for sale, no colors, grown-ups only; `event: 'zoom'`): **Racing goggles** (face) for finishing any Monday run (one finished after midnight counts); a **Zoomies paw** per mode (an event paw tier) for all 7 runs of that mode; a **champion helmet** per mode (head) for winning its best of 7: most daily wins, then the lower total time over the days all the tied racers finished, else shared. Goggles and paws come from `syncUnlocks`; helmets from the final. Art (v1.65, `art.js` / `pawart.js`): brass-rimmed goggles with a leather strap; an open-face helmet with the visor up and a "1" roundel (Cozy pink with a rainbow stripe, Hard orange with flames, Extreme midnight purple with a lightning bolt); the paw in the mode's color with three speed streaks looping every 1.6 s (transform and opacity only, `--pd` delays, still with Reduce Motion or Paw motion off; Cozy's streaks are rainbow, Extreme adds a spark).
+- **Closet (v1.65):** from Mon Dec 14 until the final (Mon Dec 21, 3 am), prizes still possible show as locked tiles with what's left (`zoomGoal` in `shop.js`): the goggles ("Any Monday run", only while a Monday run can still be finished), each helmet ("Win the Hard series · you 2–1", the score from the family board), each paw ("All 7 Hard runs · 3 of 7", gone once a day is missed or closed). The Buy bar says the same in full. After the week only earned ones show, tagged "Zoomies Week 2026". Kids never see them.
+- **Ballast (built, off):** `node server/admin.mjs zoom-ballast on` turns it on from the next day; `off` stops it. Yesterday's lone winner in a mode carries half their winning margin (raw times, before ballast) as a delay, split over the 3 laps: each board fades in over its share with a "🎒 Ballast 0:40" countdown, taps locked, clock running. A phone that started without knowing it (offline) still pays it: the board adds what it owed (`zoomBoard` ranks on raw time plus the ballast owed).
+- **Screens:** a one-time takeover (`zoomIntro`, `db.seenZoom`); a checkered home card while a run can be played (today's three runs, the series per mode you raced, the pill: "Ends Sun Dec 20, 11:59 pm", "2 days left", "Last day!", "Start by midnight!" from 11:30 pm, and last night's unfinished runs between midnight and 3 am); the **Zoomies screen** (prizes with progress, then 7 days × 3 runs); the **finish party** (v1.65: Cheddar's victory lap in his red kart, goggles on over his hat, a loop just inside the board's edge, counter-clockwise from the middle of the bottom, so he's upside down along the top; a little skid at each corner, the checkered flag waves as he crosses the line, about 3.2 s, Reduce Motion skips it; `kartLap`, `kartSvg`), then the **finish card** over checkered confetti (total, splits, 💥/✨, today's ladder, paw progress, the series; ▶ next open run, 👪 See today's race, Home); the **results** each morning after 3 am ("Yesterday's Zoomies": podium, margin, coins, series), and on Mon Dec 21 the **final** (v1.65: a champions podium, one trophy card per mode raced with each champion's Cheddar in that mode's helmet and goggles and the series score, then Sunday's race and its coins, then the helmet sheet); a 🏁 Zoomies card at the top of each Family view tab from Dec 14 to Dec 27. Results wait for the board (offline, not posted yet, or not joined: they wait).
+- **Solve log:** one `k: 'zoom'` entry per finished run: `t`, `tt` (tenths), `sp` (each lap, tenths), `sh`, `m` = `sh`, `ns` (sizes), `n` = the last lap's size, `st` (the laps' steps added up), `bal`. It posts to the board (`family.js` sends the race fields). Records leave it out of pace and play style; fastest and streaks never counted it. Field reports list it as `zoom-<mode>` with size `8/9/10`.
+- **Server:** `cleanEntry` accepts `z|hz|xz:<date>` runs (laps adding up, sizes, a finish between the run's date and 3 am next morning in any time zone); `/boards?today=…&now=…` adds `zoom` while today is Dec 14–27 (`zoomBoard` in `server/board.js`); a `settings` table and `POST /admin/zoom { from }`. **v1.65:** `/sync` returns `refused` (the `id#pass` of each entry it didn't store), and `famSync` marks only the stored ones sent; a refused one stays queued and is tried again on the next launch (an older Worker without `refused` counts the whole batch, as before).
+- **Tests:** `node tools/zoom.test.mjs`; `node tools/zoom.pw.mjs` (also writes review mockups); the Zoomies cases in `node tools/family.test.mjs`.
+
+## Climb race (v1.64)
+
+Records has a third view for grown-ups on the family board: 🏆 Me · 👪 Family · 🧗 **Climbs** (`renderRace()` in `app.js`, `race.js`). Every grown-up Climb as a race: Extreme is a night climb to the Moon with each player on their own rope, a head-to-head, pace-based catch-up dates and a day-by-day chart; Hard and Cozy get summit medals and a small chart. Each phone posts its own Climb progress with `/sync` (`climbsOf`: the first ascent with each hold's date, plus the current pass); the Worker keeps it in `players.climbs` (`cleanClimbs`) and `/boards` returns it per player. Tests: `node tools/race.test.mjs`.
 
 ## Weekly bonus welcome (v1.58)
 

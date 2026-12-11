@@ -14,12 +14,18 @@
 //
 // Endpoints (JSON):
 //   POST /join        { code, uid, name, fit }          -> { key, pid, name }
-//   POST /sync        Bearer key { entries, fit, climbs } -> { added, pid, name }   (climbs: v1.64, race.js)
+//   POST /sync        Bearer key { entries, fit, climbs } -> { added, skipped, refused, pid, name }   (climbs: v1.64, race.js;
+//                     refused: v1.65, the id#pass of each entry it didn't store)
 //   POST /name        Bearer key { name }               -> { name }
-//   GET  /boards?today=YYYY-MM-DD   Bearer key           -> { me, players, boards }
+//   GET  /boards?today=YYYY-MM-DD&now=YYYY-MM-DDTHH:MM   Bearer key   -> { me, players, boards, zoom? }
 //   GET  /admin/players            Bearer ADMIN          -> { players }
 //   POST /admin/rename { pid, name } / /admin/remove { pid }   Bearer ADMIN
-import { assemble, summarize, cleanEntry, cleanFit, cleanName, cleanClimbs, BOARD_MODES, DAILY_PRE } from './board.js';
+//   GET  /admin/zoom / POST /admin/zoom { from }   Bearer ADMIN   Zoomies ballast: on from a date, or off (null)
+//
+// Zoomies Week (v1.65): runs (z:, hz:, xz: ids) post like any solve. While the asker's today is Dec 14-27,
+// /boards adds `zoom` (board.js zoomBoard): each day's race per mode, blind until you finish or 3 am, the
+// best-of-7 series, and the asker's ballast for today. One extra query for the week's 21 run ids.
+import { assemble, summarize, cleanEntry, cleanFit, cleanName, cleanClimbs, zoomBoard, zoomIds, zoomShown, BOARD_MODES, DAILY_PRE } from './board.js';
 
 const MAX_PLAYERS = 30;
 const MAX_ENTRIES = 500;
@@ -88,10 +94,12 @@ async function sync(req, env, h, me) {
   const b = await body(req);
   if (!b || !Array.isArray(b.entries) || b.entries.length > MAX_ENTRIES) return fail(h, 400, 'bad_request');
   const t = now(), stmts = [];
-  let skipped = 0;
+  const refused = [];
   for (const x of b.entries) {
     const e = cleanEntry(x);
-    if (!e) { skipped++; continue; }
+    // v1.65: say which ones weren't stored (as the app's sent keys, id#pass), so the phone keeps them queued
+    // instead of marking the whole batch sent (a run posted to a Worker without the Zoomies code, say).
+    if (!e) { refused.push(`${String(x?.id ?? '').slice(0, 40)}#${Number.isInteger(x?.pass) ? x.pass : 1}`); continue; }
     stmts.push(env.DB.prepare('INSERT OR IGNORE INTO solves (uid, id, pass, md, k, at, e, posted) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(me.uid, e.id, e.pass, e.md, e.k, e.at, JSON.stringify(e), t));
   }
@@ -103,7 +111,7 @@ async function sync(req, env, h, me) {
   const res = await env.DB.batch(stmts);
   const added = res.slice(0, stmts.length - 1 - (climbs ? 1 : 0)).reduce((a, r) => a + (r.meta?.changes || 0), 0);
   if (added) await resummarize(env, me);
-  return json(h, 200, { added, skipped, pid: me.pid, name: me.name });
+  return json(h, 200, { added, skipped: refused.length, refused, pid: me.pid, name: me.name });
 }
 
 // The player's standing per mode, worked out from their own solves whenever something new arrives.
@@ -131,11 +139,24 @@ async function boards(url, env, h, me) {
   const rows = (await env.DB.prepare(`SELECT uid, e FROM solves WHERE id IN (?, ?, ?) AND pass = 1`).bind(...ids).all()).results;
   const parse = (s) => { try { return JSON.parse(s) || {}; } catch { return {}; } };
   const todays = rows.filter((r) => byUid.has(r.uid)).map((r) => ({ p: byUid.get(r.uid), e: parse(r.e) }));
-  return json(h, 200, {
+  const out = {
     me: me.pid, today,
     players: ps.map((p) => ({ p: p.pid, name: p.name, fit: parse(p.fit), ...(p.climbs ? { climbs: parse(p.climbs) } : {}) })),
     boards: assemble(ps.map((p) => ({ p: p.pid, summary: parse(p.summary) })), todays, me.pid, today),
-  });
+  };
+  if (zoomShown(today)) {
+    // The asker's local time decides what's final (3 am); without it, midday on their today.
+    const nq = url.searchParams.get('now') || '', now = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(nq) && nq.slice(0, 10) === today ? nq.slice(0, 16) : `${today}T12:00`;
+    const ids = zoomIds();
+    const runs = (await env.DB.prepare(`SELECT uid, e FROM solves WHERE id IN (${ids.map(() => '?').join(', ')}) AND pass = 1`).bind(...ids).all()).results;
+    out.zoom = zoomBoard(runs.filter((r) => byUid.has(r.uid)).map((r) => ({ p: byUid.get(r.uid), e: parse(r.e) })), me.pid, now, await setting(env, 'zoom_ballast_from'));
+  }
+  return json(h, 200, out);
+}
+
+// The settings table (v1.65). Missing until schema.sql runs again after the update: then everything is off.
+async function setting(env, k) {
+  try { return (await env.DB.prepare('SELECT v FROM settings WHERE k = ?').bind(k).first())?.v ?? null; } catch { return null; }
 }
 
 async function admin(req, url, env, h) {
@@ -144,8 +165,18 @@ async function admin(req, url, env, h) {
     const ps = (await env.DB.prepare('SELECT p.pid, p.name, p.joined, p.seen, (SELECT COUNT(*) FROM solves s WHERE s.uid = p.uid) AS solves FROM players p ORDER BY p.pid').all()).results;
     return json(h, 200, { players: ps });
   }
+  if (url.pathname === '/admin/zoom' && req.method === 'GET') return json(h, 200, { from: await setting(env, 'zoom_ballast_from') });
   const b = await body(req);
   if (!b || req.method !== 'POST') return fail(h, 400, 'bad_request');
+  if (url.pathname === '/admin/zoom') {
+    // Zoomies ballast: { from: 'YYYY-MM-DD' } turns it on from that date (admin.mjs sends tomorrow); { from: null } turns it off.
+    if (b.from != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(b.from))) return fail(h, 400, 'bad_date');
+    try {
+      if (b.from == null) await env.DB.prepare('DELETE FROM settings WHERE k = ?').bind('zoom_ballast_from').run();
+      else await env.DB.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('zoom_ballast_from', String(b.from)).run();
+    } catch { return fail(h, 500, 'no_settings_table'); }
+    return json(h, 200, { from: await setting(env, 'zoom_ballast_from') });
+  }
   const pid = Number(b.pid);
   const p = await env.DB.prepare('SELECT pid, uid, name FROM players WHERE pid = ?').bind(pid).first();
   if (!p) return fail(h, 404, 'no_player');
