@@ -1,26 +1,26 @@
 {
-  "checked": "2026-12-10T09:09:49Z",
+  "checked": "2026-12-11T09:10:57Z",
   "items": {
     "heater": {
       "best": {
         "price": 429.97,
         "store": "P.C. Richard & Son",
-        "url": "https://www.pcrichard.com/dyson-purifier-hotcool-gen1-hp10/664610-01.html",
+        "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
         "optionId": "heater-hp10",
-        "note": "HP10 clearance $429.97 (was $579.99), limited quantities. Dyson.com HP10 now $629.99 and out of stock; Walmart $529.99 out of stock; a Target listing showed $399.99 but its date couldn't be confirmed. HP1 $449.99 at Best Buy, Dyson and Abt (Abt rebate ends Dec 19)"
+        "note": "HP10 clearance $429.97 (was $579.99), limited quantities. HP10 elsewhere $529.99 (Target, Wayfair); Best Buy no longer sells it new. HP1 $449.99 at Best Buy (Holiday Deal, comp. $659.99)"
       },
       "options": {
         "heater-hp1": {
           "price": 449.99,
           "store": "Best Buy",
           "url": "https://www.bestbuy.com/product/dyson-purifier-hot-cool-hp1-white/J3ZCSY28JF",
-          "seen": "2026-12-10"
+          "seen": "2026-12-11"
         },
         "heater-hp10": {
           "price": 429.97,
           "store": "P.C. Richard & Son",
-          "url": "https://www.pcrichard.com/dyson-purifier-hotcool-gen1-hp10/664610-01.html",
-          "seen": "2026-12-10"
+          "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
+          "seen": "2026-12-11"
         }
       }
     },
@@ -43,18 +43,18 @@
     },
     "airtags": {
       "best": {
-        "price": 79.99,
+        "price": 79.0,
         "store": "Amazon",
-        "url": "https://www.amazon.com/Apple-AirTag-2nd-Generation-Precision/dp/B0GJTXVN9Z",
+        "url": "https://www.amazon.com/dp/B0GJTXVN9Z/?th=1&tag=apinsiderdeals-20",
         "optionId": "airtags-2",
-        "note": "2nd-gen 4-pack $79.99 at Amazon (was $99), from Dec 9 check; Walmart ~$80, Best Buy $85, Target $90 per tracker (Dec 6). Nothing newer found today"
+        "note": "2nd-gen 4-pack $79 at Amazon (was $99) per AppleInsider Dec 10, may end soon; Walmart ~$80, Best Buy $85, Target $90 per tracker (Dec 6)"
       },
       "options": {
         "airtags-2": {
-          "price": 79.99,
+          "price": 79.0,
           "store": "Amazon",
-          "url": "https://www.amazon.com/Apple-AirTag-2nd-Generation-Precision/dp/B0GJTXVN9Z",
-          "seen": "2026-12-09"
+          "url": "https://www.amazon.com/dp/B0GJTXVN9Z/?th=1&tag=apinsiderdeals-20",
+          "seen": "2026-12-11"
         }
       }
     },
@@ -64,14 +64,14 @@
         "store": "Newegg",
         "url": "https://www.newegg.com/p/2FT-0008-004B9",
         "optionId": "ups-cp1500",
-        "note": "Sold and shipped by Newegg, plus $15 promo gift card (limited offer). CDW same $359.95 (list $399.95); no holiday discount below that found"
+        "note": "Sold and shipped by Newegg, plus $15 promo gift card (limited offer), not returnable to Newegg. CDW same $359.95 (list $399.95); Walmart $359.95 is a marketplace seller"
       },
       "options": {
         "ups-cp1500": {
           "price": 359.95,
           "store": "Newegg",
           "url": "https://www.newegg.com/p/2FT-0008-004B9",
-          "seen": "2026-12-10"
+          "seen": "2026-12-11"
         }
       }
     },
@@ -88,7 +88,7 @@
           "price": 999.0,
           "store": "Article",
           "url": "https://www.article.com/product/26890/cooper-king-low-profile-bed-natural-oak",
-          "seen": "2026-12-10"
+          "seen": "2026-12-11"
         }
       }
     }
