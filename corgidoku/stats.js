@@ -85,7 +85,7 @@ export function undoPaws(ct, recent, before, after, sol, n, now) {
 // ---------- what an entry says ----------
 const MODE_OF = { kd: 'chill', kc: 'chill', kb: 'chill', d: 'cozy', c: 'cozy', b: 'cozy', hd: 'hard', hc: 'hard', hb: 'hard', xd: 'extreme', xc: 'extreme', xb: 'extreme', w: 'cozy', hw: 'hard', xw: 'extreme', z: 'cozy', hz: 'hard', xz: 'extreme' };
 export const modeOfPid = (pid) => MODE_OF[String(pid).split(':')[0]] || null;
-// 'daily' (solved on its own date) | 'past' | 'climb' | 'bonus' | 'wild' | 'zoom' (a Zoomies Week run, v1.63)
+// 'daily' (solved on its own date) | 'past' | 'climb' | 'bonus' | 'wild' | 'zoom' (a Zoomies Week run, v1.65)
 export function kindOfPid(pid, solvedAt) {
   const [pre, key] = String(pid).split(':'), k = pre.slice(-1);
   return k === 'z' ? 'zoom' : k === 'w' ? 'wild' : k === 'c' ? 'climb' : k === 'b' ? 'bonus' : k === 'd' ? (solvedAt === key ? 'daily' : 'past') : null;
@@ -96,7 +96,7 @@ export const fitOf = (worn = {}) => Object.fromEntries(FIT.filter((s) => worn[s]
 
 // One log entry. g: { pid, solvedAt (local date), at (ISO), n, st, elapsed, mistakes, hints, ct,
 // autoPaws, relaxed, worn, v, flips, flipsEst, partial, zoom }. Unknown fields are left out.
-// A Zoomies run (v1.63, k 'zoom') is one entry for its 3 laps: t = total seconds, n = the last lap's size,
+// A Zoomies run (v1.65, k 'zoom') is one entry for its 3 laps: t = total seconds, n = the last lap's size,
 // st = the 3 laps' steps added up, and g.zoom = { tt (total, tenths), sp (each lap, tenths), sh (spin-outs;
 // m = sh), ns (the 3 sizes), bal (ballast tenths sat out, 0 when off) }.
 export function solveEntry(g) {

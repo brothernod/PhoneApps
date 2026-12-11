@@ -9,7 +9,7 @@ import { streaks, fastest, pace, paceOf, sniffFree } from '../records.js';
 import { modeOfPid, kindOfPid } from '../stats.js';
 
 export const BOARD_MODES = ['cozy', 'hard', 'extreme'];
-// Zoomies Week (v1.63): the week, the run ids and when the Family view shows it.
+// Zoomies Week (v1.65): the week, the run ids and when the Family view shows it.
 export const ZOOM_START = '2026-12-14', ZOOM_END = '2026-12-20', ZOOM_SHOW_END = '2026-12-27';
 export const ZOOM_PRE = { cozy: 'z', hard: 'hz', extreme: 'xz' };
 const nextDay = (iso) => new Date(Date.parse(iso + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
@@ -61,7 +61,7 @@ export function cleanEntry(x) {
   return e;
 }
 
-// A Zoomies Week run (v1.63): k 'zoom', one entry for its 3 laps. t = total seconds, tt = total tenths,
+// A Zoomies Week run (v1.65): k 'zoom', one entry for its 3 laps. t = total seconds, tt = total tenths,
 // sp = each lap in tenths (they add up to tt), sh = spin-outs (m = sh), ns = the laps' sizes, bal = ballast
 // tenths the phone sat out (in tt). It must have finished between the run's date and 3 am the next morning,
 // local time: in UTC that's from D-1 10:00 (UTC+14) to D+1 15:00 (UTC-12).
@@ -165,7 +165,7 @@ export function buildBoards(logs, me, today) {
   return assemble(players, todays, me, today);
 }
 
-// ---------- Zoomies Week (v1.63, claude/corgidoku-zoomies-week.md) ----------
+// ---------- Zoomies Week (v1.65, claude/corgidoku-zoomies-week.md) ----------
 // The race board for one asker. runs: [{ p, e }], every posted run of the week (first passes); me = the asker's
 // pid; now = the asker's local time 'YYYY-MM-DDTHH:MM' (a day's results are final at 3 am the next morning);
 // ballastFrom = the first date ballast applies ('YYYY-MM-DD'), or null when it's off.

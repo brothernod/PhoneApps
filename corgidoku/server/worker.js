@@ -14,14 +14,15 @@
 //
 // Endpoints (JSON):
 //   POST /join        { code, uid, name, fit }          -> { key, pid, name }
-//   POST /sync        Bearer key { entries, fit, climbs } -> { added, pid, name }   (climbs: v1.64, race.js)
+//   POST /sync        Bearer key { entries, fit, climbs } -> { added, skipped, refused, pid, name }   (climbs: v1.64, race.js;
+//                     refused: v1.65, the id#pass of each entry it didn't store)
 //   POST /name        Bearer key { name }               -> { name }
 //   GET  /boards?today=YYYY-MM-DD&now=YYYY-MM-DDTHH:MM   Bearer key   -> { me, players, boards, zoom? }
 //   GET  /admin/players            Bearer ADMIN          -> { players }
 //   POST /admin/rename { pid, name } / /admin/remove { pid }   Bearer ADMIN
 //   GET  /admin/zoom / POST /admin/zoom { from }   Bearer ADMIN   Zoomies ballast: on from a date, or off (null)
 //
-// Zoomies Week (v1.63): runs (z:, hz:, xz: ids) post like any solve. While the asker's today is Dec 14-27,
+// Zoomies Week (v1.65): runs (z:, hz:, xz: ids) post like any solve. While the asker's today is Dec 14-27,
 // /boards adds `zoom` (board.js zoomBoard): each day's race per mode, blind until you finish or 3 am, the
 // best-of-7 series, and the asker's ballast for today. One extra query for the week's 21 run ids.
 import { assemble, summarize, cleanEntry, cleanFit, cleanName, cleanClimbs, zoomBoard, zoomIds, zoomShown, BOARD_MODES, DAILY_PRE } from './board.js';
@@ -93,10 +94,12 @@ async function sync(req, env, h, me) {
   const b = await body(req);
   if (!b || !Array.isArray(b.entries) || b.entries.length > MAX_ENTRIES) return fail(h, 400, 'bad_request');
   const t = now(), stmts = [];
-  let skipped = 0;
+  const refused = [];
   for (const x of b.entries) {
     const e = cleanEntry(x);
-    if (!e) { skipped++; continue; }
+    // v1.65: say which ones weren't stored (as the app's sent keys, id#pass), so the phone keeps them queued
+    // instead of marking the whole batch sent (a run posted to a Worker without the Zoomies code, say).
+    if (!e) { refused.push(`${String(x?.id ?? '').slice(0, 40)}#${Number.isInteger(x?.pass) ? x.pass : 1}`); continue; }
     stmts.push(env.DB.prepare('INSERT OR IGNORE INTO solves (uid, id, pass, md, k, at, e, posted) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(me.uid, e.id, e.pass, e.md, e.k, e.at, JSON.stringify(e), t));
   }
@@ -108,7 +111,7 @@ async function sync(req, env, h, me) {
   const res = await env.DB.batch(stmts);
   const added = res.slice(0, stmts.length - 1 - (climbs ? 1 : 0)).reduce((a, r) => a + (r.meta?.changes || 0), 0);
   if (added) await resummarize(env, me);
-  return json(h, 200, { added, skipped, pid: me.pid, name: me.name });
+  return json(h, 200, { added, skipped: refused.length, refused, pid: me.pid, name: me.name });
 }
 
 // The player's standing per mode, worked out from their own solves whenever something new arrives.
@@ -151,7 +154,7 @@ async function boards(url, env, h, me) {
   return json(h, 200, out);
 }
 
-// The settings table (v1.63). Missing until schema.sql runs again after the update: then everything is off.
+// The settings table (v1.65). Missing until schema.sql runs again after the update: then everything is off.
 async function setting(env, k) {
   try { return (await env.DB.prepare('SELECT v FROM settings WHERE k = ?').bind(k).first())?.v ?? null; } catch { return null; }
 }

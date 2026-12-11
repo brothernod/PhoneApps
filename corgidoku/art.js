@@ -133,25 +133,73 @@ OUTFIT['raveled'] = `<g class="rave led">${raveFrame('#2B2340')}${SLAT_Y.map((y,
   const anim = `<animate attributeName="stroke" values="${LED_CYCLE}" dur="1.8s" begin="${(-k * 0.3).toFixed(1)}s" repeatCount="indefinite"/>`;
   return `<path d="${slatPath(y)}" stroke="#14101F" stroke-width="6.5" stroke-linecap="round"/><path d="${slatPath(y)}" stroke="${RAVE_RAINBOW[k]}" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 6.5" opacity=".35">${anim}</path><path d="${slatPath(y)}" stroke="${RAVE_RAINBOW[k]}" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="0.1 6.5">${anim}</path>`;
 }).join('')}</g>`;
-// Zoomies Week prizes (v1.63). PLACEHOLDER art on the corgidoku-zoomies branch: push 2's art helpers
-// replace these (goggles: brass-rimmed round lenses with a glint, brown leather strap; helmet: open-face
-// racing helmet, visor up, a "1" on the side, Cozy pink with a rainbow stripe, Hard orange with flames,
-// Extreme midnight purple with a lightning bolt). Head items stay at y >= -18.
-OUTFIT['zgoggles'] = `<g stroke-linejoin="round" stroke-linecap="round"><path d="M22 98 Q30 92 42 96 M178 98 Q170 92 158 96" stroke="#7A4A22" stroke-width="13" fill="none"/><path d="M22 98 Q30 92 42 96 M178 98 Q170 92 158 96" stroke="#9A5B2E" stroke-width="7" fill="none"/>
-<path d="M86 100 Q100 92 114 100" stroke="#7A4A22" stroke-width="12" fill="none"/><path d="M86 100 Q100 92 114 100" stroke="#C98A12" stroke-width="6" fill="none"/>
-<circle cx="64" cy="104" r="24" fill="#BFE8FF" fill-opacity=".55" stroke="#7A4A22" stroke-width="4"/><circle cx="64" cy="104" r="20" fill="none" stroke="#E3B341" stroke-width="6"/>
-<circle cx="136" cy="104" r="24" fill="#BFE8FF" fill-opacity=".55" stroke="#7A4A22" stroke-width="4"/><circle cx="136" cy="104" r="20" fill="none" stroke="#E3B341" stroke-width="6"/>
-<path d="M52 98 Q55 91 62 89 M124 98 Q127 91 134 89" stroke="#fff" stroke-width="4.5" fill="none"/></g>`;
-const zhelm = (main, dark, trim) => `<g stroke-linejoin="round"><path d="M50 62 C42 18 70 -8 100 -8 C130 -8 158 18 150 62 Q100 48 50 62 Z" fill="${main}" stroke="#7A4A22" stroke-width="4"/>
-${trim}<path d="M60 26 C62 12 74 2 88 -2" stroke="#fff" stroke-opacity=".55" stroke-width="6" fill="none" stroke-linecap="round"/>
-<path d="M58 6 Q100 -14 142 6 L140 16 Q100 -2 60 16 Z" fill="#3B3B4F" stroke="#7A4A22" stroke-width="4"/>
-<path d="M47 56 Q100 40 153 56 Q155 61 153 66 Q100 52 47 66 Q45 61 47 56 Z" fill="${dark}" stroke="#7A4A22" stroke-width="4"/>
-<circle cx="132" cy="34" r="12" fill="#fff" stroke="#7A4A22" stroke-width="3.5"/><path d="M129 28 L133 25 L133 42" stroke="#3B3B4F" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
-OUTFIT['zhelm-cozy'] = zhelm('#FF6FB5', '#C93F86', '<path d="M56 40 Q100 22 144 40" stroke="#7A4A22" stroke-width="12" fill="none"/><path d="M56 37 Q100 19 144 37" stroke="#FF5FA8" stroke-width="3" fill="none"/><path d="M56 40 Q100 22 144 40" stroke="#FFD23C" stroke-width="3" fill="none"/><path d="M56 43 Q100 25 144 43" stroke="#46B3FF" stroke-width="3" fill="none"/>');
-OUTFIT['zhelm-hard'] = zhelm('#FF9F45', '#D9741C', '<path d="M58 48 C66 30 72 40 78 26 C82 38 88 30 92 20 C96 34 100 28 104 36 Q80 40 58 48 Z" fill="#FF4D4D" stroke="#7A4A22" stroke-width="3"/>');
-OUTFIT['zhelm-extreme'] = zhelm('#3B2A78', '#241650', '<path d="M86 4 L74 30 L88 30 L80 50 L104 22 L90 22 L98 4 Z" fill="#FFE14D" stroke="#7A4A22" stroke-width="3"/>');
+// Zoomies Week prizes (v1.65 prize art). Head items stay at y >= -18.
+// Racing goggles (face): brass-rimmed round lenses in leather cups over the eyes (y 104, x 64 / 136),
+// only lightly tinted so Cheddar's eyes still read through; a leather strap tucks behind the head.
+const zcup = (x) => `<circle cx="${x}" cy="104" r="25.5" fill="none" stroke="${LINE}" stroke-width="12"/><circle cx="${x}" cy="104" r="25.5" fill="none" stroke="#A8642F" stroke-width="6"/>
+<circle cx="${x}" cy="104" r="21" fill="#BFE6FF" fill-opacity=".22"/><circle cx="${x}" cy="104" r="21" fill="none" stroke="${LINE}" stroke-width="10.5"/><circle cx="${x}" cy="104" r="21" fill="none" stroke="#E8B53A" stroke-width="5"/>
+<path d="M${x - 19} 95 A21 21 0 0 1 ${x - 8} 84" stroke="#FFE68F" stroke-width="2.4" fill="none"/><path d="M${x - 12} 102 Q${x - 11} 93 ${x - 3} 91" stroke="#fff" stroke-width="4" fill="none" opacity=".85"/><circle cx="${x + 11}" cy="114" r="2.2" fill="#fff" opacity=".7"/>`;
+const ZSTRAP = 'M19 98 Q28 96 40 99 M181 98 Q172 96 160 99', ZBRIDGE = 'M90 101 Q100 94 110 101';
+OUTFIT['zgoggles'] = `<g stroke-linejoin="round" stroke-linecap="round"><path d="${ZSTRAP}" stroke="${LINE}" stroke-width="17" fill="none"/><path d="${ZSTRAP}" stroke="#A8642F" stroke-width="10" fill="none"/>
+<path d="M21 98 Q28 96.5 38 98.5 M179 98 Q172 96.5 162 98.5" stroke="#E0A86A" stroke-width="1.6" stroke-dasharray="2.5 3" fill="none"/>${zcup(64)}${zcup(136)}
+<path d="${ZBRIDGE}" stroke="${LINE}" stroke-width="11" fill="none"/><path d="${ZBRIDGE}" stroke="#E8B53A" stroke-width="5" fill="none"/></g>`;
+// Champion helmet (head): an open-face shell over the top of the head (the ears peek out behind it),
+// a padded rim around the face, the smoked visor flipped up on the crown, a "1" roundel on the side.
+// zhelm(shell, rim, highlight, trim): the trim sits on the forehead, between the rim and the visor.
+const ZSHELL = 'M22 94 C18 72 30 54 48 44 C58 16 78 2 100 2 C122 2 142 16 152 44 C170 54 182 72 178 94 Q170 100 160 94 C152 72 130 58 100 58 C70 58 48 72 40 94 Q30 100 22 94 Z';
+const ZRIM = 'M24 94 Q31 98 40 94 C48 72 70 58 100 58 C130 58 152 72 160 94 Q169 98 176 94';
+const zhelm = (main, dark, light, trim) => `<g stroke-linejoin="round"><path d="${ZSHELL}" fill="${main}" ${ST}/>${trim}
+<path d="M33 74 C35 62 41 54 49 49 M64 22 C72 14 80 10 88 8" stroke="${light}" stroke-width="6" fill="none" stroke-linecap="round" opacity=".8"/>
+<path d="M46 40 C52 0 148 0 154 40 L146 44 C138 16 62 16 54 44 Z" fill="#3B3B4F" ${ST}/><path d="M62 18 Q100 2 138 18" stroke="#8FA0C8" stroke-width="3" fill="none" stroke-linecap="round"/>
+<circle cx="50" cy="45" r="5" fill="#C8CCD8" stroke="${LINE}" stroke-width="3"/><circle cx="150" cy="45" r="5" fill="#C8CCD8" stroke="${LINE}" stroke-width="3"/>
+<path d="${ZRIM}" stroke="${LINE}" stroke-width="12" fill="none" stroke-linecap="round"/><path d="${ZRIM}" stroke="${dark}" stroke-width="5" fill="none" stroke-linecap="round"/>
+<circle cx="163" cy="66" r="10.5" fill="#fff" stroke="${LINE}" stroke-width="3.5"/><path d="M160 62 L164 59.5 L164 72" stroke="${EYE}" stroke-width="3.6" fill="none" stroke-linecap="round"/></g>`;
+const ZRAINBOW = `<path d="M84 60 V14 H116 V60 Z" fill="${LINE}"/>${['#FF4D6D', '#FFD23C', '#3FD98B', '#46B3FF'].map((c, k) => `<path d="M${88 + 8 * k} 60 V14" stroke="${c}" stroke-width="6"/>`).join('')}`;
+const ZFLAMES = `<path d="M46 86 C46 72 50 64 56 56 C56 62 58 66 62 68 C62 56 66 46 72 38 C72 46 76 52 80 54 C80 42 86 30 94 22 C94 30 96 36 100 40 C104 36 106 30 106 22 C114 30 120 42 120 54 C124 52 128 46 128 38 C134 46 138 56 138 68 C142 66 144 62 144 56 C150 64 154 72 154 86 C140 68 122 60 100 60 C78 60 60 68 46 86 Z" fill="#FF4D4D" stroke="${LINE}" stroke-width="3.5"/>
+<path d="M54 76 C56 72 57 69 58 66 C60 68 62 69 64 68 C66 60 70 54 73 50 C76 54 80 57 84 58 C86 48 90 38 95 32 C97 36 98 41 100 44 C102 41 103 36 105 32 C110 38 114 48 116 58 C120 57 124 54 127 50 C130 54 134 60 136 68 C138 69 140 68 142 66 C143 69 144 72 146 76 C132 64 116 60 100 60 C84 60 68 64 54 76 Z" fill="#FFD23C"/>`;
+const ZBOLT = `<path d="M108 18 L84 42 L98 43 L88 64 L120 34 L105 33 L116 18 Z" fill="#FFE14D" stroke="${LINE}" stroke-width="3.5"/><path d="M106 23 L92 37" stroke="#FFF6B0" stroke-width="2.4" stroke-linecap="round"/>`;
+OUTFIT['zhelm-cozy'] = zhelm('#FF6FB5', '#C93F86', '#FFC6DE', ZRAINBOW);
+OUTFIT['zhelm-hard'] = zhelm('#FF9F45', '#C9661C', '#FFD3A6', ZFLAMES);
+OUTFIT['zhelm-extreme'] = zhelm('#3B2A78', '#22164E', '#7E6CC9', ZBOLT);
 // Reduced motion: the same drawing without its <animate> elements.
 export const still = (svg) => String(svg).replace(/<animate\b[^>]*\/>/g, '');
+// Cheddar in his red race kart, side view facing right, for the Zoomies Week victory lap.
+// viewBox -2 -4 262 182 (about 1.44:1); headroom for tall hats (the party hat tip reaches about y -31
+// in the head space). Head/cockpit centre at about (114, 88), roughly the viewBox centre (129, 87) so
+// it rotates cleanly on each board edge. Wheels are <g class="kwheel"> (spokes + highlight) for CSS spin.
+export function kartSvg({ head = '', face = '' } = {}) {
+  const K = '#E8423F', KD = '#B8282C', GREY = '#4A4658';
+  const wheel = (x, y, r) => `<g class="kwheel"><circle cx="${x}" cy="${y}" r="${r}" fill="#2E2A33" stroke="${LINE}" stroke-width="4"/>`
+    + `<path d="M${x - r + 6} ${y - 4} A${r - 6} ${r - 6} 0 0 1 ${x - 4} ${y - r + 6}" stroke="#fff" stroke-opacity=".5" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
+    + `<circle cx="${x}" cy="${y}" r="${r * 0.52}" fill="#D9DCE6" stroke="${LINE}" stroke-width="3"/>`
+    + `<path d="M${x - r * 0.4} ${y} H${x + r * 0.4} M${x} ${y - r * 0.4} V${y + r * 0.4}" stroke="${GREY}" stroke-width="4" stroke-linecap="round"/>`
+    + `<circle cx="${x}" cy="${y}" r="3" fill="${LINE}"/></g>`;
+  const BODY = 'M20 118 C18 138 22 152 36 152 L216 152 C234 152 246 144 246 134 C246 126 240 122 230 122 L192 120 C186 108 172 106 164 116 L40 116 C30 114 22 114 20 118 Z';
+  const art =
+    // spoiler on its strut
+    `<path d="M30 116 L25 94" stroke="${LINE}" stroke-width="10" stroke-linecap="round"/><path d="M30 116 L25 94" stroke="${GREY}" stroke-width="4" stroke-linecap="round"/>`
+    + `<path d="M8 92 Q8 86 14 86 L42 88 Q46 89 44 94 L40 100 L12 100 Q8 100 8 96 Z" fill="${K}" stroke="${LINE}" stroke-width="4" stroke-linejoin="round"/>`
+    + `<path d="M14 91 L36 92" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>`
+    // seat back behind Cheddar
+    + `<path d="M38 116 L42 92 Q44 84 52 84 L70 86 L70 116 Z" fill="#3B3B4F" stroke="${LINE}" stroke-width="4" stroke-linejoin="round"/><path d="M46 108 L48 94" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`
+    // steering wheel + column
+    + `<path d="M190 118 L176 104" stroke="${LINE}" stroke-width="9" stroke-linecap="round"/><path d="M190 118 L176 104" stroke="${GREY}" stroke-width="3.5" stroke-linecap="round"/>`
+    + `<ellipse cx="174" cy="102" rx="5.5" ry="14" transform="rotate(24 174 102)" fill="none" stroke="${LINE}" stroke-width="9"/><ellipse cx="174" cy="102" rx="5.5" ry="14" transform="rotate(24 174 102)" fill="none" stroke="${GREY}" stroke-width="3.5"/>`
+    // Cheddar
+    + `<g transform="translate(50 24) scale(0.64)">${HEAD_ART + face + head}</g>`
+    // bumpers
+    + `<rect x="10" y="132" width="22" height="18" rx="7" fill="${GREY}" stroke="${LINE}" stroke-width="4"/><rect x="228" y="136" width="20" height="16" rx="7" fill="${GREY}" stroke="${LINE}" stroke-width="4"/>`
+    // body
+    + `<path d="${BODY}" fill="${K}"/>`
+    + `<path d="M21 138 C23 148 28 152 36 152 L216 152 C232 152 244 146 245 138 Z" fill="${KD}"/>`
+    + `<path d="M36 121 L152 121 M198 126 L228 127" stroke="#fff" stroke-opacity=".75" stroke-width="4" stroke-linecap="round"/>`
+    + `<path d="${BODY}" fill="none" stroke="${LINE}" stroke-width="4.5" stroke-linejoin="round"/>`
+    // number roundel
+    + `<circle cx="134" cy="134" r="14.5" fill="#fff" stroke="${LINE}" stroke-width="3.5"/><path d="M129 129 L135 124.5 V143 M129.5 143 H140" stroke="#2B1A10" stroke-width="4.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+    // wheels
+    + wheel(68, 144, 23) + wheel(210, 147, 20);
+  return `<svg class="kart" viewBox="-2 -4 262 182" aria-label="Cheddar in his race kart">${die(art)}</svg>`;
+}
 export const partyHat = OUTFIT.partyhat;
 
 export function paw(auto = false, color = null) {

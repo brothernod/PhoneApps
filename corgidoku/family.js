@@ -8,13 +8,13 @@
 // Jonathan's calls: one family code, by link or pasted in the app; each person gets their own secret key.
 // A Backup restored elsewhere is the same player (corgidoku:fam travels in the Backup code). Board names
 // follow "Your name", 12 characters. Only solves since v1.53 post (no backfilled ones); kids and Chill
-// never post; Wild doesn't (no board uses it). Zoomies Week runs do (v1.63): the race lives on the board.
+// never post; Wild doesn't (no board uses it). Zoomies Week runs do (v1.65): the race lives on the board.
 
 export const FAM_KEY = 'corgidoku:fam';
 export const NAME_MAX = 12;
 export const BATCH = 200;
 const BOARD_MODES = ['cozy', 'hard', 'extreme'];
-const BOARD_KINDS = ['daily', 'past', 'climb', 'bonus', 'zoom']; // zoom: a Zoomies Week run (v1.63)
+const BOARD_KINDS = ['daily', 'past', 'climb', 'bonus', 'zoom']; // zoom: a Zoomies Week run (v1.65)
 
 // The family state, from its stored JSON (anything unreadable is a fresh state; nothing else is touched).
 export function famState(raw) {

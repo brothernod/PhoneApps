@@ -866,7 +866,7 @@
   .lcard .lc-go{background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff}
   .snlink{margin-top:6px;padding:7px 14px;border-radius:999px;background:#fff;color:#6B44C9;font-weight:900;font-size:14.5px;box-shadow:0 0 0 2px #C9AEFF,0 2px 8px rgba(155,107,255,.18)}
 
-  /* ---------- Zoomies Week (v1.63) ---------- */
+  /* ---------- Zoomies Week (v1.65) ---------- */
   #zoom .bar{position:sticky;top:0;z-index:5;flex:none;padding:4px;border-radius:18px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(91,42,110,.12)}
   body.dark #zoom .bar{background:rgba(28,26,58,.6)}
   /* the home card: a checkered race banner */
@@ -934,6 +934,33 @@
   .zpd.me{box-shadow:inset 0 0 0 2px var(--pink)}
   .zplain{text-align:left;margin:8px 0}
   .zplain .crow{animation:none}
+  /* the final's champions podium (v1.65) */
+  .zchamps{display:flex;flex-direction:column;gap:10px;margin:4px 0 8px}
+  .zchamp{position:relative;border-radius:20px;padding:10px 12px 10px;background:linear-gradient(180deg,#FFF6D8,#FFE7A8);box-shadow:inset 0 0 0 3px var(--tc),0 4px 0 rgba(43,24,48,.12);text-align:center;overflow:hidden}
+  .zchamp::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-conic-gradient(#2B1830 0 25%,#fff 0 50%) 0 0/10px 10px;opacity:.85}
+  .zchl{margin-top:8px;font-weight:900;font-size:14px;color:var(--ink)}
+  .zchs{display:flex;justify-content:center;gap:14px;margin:2px 0}
+  .zch{display:flex;flex-direction:column;align-items:center;position:relative}
+  .zch .rhead{width:78px;height:78px}
+  .zch b{font-size:14px;font-weight:900;margin-top:-4px}
+  .zch.me b{color:var(--pink)}
+  .zcup{position:absolute;right:-8px;bottom:18px;font-size:22px;filter:drop-shadow(0 2px 0 rgba(43,24,48,.2))}
+  .zchsc{font-weight:800;font-size:13px;color:var(--ink-soft)}
+  .zchw{margin-top:2px;font-weight:900;font-size:15px;color:#8A5A00}
+  .zchsun{margin:4px 0 0;font-weight:900;font-size:13px;color:var(--ink-soft);text-align:left}
+  /* Cheddar's kart lap (v1.65) */
+  .klap{position:fixed;z-index:60;pointer-events:none;transition:opacity .35s}
+  .klap.out{opacity:0}
+  .kcar{position:absolute;left:0;top:0;will-change:transform}
+  .kcar svg.kart{width:100%;height:100%;overflow:visible;display:block}
+  .kcar .kwheel{transform-box:fill-box;transform-origin:center;animation:kspin .22s linear infinite}
+  @keyframes kspin{to{transform:rotate(360deg)}}
+  .kline{position:absolute;left:calc(50% - 5px);bottom:0;width:10px;height:30px;background:repeating-conic-gradient(#2B1830 0 25%,#fff 0 50%) 0 0/10px 10px;border-radius:2px;opacity:.9}
+  .kflag{position:absolute;left:calc(50% - 4px);bottom:-6px;width:58px;transform-origin:4px 92%;transform:rotate(-8deg) scale(.9);opacity:0;transition:opacity .2s}
+  .kflag svg{width:100%;display:block}
+  .klap.wave .kflag{opacity:1;animation:kwave .3s ease-in-out 2 alternate}
+  @keyframes kwave{from{transform:rotate(-28deg) scale(1.05)}to{transform:rotate(18deg) scale(1.05)}}
+  .conf.chk{background:repeating-conic-gradient(#2B1830 0 25%,#fff 0 50%) 0 0/6px 6px!important}
   /* the finish card */
   .zparty{background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.55),rgba(255,231,168,.6) 60%,rgba(43,24,48,.75))}
   .zparty .wburst{background:repeating-conic-gradient(from 0deg,rgba(43,24,48,.22) 0 10deg,rgba(255,255,255,.3) 10deg 20deg)}

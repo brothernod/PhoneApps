@@ -1,8 +1,8 @@
 import { decodeRegions, decodeSolution, transformBoard, sniff, rng, grade } from './engine.js';
 import { logDefaults, backfillLog, fillLog, logSolve, newCounts, pawDiff, tapOffGrace, notePaws, undoPaws, fitOf } from './stats.js';
-import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still } from './art.js';
+import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still, kartSvg } from './art.js';
 import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, weekPlan, raiseReplay, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount,
-  ZOOM, ZOOM_MODES, zoomMode, zoomDates, zoomDeadline, zoomFinal, zoomOn, zoomLive, zoomState, zoomCount, zoomLadder, zoomPay, zoomPaid, zoomHelmet } from './shop.js';
+  ZOOM, ZOOM_MODES, zoomMode, zoomDates, zoomDeadline, zoomFinal, zoomOn, zoomLive, zoomState, zoomCount, zoomLadder, zoomPay, zoomPaid, zoomHelmet, zoomGoal } from './shop.js';
 import { recordsFor, ghostLap, paceOf, CLIMB_OF } from './records.js';
 import { FAM_KEY, BATCH, famState, parseInvite, boardName, pending, sentKey, famError, NAME_MAX } from './family.js';
 import { RACE, RACE_HOLDS, climbsOf, raceFor, rivalOf, catchUp, isoOf } from './race.js';
@@ -12,7 +12,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.64'; // bump with CACHE in sw.js on every release
+const VERSION = '1.65'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = 'https://corgidoku-board.brothernod.workers.dev';
@@ -173,7 +173,7 @@ const wildOpenList = (t = todayISO()) => wildDates().flatMap((d) => WILD_TIERS.f
 const shadesHead = (id) => `<span class="shead">${cheddarHead({ face: item(id).art })}</span>`;
 const pips = (k) => `<span class="pips">${[...Array(7)].map((_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span>`;
 
-// ---------- Zoomies Week (v1.63, claude/corgidoku-zoomies-week.md) ----------
+// ---------- Zoomies Week (v1.65, claude/corgidoku-zoomies-week.md) ----------
 // Mon 2026-12-14 to Sun 2026-12-20, grown-ups only. Each day: a Cozy, Hard and Extreme run, each 3 boards (laps)
 // on one clock, the same boards for everyone, raced on the family board. A wrong corgi spins the board out:
 // everything flies off, the board turns and its colors reshuffle, and the lap starts again (the clock keeps
@@ -620,6 +620,16 @@ function seriesLine(z, md, mine0 = false) {
   if (!others.length) return `you ${mine.wins}–0`;
   return [mine, ...others].sort((a, b) => b.wins - a.wins).slice(0, 3).map((x) => `${x.p === me ? 'you' : famName(x.p)} ${x.wins}`).join(' · ');
 }
+// A locked Zoomies prize's goal for the Closet (v1.65), with my series score for a helmet ("you 2–1").
+function zoomGoalOf(id) {
+  const md = ZOOM_MODES.find((m) => m.helm === id)?.id, rows = md ? zb()?.series?.[md]?.rows || [] : [], me = famBoard?.me;
+  let score = '';
+  if (rows.some((x) => x.p === me)) {
+    const mine = rows.find((x) => x.p === me).wins, best = Math.max(0, ...rows.filter((x) => x.p !== me).map((x) => x.wins));
+    score = `you ${mine}–${best}`;
+  }
+  return zoomGoal(db, id, nowLocal(), score);
+}
 // My time on a finished run, in tenths (ze), else the saved best.
 const runTenths = (p) => (p?.ze != null && p.solved ? p.ze : Math.round((p?.best || 0) * 10));
 // The first run I can play right now: today's (tab order), else one from last night still open until 3 am.
@@ -835,16 +845,21 @@ function zoomResults() {
       <small>${how}${mine.sh ? ` · 💥 ${mine.sh}` : ' · ✨ clean'}</small>${seriesLine(z, md) ? `<small>Series: ${seriesLine(z, md)}</small>` : ''}</div>`;
   });
   let helmets = [];
+  const champs = [];
   if (fin) {
     db.zoomFinal = 1;
+    // The champions podium (v1.65): a trophy card per mode raced, the champion's Cheddar in that mode's helmet
+    // and racing goggles, the series score; then Sunday's results with the coins.
     for (const m of ZOOM_MODES) {
       const s = z.series[m.id];
       if (!s?.rows?.some((x) => x.p === me)) continue;
       const ch = s.champions || [], mine = ch.includes(me);
-      rows.push(`<div class="crow zres zfin"><div class="ctop"><b>${m.label} best of 7</b><span>${mine ? '🏆' : ''}</span></div>
-        <small>${seriesLine(z, m.id)}</small><small><b>${ch.length > 1 ? `Shared: ${ch.map((p) => (p === me ? 'you' : famName(p))).join(' and ')}` : mine ? 'You\'re the champion!' : `Champion: ${famName(ch[0])}`}</b></small></div>`);
+      const heads = ch.map((p) => { const f = p === me ? fitOf(db.worn) : famFit(p); return `<div class="zch${p === me ? ' me' : ''}"><span class="zcup">🏆</span>${fitHead({ ...f, head: m.helm, face: 'zgoggles' })}<b>${p === me ? 'You' : famName(p)}</b></div>`; }).join('');
+      champs.push(`<div class="zchamp" style="--tc:${m.color}"><div class="zchl">${m.label} · best of 7</div><div class="zchs">${heads}</div>
+        <div class="zchsc">${seriesLine(z, m.id)}</div><div class="zchw">${ch.length > 1 ? `Shared title: ${ch.map((p) => (p === me ? 'you' : famName(p))).join(' and ')}!` : mine ? 'You\'re the champion!' : `${famName(ch[0])} takes the helmet`}</div></div>`);
       if (mine) { const it = zoomHelmet(db, m.id); if (it) helmets.push(it); }
     }
+    if (champs.length) rows.unshift(`<div class="zchamps">${champs.join('')}</div>${rows.length ? '<div class="zchsun">Sunday\'s race</div>' : ''}`);
   }
   save();
   const y = addDays(now.slice(0, 10), -1);
@@ -1001,6 +1016,8 @@ const famSave = () => { try { localStorage.setItem(FAM_KEY, JSON.stringify(fam))
 const famApi = () => fam.api || FAMILY_API;
 const famOn = () => !isKid() && !!(famApi() || fam.key);
 const famIn = () => !!(fam.key && !fam.gone && famApi());
+// famRefused (v1.65): sent keys the board refused this launch, so one sync doesn't keep resending them.
+const famRefused = new Set();
 let famView = 'me', famBoard = null, famAt = 0, famTried = 0, famLoading = false, famErr = '', famBusy = null, famInvite = null, famJoinErr = '', famDraft = null;
 const famJust = {};
 
@@ -1031,12 +1048,16 @@ function famSync() {
       else if (r.j.error === 'name_taken') { fam.clash = want; famSave(); }
     }
     const fit = fitOf(db.worn), fitJ = JSON.stringify(fit), climbs = climbsOf(db.log, db.progress), climbsJ = JSON.stringify(climbs);
-    let todo = pending(db.log, fam.sent), first = true;
+    let todo = pending(db.log, fam.sent).filter((x) => !famRefused.has(sentKey(x))), first = true;
     while (famIn() && (todo.length || (first && (fitJ !== fam.fit || climbsJ !== fam.climbs)))) {
       const batch = todo.slice(0, BATCH);
       const r = await famFetch('/sync', { entries: batch, fit, ...(climbsJ !== fam.climbs ? { climbs } : {}) });
       if (!r.ok) break;
-      fam.sent.push(...batch.map(sentKey));
+      // v1.65: only what the board stored counts as sent. A refused entry stays queued (tried again next launch).
+      // An older Worker doesn't list refusals: then the whole batch counts, as before.
+      const no = new Set(Array.isArray(r.j.refused) ? r.j.refused : []);
+      no.forEach((k) => famRefused.add(k));
+      fam.sent.push(...batch.map(sentKey).filter((k) => !no.has(k)));
       fam.fit = fitJ;
       if (climbsJ !== fam.climbs) { fam.climbs = climbsJ; famTried = 0; }
       if (r.j.name) fam.name = r.j.name;
@@ -2746,10 +2767,10 @@ function zoomWin(got) {
   say('🏁 Finished! Every lap done.');
   const rm = reduceMotion();
   boardParty();
-  if (!rm) setTimeout(() => { const r = $('board')?.getBoundingClientRect(); if (r) wildSparks(r, 30); }, 300);
   const prizes = got.filter((g) => g.kind === 'zprize');
   const next = zoomNext(nowLocal(), pid);
-  setTimeout(() => {
+  // v1.65: Cheddar's victory lap in his kart (Reduce Motion skips it), then the finish card.
+  kartLap(pid, rm, () => {
     if (G?.pid !== pid || !$('play').classList.contains('on')) { if (prizes.length) zprizeSheet(prizes); return; }
     const [win, fin] = ZOOM_LADDER_OF(date), c = zoomCount(db, m.id), z = zb(), ser = seriesLine(z, m.id);
     const look = { ...dressed(), face: item('zgoggles').art };
@@ -2779,16 +2800,57 @@ function zoomWin(got) {
     $('zw-home').onclick = leave(() => renderZoom());
     $('zw-race').onclick = leave(() => { famView = 'fam'; renderRecords(m.id); });
     if (next) $('zw-next').onclick = leave(() => play(next));
-  }, rm ? 700 : 2400);
+  });
 }
+// Cheddar's victory lap (v1.65, Jonathan: "maybe Cheddar should drive around the board at the end instead of our
+// rainbow flyby?"): his red kart, goggles on over his hat, loops the board just inside its edge, counter-clockwise
+// from the middle of the bottom edge (a loop-the-loop: wheels always on the edge, so he's upside down along the
+// top), skidding a little at each corner. As he crosses the start line again the checkered flag waves, then the
+// finish card. Transform and opacity only; about 2.6 s for the lap. Reduce Motion: no lap, the card after 0.7 s.
+const KART_LAP = 2600, KART_FLAG = 600;
+function kartLap(pid, rm, done) {
+  const b = $('board'), r = b?.getBoundingClientRect();
+  const go = () => { if (G?.pid === pid) done(); };
+  if (rm || !r || !r.width) return setTimeout(go, rm ? 700 : 1800);
+  const kw = Math.round(Math.max(60, Math.min(84, r.width * 0.21))), kh = Math.round(kw / KART_RATIO);
+  const box = document.createElement('div');
+  box.className = 'klap';
+  box.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+  box.innerHTML = `<div class="kline"></div><div class="kflag">${FLAG.replace(/zchk/g, 'kchk')}</div><div class="kcar" style="width:${kw}px;height:${kh}px">${kartSvg({ ...dressed(), face: item('zgoggles').art })}</div>`;
+  document.body.appendChild(box);
+  const car = box.querySelector('.kcar'), W = r.width, H = r.height, inset = kh / 2 + 2, c = kw / 2 + 4;
+  // Points along the lap: [x, y, angle, share of the time]. Corners: a quick turn with a 14° skid past it.
+  const P = (x, y, a) => `translate(${(x - kw / 2).toFixed(1)}px, ${(y - kh / 2).toFixed(1)}px) rotate(${a}deg)`;
+  const L = inset, R = W - inset, T = inset, B = H - inset, mid = W / 2;
+  const pts = [
+    [mid, B, 0], [R - c, B, 0], [R - c * 0.45, B - 2, -40], [R + 2, B - c * 0.6, -104], [R, B - c, -90],
+    [R, T + c, -90], [R - 2, T + c * 0.45, -130], [R - c * 0.6, T - 2, -194], [R - c, T, -180],
+    [L + c, T, -180], [L + c * 0.45, T + 2, -220], [L - 2, T + c * 0.6, -284], [L, T + c, -270],
+    [L, B - c, -270], [L + 2, B - c * 0.45, -310], [L + c * 0.6, B + 2, -374], [L + c, B, -360],
+    [mid, B, -360], [mid + c * 0.5, B, -360],
+  ];
+  // Time by distance, corners a little slower than the straights.
+  const d = pts.map((p, k) => (k ? Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1]) * (Math.abs(p[2] - pts[k - 1][2]) > 20 ? 1.6 : 1) : 0));
+  const tot = d.reduce((a, x) => a + x, 0);
+  let acc = 0;
+  const frames = pts.map((p, k) => { acc += d[k]; return { transform: P(p[0], p[1], p[2]), offset: acc / tot }; });
+  frames[frames.length - 1].opacity = 1;
+  const anim = car.animate(frames, { duration: KART_LAP + 300, easing: 'linear', fill: 'forwards' });
+  // The flag waves as he crosses the line (where the lap's last straight meets the middle of the bottom).
+  const cross = (frames[frames.length - 2].offset) * (KART_LAP + 300);
+  setTimeout(() => box.classList.add('wave'), cross - 120);
+  anim.onfinish = () => { car.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); };
+  setTimeout(() => { box.classList.add('out'); setTimeout(() => box.remove(), 400); go(); }, KART_LAP + 300 + KART_FLAG);
+}
+const KART_RATIO = 262 / 182; // kartSvg's viewBox
 const ZOOM_LADDER_OF = (date) => [zoomLadder(date, 1), zoomLadder(date, 2)];
-// Confetti in checkered black and white plus the race colors, and goggled corgis zooming both ways.
+// Confetti in checkered black and white plus the race colors (v1.65: Cheddar's kart lap is the big moment, so
+// no corgis zoom across the card any more).
 function zoomPieces() {
-  const box = $('wfly'), head = cheddarHead({ ...headLook(), face: item('zgoggles').art });
-  const cols = ['#2B1830', '#FFFFFF', '#FF5FA8', '#FF9F45', '#9B6BFF', '#FFD23C'];
+  const box = $('wfly');
+  const cols = ['#2B1830', '#FFFFFF', '#2B1830', '#FFFFFF', '#FF5FA8', '#FF9F45', '#9B6BFF', '#FFD23C'];
   let html = '';
-  for (let k = 0; k < 50; k++) html += `<i class="conf" style="--x:${Math.random() * 100}%;--w:${8 + Math.random() * 10}px;--c:${cols[k % 6]};--t:${2 + Math.random() * 2.5}s;--d:${-Math.random() * 4}s;--r:${(Math.random() > 0.5 ? 1 : -1) * (200 + Math.random() * 500)}deg"></i>`;
-  for (let k = 0; k < 16; k++) html += `<div class="fly wz zz${k % 2 ? ' rtl' : ''}" style="--y:${4 + Math.random() * 84}%;--w:${38 + Math.random() * 26}px;--t:${1.6 + Math.random() * 1.6}s;--d:${-Math.random() * 3}s"><span class="ztrail"><i></i><i></i><i></i></span>${head}</div>`;
+  for (let k = 0; k < 60; k++) html += `<i class="conf${k % 3 ? '' : ' chk'}" style="--x:${Math.random() * 100}%;--w:${8 + Math.random() * 10}px;--c:${cols[k % 8]};--t:${2 + Math.random() * 2.5}s;--d:${-Math.random() * 4}s;--r:${(Math.random() > 0.5 ? 1 : -1) * (200 + Math.random() * 500)}deg"></i>`;
   box.innerHTML = html;
 }
 
@@ -3042,15 +3104,17 @@ function renderCloset(tab = closetTab, pickId) {
       const owned = !it || ownsLine(db, it.id), worn = it ? baseId(db.worn[it.slot]) === it.id : !db.worn[slot];
       // Wild Week prizes: a locked tile with the deadline and progress instead of a price.
       const prize = it?.prize && !owned;
-      const sub = worn ? 'Wearing' : owned ? (it ? 'Yours' : '') : prize ? (it.event === 'zoom' ? 'Zoomies Week prize' : `Wild Week prize · ends ${WILD.endsShort}<br>${Math.min(7, wildCount(db, it.prize))} of 7 ${wildTier(it.prize).name}`) : coin(priceFor(it, kid)) + (kid && baseId(db.goal) === it.id ? ' ⭐' : '');
+      const goal = prize && it.event === 'zoom' ? zoomGoalOf(it.id) : null;
+      const sub = worn ? 'Wearing' : owned ? (it ? 'Yours' : '') : prize ? (it.event === 'zoom' ? goal?.short || 'Zoomies prize' : `Wild Week prize · ends ${WILD.endsShort}<br>${Math.min(7, wildCount(db, it.prize))} of 7 ${wildTier(it.prize).name}`) : coin(priceFor(it, kid)) + (kid && baseId(db.goal) === it.id ? ' ⭐' : '');
       const v = it && shown(it);
       return `<button class="ctile${(it ? it.id : null) === baseId(pick) ? ' on' : ''}${prize ? ' locked wprize-t' : ''}" data-id="${it ? it.id : ''}">
         <div class="cthumb" style="position:relative">${it ? `<svg viewBox="${v.thumb}">${v.art}</svg>` : '<span>🚫</span>'}${prize ? '<span class="lock">🔒</span>' : ''}</div>
         <b>${it ? it.name : 'Nothing'}</b><small class="${prize ? 'at' : ''}">${sub}</small>${it?.prize && owned ? `<em class="wtag">${it.event === 'zoom' ? 'Zoomies Week 2026' : 'Wild Week 2026'}</em>` : ''}${it?.colors ? `<i class="cdots">${colorsOf(it.id).map((c) => `<span style="background:${c.dot}"></span>`).join('')}</i>` : ''}</button>`;
     };
     // Wild Week shades: earned ones stay forever; unearned ones only show during the week (never for kids).
-    // Zoomies Week prizes (v1.63): only once earned for now (push 2 adds locked tiles with progress during the week).
-    const list = ITEMS.filter((x) => x.slot === slot && (!x.prize || db.owned.includes(x.id) || (!kid && x.event !== 'zoom' && wildOn(todayISO()))));
+    // Zoomies Week prizes (v1.65): earned ones stay forever; during the week (Dec 14 to the final) the ones still
+    // possible show locked, with what's left to do (zoomGoal). Never for kids.
+    const list = ITEMS.filter((x) => x.slot === slot && (!x.prize || db.owned.includes(x.id) || (!kid && (x.event === 'zoom' ? !!zoomGoalOf(x.id) : wildOn(todayISO())))));
     body = list.length ? `<div class="cgrid">${tile(null)}${list.map(tile).join('')}</div>`
       : `<p class="csoon">Cheddar's tailor is still sewing. New ${tab} things are coming soon!</p>`;
     const it = item(pick);
@@ -3061,7 +3125,7 @@ function renderCloset(tab = closetTab, pickId) {
       return `<button class="sw${on ? ' on' : ''}${own ? '' : ' new'}" data-id="${c.id}" aria-label="${c.name}${wear ? ', wearing' : own ? ', yours' : ''}" style="--c:${c.dot}">${wear ? '✓' : ''}</button>`;
     }).join('')}<small>${esc(it.name)}${db.owned.includes(it.id) ? '' : ` · ${it.variant ? 'new color' : 'not yours yet'}`}</small></div>`;
     // Owned things go on with a tap (see the tile handler), so only things to buy need a button.
-    if (it?.prize && !db.owned.includes(it.id)) action += it.event === 'zoom' ? '<button class="cta alt" disabled>🏁 A Zoomies Week prize</button>' : `<button class="cta alt" disabled>🔒 Solve all 7 ${wildTier(it.prize).name} Wild puzzles by ${WILD.ends} · ${Math.min(7, wildCount(db, it.prize))} of 7</button>`;
+    if (it?.prize && !db.owned.includes(it.id)) action += it.event === 'zoom' ? `<button class="cta alt" disabled>🔒 ${zoomGoalOf(it.id)?.text || 'A Zoomies Week prize'}</button>` : `<button class="cta alt" disabled>🔒 Solve all 7 ${wildTier(it.prize).name} Wild puzzles by ${WILD.ends} · ${Math.min(7, wildCount(db, it.prize))} of 7</button>`;
     else if (it && !db.owned.includes(it.id)) {
       const cost = priceFor(it, kid);
       // A new color needs the item first.
@@ -3190,13 +3254,15 @@ function renderPawCloset() {
     const inLoad = (l) => db.paws.indexOf(l);
     const shown = [it?.look, ...cols.filter((l) => inLoad(l) >= 0), ...cols.filter((l) => ownsPaw(db, l))].find((l) => l && l.split(':')[0] === base) || base;
     const at = inLoad(shown), own = ownsPaw(db, base);
-    const sub = at >= 0 ? slotLabel(at) : own ? 'Yours' : coin(priceFor(item(`paw:${base}`), kid)) + (kid && db.goal && item(db.goal)?.look?.split(':')[0] === base ? ' ⭐' : '');
+    const goal = !own && PAWS[base]?.prize ? zoomGoalOf(`paw:${base}`) : null;
+    const sub = at >= 0 ? slotLabel(at) : own ? 'Yours' : goal ? goal.short : coin(priceFor(item(`paw:${base}`), kid)) + (kid && db.goal && item(db.goal)?.look?.split(':')[0] === base ? ' ⭐' : '');
     const on = it?.slot === 'paw' ? it.look.split(':')[0] === base : paws[pawSlot].split(':')[0] === base;
-    return `<button class="ctile ptile${on ? ' on' : ''}" data-look="${base}"><div class="cthumb pwthumb" style="background:${YARD_COLORS[[5, 4, 6, 0, 1, 2, 3, 7, 8, 9][y++ % 10]]}"><svg viewBox="0 0 40 40">${pawArt(shown)}</svg></div>
-      <b>${esc(PAWS[base]?.name || base)}</b><small>${sub}</small>${cols.length ? `<i class="cdots">${pawColors(base).map((c) => `<span style="background:${c.dot}"></span>`).join('')}</i>` : ''}</button>`;
+    return `<button class="ctile ptile${on ? ' on' : ''}${goal ? ' locked wprize-t' : ''}" data-look="${base}"><div class="cthumb pwthumb" style="position:relative;background:${YARD_COLORS[[5, 4, 6, 0, 1, 2, 3, 7, 8, 9][y++ % 10]]}"><svg viewBox="0 0 40 40">${pawArt(shown)}</svg>${goal ? '<span class="lock">🔒</span>' : ''}</div>
+      <b>${esc(PAWS[base]?.name || base)}</b><small class="${goal ? 'at' : ''}">${sub}</small>${PAWS[base]?.prize && own ? '<em class="wtag">Zoomies Week 2026</em>' : ''}${cols.length ? `<i class="cdots">${pawColors(base).map((c) => `<span style="background:${c.dot}"></span>`).join('')}</i>` : ''}</button>`;
   };
   for (const t of PAW_TIERS) {
-    const paws = t.prize ? t.paws.filter((l) => ownsPaw(db, l)) : t.paws; // event prizes: only once earned (push 2: locked tiles)
+    // Event prizes (v1.65): earned ones, plus during Zoomies Week the ones still possible (locked, with progress). Never for kids.
+    const paws = t.prize ? t.paws.filter((l) => ownsPaw(db, l) || (!kid && zoomGoalOf(`paw:${l}`))) : t.paws;
     if (paws.length) body += `<h4 class="ptier">${t.name}${t.price ? ` · ${coin(priceFor(t, kid))}` : ''}</h4>${t.note ? `<p class="pnote">${t.note}</p>` : ''}<div class="cgrid">${paws.map(tile).join('')}</div>`;
   }
   body += `<p class="csoon" style="margin-top:12px">Extra colors of a theme are ${coin(priceFor({ price: 100 }, kid))} each once you have it. Paws only change how your marks look: the Prime Paw is always the one Sniff reads.</p>`;
@@ -3209,7 +3275,8 @@ function renderPawCloset() {
     const own = ownsPaw(db, c.look), on = c.look === barLook, at = db.paws.indexOf(c.look);
     return `<button class="sw${on ? ' on' : ''}${own ? '' : ' new'}" data-look="${c.look}" aria-label="${c.name}${at >= 0 ? `, in ${slotLabel(at)}` : own ? ', yours' : ''}" style="--c:${c.dot}">${at >= 0 ? '✓' : ''}</button>`;
   }).join('')}<small>${esc(barIt.name)}${ownsPaw(db, barLook) ? '' : ` · ${barIt.variant ? 'new color' : 'not yours yet'}`}</small></div>`;
-  if (it && !db.owned.includes(it.id) && it.price) {
+  if (it?.prize && !db.owned.includes(it.id)) action += `<button class="cta alt" disabled>🔒 ${zoomGoalOf(it.id)?.text || 'A Zoomies Week prize'}</button>`;
+  else if (it && !db.owned.includes(it.id) && it.price) {
     const cost = priceFor(it, kid);
     if (it.variant && !db.owned.includes(it.needs)) action += `<button class="cta alt" disabled>Get ${esc(item(it.needs).name.toLowerCase())} first, then colors are ${coin(cost)}</button>`;
     else if (db.coins >= cost) action += `<button class="cta" id="c-buy">Buy ${esc(it.name.toLowerCase())} for ${coin(cost)}</button>`;
@@ -3460,7 +3527,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="pawcss">${pawCss()}</s
 if (reduceMotion()) for (const it of ITEMS) if (it.art.includes('<animate')) it.art = still(it.art);
 // Wild Week puzzles. Optional: if they can't load, the rest of the game still works.
 const wildLoad = fetch('wild.json').then((r) => r.json()).then((d) => { WDATA = d; }).catch(() => {});
-// Zoomies Week runs (v1.63). Optional too.
+// Zoomies Week runs (v1.65). Optional too.
 const zoomLoad = fetch('zoomies.json').then((r) => r.json()).then((d) => { ZDATA = d; }).catch(() => {});
 Promise.all([...Object.entries(MODES).map(([k, m]) => fetch(m.file).then((r) => r.json()).then((d) => { DATA[k] = d; })), wildLoad, zoomLoad])
   .then(() => { useMode(mode()); applyScene(); fillSteps(); renderHome(); homeSwipe(); famSync(); modesFor().forEach((m) => ensureBonus(m)?.then?.(fillSteps)); loadLessons(); })

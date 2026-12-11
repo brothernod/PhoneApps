@@ -1,4 +1,4 @@
-// Zoomies Week tests (v1.63, claude/corgidoku-zoomies-week.md): node tools/zoom.test.mjs
+// Zoomies Week tests (v1.65, claude/corgidoku-zoomies-week.md): node tools/zoom.test.mjs
 // The pure parts: run states and the 3 am grace, turned boards keeping one answer, the race (ladder, ties,
 // forfeits), the best of 7, ballast, prizes and coins paid once, what the server accepts, and the solve log.
 import assert from 'node:assert/strict';
@@ -112,6 +112,33 @@ ok('helmets come from the final, once', () => {
   assert.equal(zoomHelmet(db, 'extreme'), null);
   assert.ok(item('zhelm-cozy').prize && item('zhelm-cozy').slot === 'head');
   assert.equal(buy(db, 'zhelm-hard', false), false);
+});
+ok('the Closet\'s locked tiles (v1.65): from Dec 14 to the final, only while still possible, with progress', () => {
+  const { zoomGoal } = shop;
+  const db = fresh();
+  assert.equal(zoomGoal(db, 'zhelm-hard', '2026-12-13T20:00'), null, 'not before the week');
+  assert.equal(zoomGoal(db, 'zgoggles', '2026-12-14T08:00').text, 'Finish any Monday run');
+  assert.equal(zoomGoal(db, 'zgoggles', '2026-12-15T02:00'), null, 'nothing started by midnight: gone');
+  db.progress['hz:2026-12-14'] = { cells: [] };
+  assert.ok(zoomGoal(db, 'zgoggles', '2026-12-15T02:00'), 'a Monday run still open until 3 am');
+  assert.equal(zoomGoal(db, 'zgoggles', '2026-12-15T03:00'), null);
+  assert.equal(zoomGoal(db, 'zhelm-hard', '2026-12-16T10:00', 'you 2–1').text, 'Win the Hard best of 7 · you 2–1');
+  assert.equal(zoomGoal(db, 'zhelm-hard', '2026-12-16T10:00').text, 'Win the Hard best of 7');
+  // Paws: n of 7, and gone after a missed or closed day.
+  const p = fresh();
+  p.progress['z:2026-12-14'] = done(); p.progress['z:2026-12-15'] = done({ solvedAt: '2026-12-15' });
+  assert.equal(zoomGoal(p, 'paw:zoomcozy', '2026-12-16T09:00').text, 'Finish all 7 Cozy runs · 2 of 7');
+  assert.equal(zoomGoal(p, 'paw:zoomhard', '2026-12-16T09:00'), null, 'Hard missed Monday');
+  assert.equal(zoomGoal(p, 'paw:zoomcozy', '2026-12-17T09:00'), null, 'Cozy missed Wednesday');
+  p.progress['z:2026-12-16'] = { cells: [] };
+  assert.equal(zoomGoal(p, 'paw:zoomcozy', '2026-12-17T02:59').text, 'Finish all 7 Cozy runs · 2 of 7', 'Wednesday\'s run still open');
+  assert.equal(zoomGoal(p, 'paw:zoomcozy', '2026-12-17T03:00'), null, 'closed at 3 am');
+  // Owned: no locked tile. After the final: nothing locked.
+  p.owned.push('zhelm-cozy');
+  assert.equal(zoomGoal(p, 'zhelm-cozy', '2026-12-16T09:00'), null);
+  assert.equal(zoomGoal(fresh(), 'zhelm-extreme', '2026-12-21T02:59').text, 'Win the Extreme best of 7');
+  assert.equal(zoomGoal(fresh(), 'zhelm-extreme', '2026-12-21T03:00'), null);
+  assert.equal(zoomGoal(fresh(), 'pirate', '2026-12-16T09:00'), null, 'not a Zoomies prize');
 });
 ok('the ladder per day, and each day\'s coins paid once', () => {
   const want = { '2026-12-14': [50, 50], '2026-12-15': [60, 40], '2026-12-16': [70, 30], '2026-12-17': [80, 20], '2026-12-18': [120, 30], '2026-12-19': [150, 0], '2026-12-20': [200, 0] };

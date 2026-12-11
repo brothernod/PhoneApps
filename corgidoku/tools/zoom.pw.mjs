@@ -1,4 +1,4 @@
-// Zoomies Week (v1.63) in the browser at 390×844, with the clock set to the event dates:
+// Zoomies Week (v1.65) in the browser at 390×844, with the clock set to the event dates:
 //   node tools/zoom.pw.mjs [--chrome /path] [--out /tmp/zoom]
 // Needs Playwright, Chrome, `python3 -m http.server 8765` in this folder, and `npm install` in server/ once (it
 // starts its own fresh board with `wrangler dev --local` on port 8792; Halina's runs are posted to it).
@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { startWorker } from './family-seed.mjs';
 import { transformBoard } from '../engine.js';
+import { SCENES, FRAMES } from '../shop.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
@@ -202,9 +203,27 @@ console.log('2.');
   await page.clock.runFor(1900);
   await page.clock.fastForward(200000);
   await solveLap(page, pid);
+  // v1.65: Cheddar's kart lap first (real-time animation; the card waits on the page clock), then the card.
+  await page.clock.runFor(200);
+  await page.waitForSelector('.klap .kcar svg.kart');
+  assert.equal(await page.locator('.zwin').count(), 0, 'no card during the lap');
+  assert.match(await page.locator('.klap').innerHTML(), /zgoggles|<g/, 'the kart is drawn');
+  // Walk the page clock along with real time, so the flag's timer and the kart's animation stay in step.
+  const step = async (ms) => { for (let t = 0; t < ms; t += 100) { await page.clock.runFor(100); await page.waitForTimeout(100); } };
+  await step(1000);
+  await page.screenshot({ path: `${OUT}/3a-kart-lap.png` });
+  for (let i = 0; i < 30 && !(await page.locator('.klap.wave').count()); i++) await step(100);
+  assert.equal(await page.locator('.klap.wave').count(), 1, 'the flag waves as he crosses the line');
+  await step(200);
+  await page.screenshot({ path: `${OUT}/3b-kart-flag.png` });
+  assert.equal(await page.locator('.zwin').count(), 0, 'no card until the flag is done');
   // The finish card.
-  await page.clock.runFor(2600);
+  await page.clock.runFor(1500);
   await page.waitForSelector('.zwin');
+  await page.clock.runFor(500); await page.waitForTimeout(400);
+  assert.equal(await page.locator('.klap').count(), 0, 'the lap is gone');
+  assert.equal(await page.locator('.wfly .zz').count(), 0, 'no zooming corgis behind the card (v1.65)');
+  assert.ok(await page.locator('.wfly .conf.chk').count() > 0, 'checkered confetti');
   await page.waitForTimeout(1300); // let the card pop in (CSS)
   await page.screenshot({ path: `${OUT}/3-finish-card.png` });
   const fin = await page.locator('.zwin').innerText();
@@ -259,7 +278,7 @@ console.log('3.');
   assert.equal(await page.evaluate(() => new Date().getDate()), 17);
   await solveLap(page, pid); await page.clock.runFor(1900);
   await solveLap(page, pid);
-  await page.clock.runFor(2600);
+  await page.clock.runFor(3800); // v1.65: the kart lap and the flag come first
   await page.waitForSelector('.zwin');
   let sv = await save(page);
   assert.ok(sv.progress[pid].solved && sv.progress[pid].solvedAt === '2026-12-17', 'finished after midnight');
@@ -351,8 +370,14 @@ console.log('5.');
   const thu = DAYS[3];
   const thuProg = Object.fromEntries(Object.entries(prog).filter(([k]) => k.split(':')[1] <= thu && !(k.startsWith('hz:') && k.endsWith(thu))));
   const paidMW = Object.fromEntries(['cozy', 'hard'].flatMap((md) => DAYS.slice(0, 3).map((d) => [`zr:${d}:${md}`, 50])));
-  const { ctx, page } = await open({ 'corgidoku:v1': base({ uid: uidJ, seenZoom: true, coins: 1240, settings: { mode: 'hard', timer: true, name: 'Jonathan' }, progress: thuProg, paid: paidMW, log: log.filter((e) => e.d <= thu), owned: ['pirate', 'zgoggles'], worn: { head: 'pirate', face: 'zgoggles' } }) }, `${thu}T17:40:00-05:00`, { fam });
-  for (let i = 0; i < 30 && !(await page.locator('#go-zoom').innerText()).includes('you'); i++) { await page.clock.runFor(1000); await page.waitForTimeout(100); }
+  // For the Records mockups (all three views): both on the Extreme Climb. Halina's progress comes from her phone.
+  const xcDay = (i) => new Date(Date.parse('2026-11-20T00:00:00Z') + Math.floor(i / 2) * 864e5).toISOString().slice(0, 10);
+  const xcLog = Array.from({ length: 44 }, (_, k) => ({ id: `xc:${k + 1}`, k: 'climb', md: 'extreme', n: 9, st: 22, t: 420 + k * 3, m: k % 5 ? 0 : 1, sl: 0, sa: 0, rx: 0, at: `${xcDay(k)}T21:00:00.000Z`, fit: { head: 'pirate' }, v: '1.64' }));
+  const xcProg = Object.fromEntries(xcLog.map((e) => [e.id, { solved: true, best: e.t, cells: '' }]));
+  await post('/sync', { entries: [], climbs: { xc: { n: 52, d0: '2026-11-18', d: Array.from({ length: 52 }, (_, k) => Math.floor(k / 2)), p: 1, h: 52 } } }, HAL.key);
+  const { ctx, page } = await open({ 'corgidoku:v1': base({ uid: uidJ, seenZoom: true, coins: 1240, settings: { mode: 'hard', timer: true, name: 'Jonathan' }, progress: { ...thuProg, ...xcProg }, scenes: SCENES.map((x) => x.id), frames: FRAMES.map((x) => x.id), paid: paidMW, log: [...xcLog, ...log.filter((e) => e.d <= thu)], owned: ['pirate', 'zgoggles'], worn: { head: 'pirate', face: 'zgoggles' } }) }, `${thu}T17:40:00-05:00`, { fam });
+  // (Small clock steps with real waits: the board's 10 s fetch timeout runs on the page clock.)
+  for (let i = 0; i < 80 && !(await page.locator('#go-zoom').innerText()).includes('you'); i++) { await page.clock.runFor(200); await page.waitForTimeout(150); }
   const card = await page.locator('#go-zoom').innerText();
   assert.match(card, /Cozy: you 2–1 Halina/); assert.match(card, /Hard: you 1–2 Halina/);
   assert.doesNotMatch(card, /Extreme:/, 'only modes you raced');
@@ -363,6 +388,43 @@ console.log('5.');
   await page.evaluate(() => { document.getElementById('zoom').scrollTop = 0; });
   await page.screenshot({ path: `${OUT}/6-zoomies-screen.png` });
   await page.click('#zoom .back');
+  // v1.65: the Closet's locked Zoomies tiles. Head: the three helmets, with the series score where raced.
+  await page.click('#go-closet'); await page.waitForSelector('#closet.on');
+  await page.click('#closet .ctab[data-t="head"]');
+  let cb = await page.locator('#closet .cbody').innerText();
+  assert.match(cb, /Cozy champion helmet\s*Win the Cozy series\s*you 2–1/);
+  assert.match(cb, /Hard champion helmet\s*Win the Hard series\s*you 1–2/);
+  assert.match(cb, /Extreme champion helmet\s*Win the Extreme series/);
+  await page.locator('#closet .ctile[data-id="zhelm-cozy"]').click();
+  assert.match(await page.locator('#closet .cact').innerText(), /Win the Cozy best of 7 · you 2–1/);
+  await page.locator('#closet .ctile[data-id="zhelm-cozy"]').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${OUT}/9-closet-helmets.png` });
+  // Paws: Cozy 4 of 7 and Hard 3 of 7 (Thursday's still open); Extreme was missed, so it's gone.
+  await page.click('#closet .ctab[data-t="paws"]');
+  cb = await page.locator('#closet .cbody').innerText();
+  assert.match(cb, /Cozy zoomies\s*All 7 Cozy runs\s*4 of 7/); assert.match(cb, /Hard zoomies\s*All 7 Hard runs\s*3 of 7/);
+  assert.doesNotMatch(cb, /Extreme zoomies/);
+  await page.locator('#closet .ptile[data-look="zoomcozy"]').click();
+  assert.match(await page.locator('#closet .cact').innerText(), /Finish all 7 Cozy runs · 4 of 7/);
+  await page.locator('#closet .ptile[data-look="zoomcozy"]').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${OUT}/10-closet-paws.png` });
+  await page.click('#closet .back');
+  // Mockups: the Records switch with all three views (🏆 Me · 👪 Family · 🧗 Climbs); the Zoomies card tops Family.
+  await page.click('#go-rec'); await page.waitForSelector('#records.on .rcard');
+  assert.deepEqual(await page.locator('#records .rview .mode').allInnerTexts(), ['🏆 Me', '👪 Family', '🧗 Climbs']);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${OUT}/11-records-me.png` });
+  await page.click('#records [data-view=fam]');
+  await page.waitForSelector('#records .zfcard', { timeout: 8000 });
+  for (let i = 0; i < 20 && !(await page.locator('#records .zfcard').innerText()).includes('Best of 7'); i++) { await page.clock.runFor(500); await page.waitForTimeout(100); }
+  assert.equal(await page.locator('#records .fcard').first().evaluate((e) => e.classList.contains('zfcard')), true, 'the Zoomies card comes first');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${OUT}/12-records-family.png` });
+  await page.click('#records [data-view=race]');
+  await page.waitForTimeout(2500); await page.clock.runFor(2500);
+  assert.match(await page.locator('#records').innerText(), /Halina/);
+  await page.screenshot({ path: `${OUT}/13-records-climbs.png` });
+  await page.click('#records .bar .back');
   // Mockup: Friday morning's results sheet (Thursday's Cozy).
   await reopen(page, `${DAYS[4]}T07:15:00-05:00`);
   await page.waitForSelector('.cparty #zr-ok', { timeout: 8000 });
@@ -379,7 +441,7 @@ console.log('5.');
   const pid = `z:${sun}`;
   await startRun(s2.page, pid);
   for (let k = 0; k < 3; k++) { await solveLap(s2.page, pid); await s2.page.clock.runFor(1900); }
-  await s2.page.clock.runFor(800);
+  await s2.page.clock.runFor(1800);
   await s2.page.waitForSelector('.zwin');
   assert.match(await s2.page.locator('.zwin').innerText(), /7 of 7/);
   await s2.page.click('#zw-home');
@@ -391,7 +453,13 @@ console.log('5.');
   await reopen(s2.page, '2026-12-21T08:00:00-05:00');
   await s2.page.waitForSelector('.cparty #zr-ok', { timeout: 8000 });
   const fin = await s2.page.locator('.cparty').innerText();
-  assert.match(fin, /Zoomies Week final/); assert.match(fin, /Cozy best of 7/); assert.match(fin, /You're the champion/); assert.match(fin, /Champion: Halina/);
+  assert.match(fin, /Zoomies Week final/); assert.match(fin, /Cozy · best of 7/); assert.match(fin, /You're the champion/); assert.match(fin, /Halina takes the helmet/);
+  // v1.65: the champions podium: each champion's head in the mode's helmet and goggles, then Sunday's race.
+  assert.equal(await s2.page.locator('.zchamp').count(), 2, 'Cozy and Hard (Extreme not raced)');
+  assert.match(await s2.page.locator('.zchamp').first().innerHTML(), /You/);
+  assert.match(fin, /Sunday's race/);
+  await s2.page.waitForTimeout(3200); await s2.page.clock.runFor(3000);
+  await s2.page.screenshot({ path: `${OUT}/8-final.png` });
   const sv = await save(s2.page);
   assert.equal(sv.paid[`zr:${sun}:cozy`], 200, 'Sunday pays 200 to the winner');
   assert.ok(sv.owned.includes('zhelm-cozy') && !sv.owned.includes('zhelm-hard'));
@@ -415,6 +483,49 @@ console.log('5.');
   const rep = await s2.page.locator('#sheet textarea').inputValue();
   assert.match(rep, new RegExp(`zoom-cozy,z:${sun},${run(sun, 'cozy').map((b) => b.n).join('/')},`));
   await s2.ctx.close();
+}
+
+// ---------- 6. v1.65: an entry the board refuses stays queued, and goes once the board takes it ----------
+console.log('6.');
+{
+  const fam = await jonFam('0123456789abcd06');
+  const d = DAYS[0], r = run(d, 'cozy'), tt = 3000;
+  const runE = RUN('cozy', d, tt, { fit: { head: 'pirate' } });
+  const prog = { [`z:${d}`]: { cells: '0'.repeat(r[2].n ** 2), solved: true, best: tt / 10, ze: tt, solvedAt: d, zl: 2, zsp: [810, 1800, tt], zsh: 0, zt: 0, zf: 0, zb: 0, zbw: 0, zw: 0, lg: 1 } };
+  const store = { 'corgidoku:v1': base({ uid: '0123456789abcd06', seenZoom: true, progress: prog, log: [runE], owned: ['pirate', 'zgoggles'] }) };
+  const key = `z:${d}#1`;
+  // First launch: the board acts like a Worker without the Zoomies code (it drops the run and says so).
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'America/New_York' });
+  await ctx.addInitScript(([s, f]) => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)); localStorage.setItem('corgidoku:fam', JSON.stringify(f)); }, [store, fam]);
+  let sends = 0;
+  await ctx.route(`${API}/sync`, async (route) => {
+    const body = JSON.parse(route.request().postData() || '{}');
+    if (body.entries?.some((e) => e.id === runE.id)) sends++;
+    const res = await route.fetch({ postData: JSON.stringify({ ...body, entries: (body.entries || []).filter((e) => e.k !== 'zoom') }) });
+    const j = await res.json();
+    route.fulfill({ response: res, json: { ...j, refused: (body.entries || []).filter((e) => e.k === 'zoom').map((e) => `${e.id}#${e.pass}`) } });
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(`[6] ${e}`));
+  await page.clock.install({ time: new Date(`${d}T21:00:00-05:00`) });
+  await page.goto(URL); await page.waitForSelector('#go-climb');
+  for (let i = 0; i < 20 && !sends; i++) { await page.clock.runFor(500); await page.waitForTimeout(100); }
+  await page.clock.runFor(1000); await page.waitForTimeout(300);
+  let f = JSON.parse(await page.evaluate(() => localStorage.getItem('corgidoku:fam')));
+  assert.equal(sends, 1);
+  assert.ok(!f.sent.includes(key), 'the refused run isn\'t marked sent');
+  // The same launch doesn't keep resending it (Settings → Done syncs again).
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.clock.runFor(1000); await page.waitForTimeout(300);
+  assert.equal(sends, 1, 'not resent in the same launch');
+  // Next launch, the board has been updated: it goes, and now it's sent.
+  await ctx.unroute(`${API}/sync`);
+  await page.reload(); await page.waitForSelector('#go-climb');
+  for (let i = 0; i < 20; i++) { f = JSON.parse(await page.evaluate(() => localStorage.getItem('corgidoku:fam'))); if (f.sent.includes(key)) break; await page.clock.runFor(500); await page.waitForTimeout(100); }
+  assert.ok(f.sent.includes(key), 'sent once the board takes it');
+  const mine = (await post('/admin/players', null, ADMIN)).j.players.find((p) => p.pid === fam.pid);
+  assert.equal(mine.solves, 1, 'stored on the board');
+  await ctx.close();
 }
 
 await browser.close();

@@ -60,12 +60,12 @@ ITEMS.push(
   { id: 'ravecozy', slot: 'face', name: 'Pink rave shades', prize: 'cozy', price: 0, thumb: '20 46 160 116' },
   { id: 'ravehard', slot: 'face', name: 'Rainbow rave shades', prize: 'hard', price: 0, thumb: '20 46 160 116' },
   { id: 'raveled', slot: 'face', name: 'LED rave shades', prize: 'extreme', price: 0, thumb: '20 46 160 116' },
-  // Zoomies Week prizes (v1.63): never for sale, no colors, grown-ups only. `event: 'zoom'` tells them apart
+  // Zoomies Week prizes (v1.65): never for sale, no colors, grown-ups only. `event: 'zoom'` tells them apart
   // from the Wild Week shades. Goggles: finish any of Monday's runs. Helmets: win that mode's best of 7.
-  { id: 'zgoggles', slot: 'face', name: 'Racing goggles', prize: 'zoom', event: 'zoom', price: 0, thumb: '18 70 164 72' },
-  { id: 'zhelm-cozy', slot: 'head', name: 'Cozy champion helmet', prize: 'zoom', event: 'zoom', zoom: 'cozy', price: 0, thumb: '40 -16 120 120' },
-  { id: 'zhelm-hard', slot: 'head', name: 'Hard champion helmet', prize: 'zoom', event: 'zoom', zoom: 'hard', price: 0, thumb: '40 -16 120 120' },
-  { id: 'zhelm-extreme', slot: 'head', name: 'Extreme champion helmet', prize: 'zoom', event: 'zoom', zoom: 'extreme', price: 0, thumb: '40 -16 120 120' },
+  { id: 'zgoggles', slot: 'face', name: 'Racing goggles', prize: 'zoom', event: 'zoom', price: 0, thumb: '2 66 196 80' },
+  { id: 'zhelm-cozy', slot: 'head', name: 'Cozy champion helmet', prize: 'zoom', event: 'zoom', zoom: 'cozy', price: 0, thumb: '10 -8 180 120' },
+  { id: 'zhelm-hard', slot: 'head', name: 'Hard champion helmet', prize: 'zoom', event: 'zoom', zoom: 'hard', price: 0, thumb: '10 -8 180 120' },
+  { id: 'zhelm-extreme', slot: 'head', name: 'Extreme champion helmet', prize: 'zoom', event: 'zoom', zoom: 'extreme', price: 0, thumb: '10 -8 180 120' },
 );
 export const VARIANT_PRICE = 40;
 for (const it of ITEMS) it.art = OUTFIT[it.id] || '';
@@ -138,7 +138,7 @@ export function wildCount(db, tier) {
   return wildDates().filter((d) => { const p = db.progress?.[`${t.pre}:${d}`]; return p?.solvedAt && p.solvedAt <= WILD.end && (p.solved || db.paid?.[`${t.pre}:${d}`]); }).length;
 }
 
-// ---------- Zoomies Week (v1.63, claude/corgidoku-zoomies-week.md) ----------
+// ---------- Zoomies Week (v1.65, claude/corgidoku-zoomies-week.md) ----------
 // Mon 2026-12-14 to Sun 2026-12-20, grown-ups only. Each day has three runs (Cozy, Hard, Extreme): 3 boards
 // (laps) on one clock, the same boards for everyone, raced on the family board. Ids z:<date>, hz:<date>,
 // xz:<date>. A run starts only on its own date (the phone's local date); one started before midnight can
@@ -200,6 +200,23 @@ export function zoomHelmet(db, md) {
   if (!id || db.owned.includes(id)) return null;
   db.owned.push(id);
   return item(id);
+}
+
+// The Closet's locked Zoomies tiles (v1.65): what's left to do for a prize not yet earned, or null when the
+// tile shouldn't show (not the week yet, the week's over, owned, or it can't be earned any more). Shown from
+// Mon Dec 14 until the final (Mon Dec 21, 3 am). score = the player's series line for a helmet ("you 2–1"),
+// from the family board, if known.
+export function zoomGoal(db, id, now, score = '') {
+  const it = item(id);
+  if (!it || it.event !== 'zoom' || db.owned?.includes(id) || !zoomLive(now)) return null;
+  if (id === 'zgoggles') return ZOOM_MODES.some((m) => zoomPlayable(db, `${m.pre}:${ZOOM.start}`, now)) ? { text: 'Finish any Monday run', short: 'Any Monday run' } : null;
+  const m = ZOOM_MODES.find((x) => x.helm === id || `paw:${x.paw}` === id || x.paw === it.look);
+  if (!m) return null;
+  if (m.helm === id) return { text: `Win the ${m.name} best of 7${score ? ` · ${score}` : ''}`, short: `Win the ${m.name} series${score ? `<br>${score}` : ''}` };
+  // A paw: every run of the mode, so one missed or closed day ends it.
+  if (zoomDates().some((d) => ['missed', 'closed'].includes(zoomState(db, `${m.pre}:${d}`, now)))) return null;
+  const c = zoomCount(db, m.id);
+  return { text: `Finish all 7 ${m.name} runs · ${c} of 7`, short: `All 7 ${m.name} runs<br>${c} of 7` };
 }
 
 // ---------- earning rules ----------
@@ -331,7 +348,7 @@ export const PAW_TIERS = [
   { id: 'finish', name: '3D finishes', price: 900, paws: ['puffy', 'jelly', 'clay'] },
   { id: 'animated', name: 'Animated', price: 1500, paws: ['glow', 'shine', 'pridewave'] },
   { id: 'special', name: 'Specials', price: 2000, paws: ['fireworks', 'ripple', 'holo', 'neon', 'disco'], note: 'The grandest paws: their effects reach past the paw.' },
-  // Zoomies Week (v1.63): earned by finishing all 7 runs of a mode; never for sale, grown-ups only.
+  // Zoomies Week (v1.65): earned by finishing all 7 runs of a mode; never for sale, grown-ups only.
   { id: 'zoom', name: 'Zoomies Week prizes', price: 0, prize: true, paws: ['zoomcozy', 'zoomhard', 'zoomext'] },
 ];
 // Extra colors of a theme, 100 each once you own the theme (like outfit colors). The theme's own look is its first color.
@@ -489,7 +506,7 @@ export function syncUnlocks(db) {
   // Wild Week shades: all 7 Wild puzzles of a tier solved on or before Sunday 2026-11-29. Granted from
   // progress, so a reload or Start over can't lose them; never removed.
   for (const t of WILD_TIERS) if (!db.owned.includes(t.prize) && wildCount(db, t.id) >= 7) { db.owned.push(t.prize); got.push({ kind: 'shades', it: item(t.prize) }); }
-  // Zoomies Week (v1.63): the goggles for any Monday run finished, a mode's paw for all 7 of its runs.
+  // Zoomies Week (v1.65): the goggles for any Monday run finished, a mode's paw for all 7 of its runs.
   // Granted from progress (a finished run's progress stays), never removed. Helmets come from the final.
   if (!db.owned.includes('zgoggles') && zoomGoggles(db)) { db.owned.push('zgoggles'); got.push({ kind: 'zprize', it: item('zgoggles') }); }
   for (const m of ZOOM_MODES) if (!db.owned.includes(`paw:${m.paw}`) && zoomCount(db, m.id) >= 7) { db.owned.push(`paw:${m.paw}`); got.push({ kind: 'zprize', it: item(`paw:${m.paw}`) }); }

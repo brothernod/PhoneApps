@@ -452,7 +452,7 @@ function runWild() {
   process.exit(0);
 }
 
-// ---- Zoomies Week (v1.63, claude/corgidoku-zoomies-week.md) ----
+// ---- Zoomies Week (v1.65, claude/corgidoku-zoomies-week.md) ----
 // Each day and mode: a run of 3 laps (boards) raced on one clock. Lap sizes and grades by mode, day d = 0
 // (Mon) .. 6 (Sun). Each lap's bucket collects a pool (4 boards per day it serves), sorts it by steps and
 // picks each day's board at its share of the week (Mon shortest, Sun longest), like Wild Week.

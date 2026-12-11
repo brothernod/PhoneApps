@@ -114,7 +114,7 @@ await ok('a big log (3,000 solves) summarizes in a few ms (the free plan allows 
   assert.ok(ms < 25, `${ms} ms`);
 });
 
-// Zoomies Week (v1.63): a posted run, tt tenths (laps add up), sh spin-outs, bal ballast sat out.
+// Zoomies Week (v1.65): a posted run, tt tenths (laps add up), sh spin-outs, bal ballast sat out.
 const RUN = (md, d, tt, o = {}) => ({ id: `${{ cozy: 'z', hard: 'hz', extreme: 'xz' }[md]}:${d}`, k: 'zoom', md, at: `${d}T21:00:00.000Z`, n: 9, t: Math.round(tt / 10), tt, sp: [tt - 2000, 1000, 1000], sh: 0, ns: [8, 9, 9], bal: 0, st: 60, fit: { head: 'crown' }, v: '1.63', pass: 1, ...o });
 await ok('Zoomies: the race board for 10 players and 21 runs each builds in a few ms at most', () => {
   const runs = [];
@@ -218,6 +218,9 @@ await ok('Zoomies: runs post (bad ones refused), and /boards adds the race while
   const bad = [RUN('hard', '2026-12-16', 6012, { sp: [1, 2, 3] }), RUN('hard', '2026-12-16', 6012, { at: '2026-12-20T09:00:00Z' }), RUN('hard', '2026-12-21', 6012)];
   const r = await call('/sync', { key: hal.key, body: { entries: [...good, ...bad] } });
   assert.deepEqual([r.j.added, r.j.skipped], [3, 3]);
+  // v1.65: the refused ones come back as the app's sent keys (id#pass), so the phone keeps them queued.
+  assert.deepEqual(r.j.refused, ['hz:2026-12-16#1', 'hz:2026-12-16#1', 'hz:2026-12-21#1']);
+  assert.deepEqual((await call('/sync', { key: hal.key, body: { entries: [{ junk: 1 }, null] } })).j.refused, ['#1', '#1'], 'junk never breaks it');
   assert.equal((await call('/sync', { key: jon.key, body: { entries: [RUN('hard', '2026-12-14', 6011), RUN('hard', '2026-12-15', 6000)] } })).j.added, 2);
   // Before the week: no zoom section.
   assert.equal((await call(`/boards?today=${TODAY}`, { key: hal.key })).j.zoom, undefined);

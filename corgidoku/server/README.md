@@ -6,7 +6,7 @@ A Cloudflare Worker + D1 database for the family board (v1.59, leaderboard push 
 | --- | --- |
 | `worker.js` | The endpoints: `/join`, `/sync` (solves, outfit, and from v1.64 Climb progress), `/name`, `/boards`, and `/admin/*` |
 | `board.js` | The board rules (uses `../records.js`, the same math as local Records) and what the server accepts |
-| `schema.sql` | The D1 tables: `players` (no uids or keys ever leave), `solves` (one row per solve and pass), `fails` (wrong-code lockout), `settings` (v1.63: switches like Zoomies ballast) |
+| `schema.sql` | The D1 tables: `players` (no uids or keys ever leave), `solves` (one row per solve and pass), `fails` (wrong-code lockout), `settings` (v1.65: switches like Zoomies ballast) |
 | `admin.mjs` | List, rename and remove players; make a family code and its invite link; Zoomies ballast on/off |
 | `wrangler.toml` | The Worker's name, the allowed pages (`ORIGINS`) and the D1 binding |
 
@@ -60,16 +60,16 @@ A removed player sees "Join again?" in the Family view, and rejoining posts thei
 
 **Lost key** (someone's phone was wiped and restored from a backup made before they joined): they get "This player is already on the family board". Run `node admin.mjs remove <pid>`, and they join again with the code. Their solves come back from their log.
 
-## Zoomies Week (v1.63)
+## Zoomies Week (v1.65)
 
-Runs post like any solve; while the asker's date is Dec 14–27, `/boards` adds the race (`zoomBoard` in `board.js`). **After updating to v1.63, redeploy and add the new table** (from `PhoneApps\corgidoku\server`):
+Runs post like any solve; while the asker's date is Dec 14–27, `/boards` adds the race (`zoomBoard` in `board.js`). Since v1.65 `/sync` also returns `refused`: the `id#pass` of each entry it didn't store, so the app keeps those queued. **After updating to v1.65, add the new table, then redeploy** (from `PhoneApps\corgidoku\server`; the same commands work in a Mac's Terminal from `PhoneApps/corgidoku/server`):
 
 ```powershell
-npx wrangler deploy
 npx wrangler d1 execute corgidoku-board --remote --file schema.sql
+npx wrangler deploy
 ```
 
-`schema.sql` is safe to run again: it only adds `settings`. The Worker URL stays the same. Until the table exists, ballast simply stays off.
+`schema.sql` is safe to run again: every table is `CREATE TABLE IF NOT EXISTS`, so it only adds `settings` (the `climbs` column from v1.64 isn't touched; a board older than v1.64 needs the `ALTER TABLE` in its comment). The Worker URL stays the same. Until the table exists, ballast simply stays off.
 
 **Ballast** (built, switched off): if one racer runs away with it, turn it on. It starts the next day (this PC's date + 1); `off` stops it; no word shows it.
 
