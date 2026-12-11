@@ -402,6 +402,15 @@ export function addPaws(list) { for (const [id, p] of Object.entries(list)) add(
   });
 }
 
+// ---------- Zoomies Week prize paws (v1.63) ----------
+// PLACEHOLDER on the corgidoku-zoomies branch: the paw in the mode's color with three still speed streaks.
+// Push 2's art helpers draw the real ones (streaks looping about every 1.6 s, transform and opacity only,
+// inside the cell, following --pd; still with Reduce Motion or Paw motion off).
+for (const [id, name, c] of [['zoomcozy', 'Cozy zoomies', '#FF5FA8'], ['zoomhard', 'Hard zoomies', '#FF9F45'], ['zoomext', 'Extreme zoomies', '#9B6BFF']]) {
+  add(id, { name, word: name.toLowerCase(), dot: c, prize: true,
+    fill: `<path d="M1 18 H8 M0 24 H9 M2 30 H9" stroke="${c}" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>${use(`fill="${c}" stroke="${PLUM}" stroke-width="2" stroke-linejoin="round" paint-order="stroke" transform="translate(3 0)"`)}` });
+}
+
 // ---------- drawing a paw ----------
 const cssId = (id) => id.replace(/:/g, '-');
 // The paw's drawing as a fragment (for Closet tiles and the kids' piggy bank).

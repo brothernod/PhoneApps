@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Independent verifier for corgidoku puzzles.json (written from SPEC.md only).
-// Usage: node tools/verify.mjs [path/to/puzzles.json | path/to/bonus-<mode>.json | path/to/wild.json]
+// Usage: node tools/verify.mjs [path/to/puzzles.json | path/to/bonus-<mode>.json | path/to/wild.json | path/to/zoomies.json]
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -215,8 +215,72 @@ export function verifyWild(data) {
   return { wild: { checked: days.length * 3, failures } };
 }
 
+// ---- 7. Zoomies Week (zoomies.json): 3-board runs per day and mode ---------------------
+// Written from the Zoomies Week plan (claude/corgidoku-zoomies-week.md), not from the generator. d = day of
+// the week, 0 = Monday. lv = the grader's level stored with the board; Extreme laps are checked by X tier,
+// from the stored what-if count (ch) and longest chain (cd): score = ch + 3 x (cd - 1).
+export const ZOOM_SPEC = {
+  cozy: [() => ({ n: 6, lv: [1, 2] }), () => ({ n: 7, lv: [1, 4] }), () => ({ n: 8, lv: [3, 4] })],
+  hard: [() => ({ n: 8, lv: [4, 4] }), () => ({ n: 9, lv: [4, 5] }), (d) => ({ n: d < 3 ? 9 : 10, lv: [5, 5] })],
+  extreme: [() => ({ n: 8, lv: [6, 6], x: 'X1' }), () => ({ n: 9, lv: [6, 6], x: 'X2' }), (d) => ({ n: 10, lv: [6, 6], x: d < 3 ? 'X2' : 'X3' })],
+};
+export const xTier = ({ ch, cd }) => { const sc = (ch || 0) + 3 * ((cd || 1) - 1); return sc <= 2 ? 'X1' : sc <= 5 ? 'X2' : sc <= 11 ? 'X3' : 'X4'; };
+// The same board turned or mirrored, with its yards relabelled in reading order, is the same board.
+export function boardKey(n, r) {
+  const maps = [(i, j) => [i, j], (i, j) => [j, n - 1 - i], (i, j) => [n - 1 - i, n - 1 - j], (i, j) => [n - 1 - j, i], (i, j) => [i, n - 1 - j], (i, j) => [n - 1 - i, j], (i, j) => [j, i], (i, j) => [n - 1 - j, n - 1 - i]];
+  let best = null;
+  for (const m of maps) {
+    const out = new Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const [a, b] = m(i, j); out[a * n + b] = r[i * n + j]; }
+    const re = new Map(), key = out.map((ch) => { if (!re.has(ch)) re.set(ch, String.fromCharCode(97 + re.size)); return re.get(ch); }).join('');
+    if (best === null || key < best) best = key;
+  }
+  return `${n}:${best}`;
+}
+// others: board keys from every other shipped file (none of them may come back here).
+export function verifyZoom(data, others = new Set()) {
+  const failures = [], days = Array.isArray(data?.days) ? data.days : [];
+  if (days.length !== 7) failures.push({ key: 'days', msg: `want 7 days, got ${days.length}` });
+  if (days.length && (days[0].date !== data.start || days.at(-1).date !== data.end)) failures.push({ key: 'dates', msg: `start/end (${data.start}..${data.end}) don't match the days` });
+  if (days.length && new Date(days[0].date + 'T00:00:00Z').getUTCDay() !== 1) failures.push({ key: 'dates', msg: `${days[0].date} isn't a Monday` });
+  failures.push(...checkDailyDates(days));
+  const mine = new Map();
+  days.forEach((day, d) => {
+    for (const [md, laps] of Object.entries(ZOOM_SPEC)) {
+      const run = day?.[md];
+      if (!Array.isArray(run) || run.length !== 3) { failures.push({ key: `${day?.date} ${md}`, msg: 'want 3 laps' }); continue; }
+      run.forEach((b, lap) => {
+        const key = `${day.date} ${md} lap ${lap + 1}`, want = laps[lap](d);
+        for (const msg of checkEntry(b)) failures.push({ key, msg });
+        if (b?.n !== want.n) failures.push({ key, msg: `size ${b?.n}, want ${want.n}` });
+        if (!(b?.lv >= want.lv[0] && b?.lv <= want.lv[1])) failures.push({ key, msg: `level ${b?.lv}, want ${want.lv.join('-')}` });
+        if (want.x && xTier(b) !== want.x) failures.push({ key, msg: `tier ${xTier(b)}, want ${want.x}` });
+        if (!(b?.st > 0)) failures.push({ key, msg: 'no step count' });
+        if (typeof b?.r !== 'string') return;
+        const k = boardKey(b.n, b.r);
+        if (mine.has(k)) failures.push({ key, msg: `repeats ${mine.get(k)}` });
+        else mine.set(k, key);
+        if (others.has(k)) failures.push({ key, msg: 'repeats a board from another file' });
+      });
+    }
+  });
+  return { zoom: { checked: days.length * 9, failures } };
+}
+// Board keys from the other files next to a zoomies.json.
+export function otherKeys(dir) {
+  const keys = new Set();
+  for (const f of ['puzzles.json', 'puzzles-hard.json', 'puzzles-extreme.json', 'puzzles-kids.json', 'bonus-cozy.json', 'bonus-hard.json', 'bonus-extreme.json', 'bonus-kids.json', 'wild.json', 'lessons.json']) {
+    let d;
+    try { d = JSON.parse(readFileSync(path.join(dir, f), 'utf8')); } catch { continue; }
+    for (const b of [...(d.daily || []), ...(d.campaign || []), ...(d.bonus || []), ...(d.boards || [])]) if (b?.n && typeof b.r === 'string') keys.add(boardKey(b.n, b.r));
+    for (const day of d.days || []) for (const t of ['cozy', 'hard', 'extreme']) for (const m of day[t]?.r || []) keys.add(boardKey(day[t].n, m));
+  }
+  return keys;
+}
+
 // ---- driver ------------------------------------------------------------------
-export function verifyData(data) {
+export function verifyData(data, file = '') {
+  if (Array.isArray(data?.days?.[0]?.cozy)) return verifyZoom(data, file ? otherKeys(path.dirname(file)) : new Set());
   if (Array.isArray(data?.days)) return verifyWild(data);
   const out = {};
   // A Bonus Yards file (bonus-<mode>.json) has only a `bonus` list, ids 1..N like the campaign.
@@ -241,7 +305,7 @@ function main() {
   let data;
   try { data = JSON.parse(readFileSync(file, 'utf8')); }
   catch (err) { console.error(`cannot read ${file}: ${err.message}`); process.exit(1); }
-  const res = verifyData(data);
+  const res = verifyData(data, path.resolve(file));
   let bad = 0;
   for (const [name, { checked, failures }] of Object.entries(res)) {
     console.log(`${name}: ${checked} checked, ${failures.length} failure(s)`);

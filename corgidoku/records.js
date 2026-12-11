@@ -48,11 +48,11 @@ export function fastest(log, md) {
 }
 
 // Pace per logic step: seconds ÷ the grader's steps, so easy and hard boards compare fairly. Every kind
-// but Wild (its steps count differently), no Sniff. best = the fastest pace; typical = the median of
+// but Wild (its steps count differently) and Zoomies runs (spin-outs, 3 boards on one clock), no Sniff. best = the fastest pace; typical = the median of
 // the last 10 qualifying solves.
 export const paceOf = (e) => e.t / e.st;
 export function pace(log, md) {
-  const ok = ofMode(log, md).filter((e) => e.k !== 'wild' && e.t > 0 && e.st > 0 && sniffFree(e));
+  const ok = ofMode(log, md).filter((e) => e.k !== 'wild' && e.k !== 'zoom' && e.t > 0 && e.st > 0 && sniffFree(e));
   if (!ok.length) return { best: null, typical: null, count: 0 };
   let best = ok[0];
   for (const e of ok) if (paceOf(e) < paceOf(best)) best = e;
@@ -112,11 +112,11 @@ export function ghostLap(log, e) {
 }
 
 // The unranked personal stats (play style): from solves with full counters only (not backfilled, not
-// started before v1.53). Paw accuracy is split by the Auto paws setting, and shown by both wrong-paw
+// started before v1.53), and not Zoomies runs (a spin-out clears the board, so their counters don't compare). Paw accuracy is split by the Auto paws setting, and shown by both wrong-paw
 // rules: Prime Paw only = 1 - (pwx - pxb) / Prime paws placed (pw - pwb; pwb is logged from v1.57, so
 // older entries use pw), and all colors = 1 - pwx / pw.
 export function playStats(log, md) {
-  const es = ofMode(log, md).filter((e) => !e.bf && !e.ps);
+  const es = ofMode(log, md).filter((e) => !e.bf && !e.ps && e.k !== 'zoom');
   const sum = (arr, f) => arr.reduce((a, e) => a + (Number(f(e)) || 0), 0);
   const corgis = sum(es, (e) => e.n);
   const acc = (arr) => {

@@ -9,7 +9,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildBoards, cleanEntry, cleanName, summarize } from '../server/board.js';
+import { buildBoards, cleanEntry, cleanName, summarize, zoomBoard, zoomDays } from '../server/board.js';
 import { fastest, streaks, pace } from '../records.js';
 import { pending, sentKey, parseInvite, okApi, boardName, famState } from '../family.js';
 
@@ -113,6 +113,19 @@ await ok('a big log (3,000 solves) summarizes in a few ms (the free plan allows 
   assert.ok(ms < 25, `${ms} ms`);
 });
 
+// Zoomies Week (v1.63): a posted run, tt tenths (laps add up), sh spin-outs, bal ballast sat out.
+const RUN = (md, d, tt, o = {}) => ({ id: `${{ cozy: 'z', hard: 'hz', extreme: 'xz' }[md]}:${d}`, k: 'zoom', md, at: `${d}T21:00:00.000Z`, n: 9, t: Math.round(tt / 10), tt, sp: [tt - 2000, 1000, 1000], sh: 0, ns: [8, 9, 9], bal: 0, st: 60, fit: { head: 'crown' }, v: '1.63', pass: 1, ...o });
+await ok('Zoomies: the race board for 10 players and 21 runs each builds in a few ms at most', () => {
+  const runs = [];
+  for (let p = 1; p <= 10; p++) for (const d of zoomDays()) for (const md of ['cozy', 'hard', 'extreme']) runs.push({ p, e: cleanEntry(RUN(md, d, 3000 + p * 37 + d.charCodeAt(9) * 11)) });
+  assert.ok(runs.every((x) => x.e));
+  const t0 = performance.now();
+  for (let k = 0; k < 20; k++) zoomBoard(runs, 3, '2026-12-21T09:00', '2026-12-16');
+  const ms = (performance.now() - t0) / 20;
+  console.log(`    (${ms.toFixed(2)} ms each)`);
+  assert.ok(ms < 5, `${ms} ms`);
+});
+
 if (process.argv.includes('--no-worker')) { console.log(`\n${passed} passed (worker skipped)`); process.exit(0); }
 
 // ---------- the Worker ----------
@@ -199,6 +212,45 @@ await ok('the stored summaries give the same boards as working them out from eve
   const got = (await call(`/boards?today=${TODAY}`, { key: hal.key })).j.boards;
   assert.deepEqual(got, JSON.parse(JSON.stringify(want)));
 });
+await ok('Zoomies: runs post (bad ones refused), and /boards adds the race while today is Dec 14-27', async () => {
+  const good = [RUN('hard', '2026-12-14', 6012), RUN('cozy', '2026-12-14', 2500, { sh: 1 }), RUN('hard', '2026-12-15', 5000)];
+  const bad = [RUN('hard', '2026-12-16', 6012, { sp: [1, 2, 3] }), RUN('hard', '2026-12-16', 6012, { at: '2026-12-20T09:00:00Z' }), RUN('hard', '2026-12-21', 6012)];
+  const r = await call('/sync', { key: hal.key, body: { entries: [...good, ...bad] } });
+  assert.deepEqual([r.j.added, r.j.skipped], [3, 3]);
+  assert.equal((await call('/sync', { key: jon.key, body: { entries: [RUN('hard', '2026-12-14', 6011), RUN('hard', '2026-12-15', 6000)] } })).j.added, 2);
+  // Before the week: no zoom section.
+  assert.equal((await call(`/boards?today=${TODAY}`, { key: hal.key })).j.zoom, undefined);
+  // Monday evening, Jonathan's view: he finished Hard, so he sees times; Cozy he didn't, so it's hidden.
+  const mon = (await call('/boards?today=2026-12-14&now=2026-12-14T22:00', { key: jon.key })).j.zoom;
+  const day0 = mon.days[0].modes;
+  assert.deepEqual(day0.hard.rows.map((x) => [x.p, x.t]), [[jon.pid, 6011], [hal.pid, 6012]]);
+  assert.equal(day0.hard.winners, null, 'not final before 3 am');
+  assert.ok(day0.cozy.rows.every((x) => x.hid && x.t === undefined), 'hidden until he finishes');
+  assert.ok(!JSON.stringify(mon).includes(uid(1)), 'no uids');
+  // Wednesday morning: Monday and Tuesday are final; the series counts them.
+  const wed = (await call('/boards?today=2026-12-16&now=2026-12-16T08:00', { key: hal.key })).j.zoom;
+  assert.deepEqual(wed.days[0].modes.hard.winners, [jon.pid]);
+  assert.deepEqual(wed.days[0].modes.cozy.winners, [hal.pid], 'a lone finisher wins');
+  assert.deepEqual(wed.days[1].modes.hard.winners, [hal.pid]);
+  assert.deepEqual(wed.series.hard.rows.map((x) => [x.p, x.wins]).sort(), [[hal.pid, 1], [jon.pid, 1]].sort());
+  assert.equal(wed.ballast.hard, 0, 'ballast is off');
+  // A clock string from another day is ignored (midday on the asker's today instead).
+  assert.equal((await call('/boards?today=2026-12-16&now=2026-12-30T08:00', { key: hal.key })).j.zoom.days[1].final, 1);
+  // Dec 28: the Family card's over.
+  assert.equal((await call('/boards?today=2026-12-28', { key: hal.key })).j.zoom, undefined);
+});
+await ok('Zoomies: the admin ballast switch (needs the token), and the asker\'s ballast', async () => {
+  assert.equal((await call('/admin/zoom', { key: hal.key, body: { from: '2026-12-16' } })).status, 401);
+  assert.equal((await call('/admin/zoom', { key: 'admin-test-token', body: { from: 'soon' } })).status, 400);
+  assert.equal((await call('/admin/zoom', { key: 'admin-test-token', body: { from: '2026-12-16' } })).j.from, '2026-12-16');
+  assert.equal((await call('/admin/zoom', { key: 'admin-test-token' })).j.from, '2026-12-16');
+  // Halina won Tuesday's Hard by 100.0 s raw: she carries 50.0 s (500 tenths) on Wednesday.
+  const b = (await call('/boards?today=2026-12-16&now=2026-12-16T08:00', { key: hal.key })).j.zoom;
+  assert.deepEqual([b.ballast.hard, b.ballast.cozy, b.ballastOn], [500, 0, '2026-12-16']);
+  assert.equal((await call('/boards?today=2026-12-16&now=2026-12-16T08:00', { key: jon.key })).j.zoom.ballast.hard, 0);
+  assert.equal((await call('/admin/zoom', { key: 'admin-test-token', body: { from: null } })).j.from, null);
+  assert.equal((await call('/boards?today=2026-12-16&now=2026-12-16T08:00', { key: hal.key })).j.zoom.ballast.hard, 0, 'off again');
+});
 await ok('rename: follows Your name, unique', async () => {
   assert.equal((await call('/name', { key: jon.key, body: { name: 'halina' } })).j.error, 'name_taken');
   assert.equal((await call('/name', { key: jon.key, body: { name: 'Jon' } })).j.name, 'Jon');
@@ -207,7 +259,7 @@ await ok('rename: follows Your name, unique', async () => {
 await ok('admin: needs the token; lists, renames and removes', async () => {
   assert.equal((await call('/admin/players', { key: hal.key })).status, 401);
   const l = await call('/admin/players', { key: 'admin-test-token' });
-  assert.deepEqual(l.j.players.map((p) => [p.name, p.solves]), [['Halina', HAL.length + 1], ['JON', JON.length]]);
+  assert.deepEqual(l.j.players.map((p) => [p.name, p.solves]), [['Halina', HAL.length + 1 + 3], ['JON', JON.length + 2]]);
   assert.equal((await call('/admin/rename', { key: 'admin-test-token', body: { pid: jon.pid, name: 'Jonathan' } })).j.name, 'Jonathan');
   assert.equal((await call('/admin/remove', { key: 'admin-test-token', body: { pid: jon.pid } })).j.removed, 'Jonathan');
   assert.equal((await call('/boards', { key: jon.key })).status, 401, 'a removed key stops working');

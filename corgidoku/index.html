@@ -783,6 +783,146 @@
   .lcard .lc-go{background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff}
   .snlink{margin-top:6px;padding:7px 14px;border-radius:999px;background:#fff;color:#6B44C9;font-weight:900;font-size:14.5px;box-shadow:0 0 0 2px #C9AEFF,0 2px 8px rgba(155,107,255,.18)}
 
+  /* ---------- Zoomies Week (v1.63) ---------- */
+  #zoom .bar{position:sticky;top:0;z-index:5;flex:none;padding:4px;border-radius:18px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(91,42,110,.12)}
+  body.dark #zoom .bar{background:rgba(28,26,58,.6)}
+  /* the home card: a checkered race banner */
+  .zoomcard{background:
+      linear-gradient(90deg,rgba(255,255,255,.93),rgba(255,255,255,.86)),
+      repeating-conic-gradient(#2B1830 0 25%,#fff 0 50%) 0 0/18px 18px;
+    box-shadow:0 0 0 3px #2B1830,0 6px 16px rgba(43,24,48,.22);animation:none}
+  .zoomcard .wpill{background:#2B1830}
+  .zct{background:#fff;box-shadow:inset 0 0 0 2px var(--tc)}
+  .zct.s-open,.zct.s-resume{background:var(--tc);color:#fff;box-shadow:0 2px 0 rgba(43,24,48,.25)}
+  .zct.s-done{background:#DDF8EA;color:#1E7A4C;box-shadow:inset 0 0 0 2px #3FD98B}
+  .zct.s-closed,.zct.s-missed{opacity:.55}
+  .zlate{margin-top:7px;padding:5px 10px;border-radius:12px;background:#FFF1C9;font-weight:900;font-size:13.5px}
+  .zser{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:7px;font-weight:800;font-size:13px;color:var(--ink-soft)}
+  .zser span{white-space:nowrap}
+  /* the Zoomies screen */
+  .zprize .zgog{display:flex;align-items:center;gap:10px;margin:8px 0 2px;padding:6px 10px;border-radius:16px;background:#FFF4D9;text-align:left}
+  .zprize .zgog.own{background:#E5FAEF}
+  .zprize .zgog b{display:block;font-weight:900}.zprize .zgog small{display:block;font-weight:800;font-size:12px;color:var(--ink-soft)}
+  .zprize .zgog .shead{width:50px;height:50px;background:#FFE7A8}
+  .zpz .zpw{display:flex;align-items:center;gap:4px}
+  .zpz .zpw svg{width:20px;height:20px;flex:none}
+  .zpz .zpw .pips i{width:7px}
+  .zpz .zhs{color:#8A5A00}
+  .zprize .cta{display:block;width:100%;margin-top:8px;padding:11px;border-radius:16px;font-weight:900;font-size:16px;color:#fff;background:linear-gradient(90deg,var(--pink),var(--purple))}
+  .zprize .cta.alt{background:#F3EAF6;color:var(--ink)}
+  /* the takeover */
+  .zibg{background:radial-gradient(circle at 50% 42%,#FFF6FB 0,#FFE7A8 30%,#FF9F45 70%,#2B1830 100%)}
+  .zibg .wburst{background:repeating-conic-gradient(from 0deg,rgba(43,24,48,.28) 0 10deg,rgba(255,255,255,.35) 10deg 20deg)}
+  .zball .ztrail{position:absolute;right:62%;top:26%;width:260px;height:52px;display:flex;flex-direction:column;justify-content:space-between}
+  .ztrail i{display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95));box-shadow:0 0 0 2px rgba(43,24,48,.25)}
+  .ztrail i:nth-child(2){margin-left:30%}.ztrail i:nth-child(3){margin-left:12%}
+  .zflagd{position:absolute;z-index:3;top:calc(var(--safe-t) + 6px);right:6%;width:110px;animation:zflag .7s cubic-bezier(.3,1.6,.5,1) .7s both;transform-origin:8% 100%;pointer-events:none}
+  .zflagd svg{display:block;width:100%}
+  @keyframes zflag{0%{opacity:0;transform:translateY(-140%) rotate(-30deg)}100%{opacity:1;transform:none}}
+  .zititle{font-size:54px}
+  .zititle span:first-child i:nth-child(odd){color:#2B1830;text-shadow:0 4px 0 #fff,0 8px 18px rgba(60,20,90,.45)}
+  .zintro .wikick{color:#2B1830}
+  .zrules{margin:2px 0 8px 18px;text-align:left;font-weight:700;color:var(--ink-soft);line-height:1.35;font-size:14.5px}
+  .zrules li{margin:3px 0}.zrules b{color:var(--ink)}
+  .zpawt{display:grid!important;place-items:center;background:#FFE7A8!important}
+  .zpawt svg{position:static!important;width:62%;height:62%}
+  .wintro.still .zflagd{animation:none}
+  /* sheets */
+  .zflag{width:84px;margin:0 auto}.zflag svg{display:block;width:100%}
+  .zsizes{display:flex;gap:8px;justify-content:center;margin:8px 0}
+  .zsizes span{display:flex;flex-direction:column;padding:6px 12px;border-radius:14px;background:#F3EAF6;font-weight:800;font-size:12px;color:var(--ink-soft)}
+  .zsizes b{font-size:18px;color:var(--ink)}
+  .zbalnote{background:#FFF1C9;border-radius:14px;padding:8px 10px}
+  .ztime{font-size:46px;font-weight:900;letter-spacing:-1px;line-height:1.05;margin:4px 0;font-variant-numeric:tabular-nums}
+  .zsplits{display:flex;gap:6px;justify-content:center;margin:4px 0 6px}
+  .zsplits span{flex:1;display:flex;flex-direction:column;padding:6px 4px;border-radius:14px;background:#F3EAF6;min-width:0}
+  .zsplits small{font-size:11px;font-weight:800;color:var(--ink-soft);white-space:nowrap}
+  .zsplits b{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
+  /* results */
+  .zres .ctop span{color:#C98A12}
+  .zpod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:6px;margin:6px 0 2px}
+  .zpd{display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:14px 14px 6px 6px;padding:4px 2px 6px;background:#EFE6FA;position:relative;min-height:40px}
+  .zpd.p1{background:#FFE7A8;padding-top:2px}.zpd.p1 .rhead{width:54px;height:54px}
+  .zpd.p2{min-height:88px}.zpd.p3{min-height:76px}
+  .zpd b{font-size:13px;font-weight:900;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .zpd small{font-size:12px!important;margin:0!important;font-variant-numeric:tabular-nums}
+  .zpd i{position:absolute;top:-6px;left:6px;width:20px;height:20px;border-radius:50%;background:#2B1830;color:#fff;font-style:normal;font-weight:900;font-size:12px;display:grid;place-items:center}
+  .zpd.p1 i{background:#C98A12}
+  .zpd.me{box-shadow:inset 0 0 0 2px var(--pink)}
+  .zplain{text-align:left;margin:8px 0}
+  .zplain .crow{animation:none}
+  /* the finish card */
+  .zparty{background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.55),rgba(255,231,168,.6) 60%,rgba(43,24,48,.75))}
+  .zparty .wburst{background:repeating-conic-gradient(from 0deg,rgba(43,24,48,.22) 0 10deg,rgba(255,255,255,.3) 10deg 20deg)}
+  .zwin{padding-top:0;overflow-x:hidden}
+  .zwin .zchk{height:16px;margin:0 -18px 6px;background:repeating-conic-gradient(#2B1830 0 25%,#fff 0 50%) 0 0/16px 16px}
+  .zwin h2{font-size:48px;background:linear-gradient(90deg,#2B1830,#FF5FA8,#FF9F45,#2B1830);background-size:200% 100%;-webkit-background-clip:text;background-clip:text}
+  .zwin .wdog{width:116px}
+  .zwin .zsub{margin-top:0!important;font-weight:900!important}
+  .zclean{display:inline-block;margin-top:2px;padding:4px 12px;border-radius:999px;background:#DDF8EA;color:#1E7A4C;font-weight:900;font-size:14px}
+  .zclean.hit{background:#FFE4EC;color:#A3214D}
+  .zladder b span{font-size:22px;color:#B08A3A}
+  .zladder b .ic{height:.8em;width:.8em}
+  .zprog .zpawt{width:48px;height:48px}
+  .zprog small+small{margin-top:2px;color:#8A5A00}
+  .wfly .zz{display:flex;align-items:center}
+  .wfly .zz .ztrail{position:absolute;right:70%;top:20%;width:90px;height:60%}
+  .wfly .zz .ztrail i{height:5px}
+  .wfly .zz svg{position:relative;z-index:1}
+  /* play: laps, ballast, spin-outs, lap changes */
+  .zlaps{display:flex;gap:4px;align-items:center;min-width:0}
+  .zlap{padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.75);font-weight:900;font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .zlap.cur{background:#fff;color:var(--ink);box-shadow:0 0 0 2px #2B1830}
+  .zlap.done{background:#DDF8EA;color:#1E7A4C}
+  .zsh{padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.75);font-weight:900;font-size:12.5px}
+  .zsh.hit{background:#FFE4EC;color:#A3214D}
+  #play.zrun #clock{font-variant-numeric:tabular-nums;font-weight:900;color:var(--ink)}
+  .zbal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;padding:10px 18px;border-radius:20px;background:rgba(43,24,48,.88);color:#fff;font-weight:900;font-size:20px;text-align:center;pointer-events:none;white-space:nowrap}
+  .zbal b{font-variant-numeric:tabular-nums}
+  .zbal small{display:block;font-size:12px;font-weight:800;opacity:.85}
+  .zbal[hidden]{display:none}
+  .zsplit{position:absolute;left:50%;top:50%;z-index:4;transform:translate(-50%,-50%);padding:10px 22px;border-radius:22px;background:#fff;text-align:center;box-shadow:0 0 0 4px #2B1830,0 10px 30px rgba(43,24,48,.35);animation:zpop .35s cubic-bezier(.3,1.7,.5,1) both;pointer-events:none}
+  .zsplit small{display:block;font-weight:900;font-size:14px;color:#1E7A4C}
+  .zsplit.zbang{box-shadow:0 0 0 4px #E0306A,0 10px 30px rgba(224,48,106,.4);z-index:16}
+  .zsplit.zbang b{font-size:28px;color:#C21E57;white-space:nowrap}.zsplit.zbang small{color:var(--ink-soft)}
+  /* the results party: a checkered strip, a race-colored title */
+  .zcp .cwin{padding-top:0;overflow-x:hidden}
+  .zcp .cwin::before{content:"";display:block;height:16px;margin:0 -18px 8px;background:repeating-conic-gradient(#2B1830 0 25%,#fff 0 50%) 0 0/16px 16px}
+  .zcp .cwin h2{font-size:38px;background:linear-gradient(90deg,#2B1830,#FF5FA8,#FF9F45,#2B1830);background-size:200% 100%;-webkit-background-clip:text;background-clip:text}
+  .zsplit b{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums}
+  @keyframes zpop{0%{transform:translate(-50%,-50%) scale(.3)}100%{transform:translate(-50%,-50%)}}
+  .board.zlp .cell::before{content:"";position:absolute;inset:0;pointer-events:none;animation:rainbow .7s ease-in-out var(--d,0ms) 1 both}
+  .board.zlp svg.corgi{z-index:1;animation:hop .5s cubic-bezier(.3,1.6,.5,1) calc(var(--d,0ms) + 100ms) 1 both}
+  .board.zslide{animation:zslide .36s cubic-bezier(.2,.9,.3,1.1) both}
+  @keyframes zslide{0%{transform:translateX(110%) rotate(6deg);opacity:.3}100%{transform:none;opacity:1}}
+  #bframe.zshake{animation:zshake .3s linear 10}
+  @keyframes zshake{0%,100%{transform:none}20%{transform:translate(-7px,2px) rotate(-1.6deg)}40%{transform:translate(6px,-3px) rotate(1.4deg)}60%{transform:translate(-5px,-2px) rotate(-1deg)}80%{transform:translate(7px,3px) rotate(1.6deg)}}
+  .zfly{position:fixed;inset:0;pointer-events:none;z-index:15;overflow:hidden}
+  .zf{position:fixed;animation:zf var(--t) cubic-bezier(.45,-0.3,.75,.5) both}
+  .zf svg{position:absolute;pointer-events:none;animation:none!important}
+  .zf svg.corgi{left:2%;top:2%;width:96%;height:96%}
+  .zf svg.paw{left:26%;top:26%;width:48%;height:48%;fill:var(--edge);opacity:.5}
+  .zf svg.paw.tinted,.zf svg.paw.pk{opacity:1}
+  .zf svg.paw.auto{opacity:.2}
+  .zf.nope svg.paw{fill:#E0306A;opacity:.85}
+  @keyframes zf{0%{transform:none}12%{transform:translate(calc(var(--dx) * -.05),-12px) rotate(calc(var(--r) * -.04)) scale(1.15)}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.5);opacity:0}}
+  .board.zturned{animation:zturned .45s ease-out}
+  @keyframes zturned{0%{filter:brightness(1.6) saturate(1.4)}100%{filter:none}}
+  .board.zdim{filter:saturate(.4) opacity(.7)}
+  html.hid .zf,html.hid #bframe.zshake{animation-play-state:paused!important}
+  @media (prefers-reduced-motion: reduce){.zsplit,.board.zslide,.board.zlp .cell::before,.board.zlp svg.corgi,#bframe.zshake,.board.zturned{animation:none!important}}
+  /* the Family view's Zoomies card */
+  .zfcard{box-shadow:0 0 0 3px var(--tc),0 8px 20px rgba(91,42,110,.08)}
+  .zfh{margin:8px 0 2px;font-weight:900;font-size:13px;letter-spacing:.3px;text-transform:uppercase;color:var(--ink-soft)}
+  .zfh span{text-transform:none;letter-spacing:0;color:#B5530C}
+  .zfday{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid #F1E6F7;font-weight:800;font-size:14px}
+  .zfday>b{width:34px;flex:none}
+  .zfday .rhead{width:32px;height:32px}
+  .zfday span{flex:1;min-width:0}
+  .zfser{margin-top:8px;padding:8px 10px;border-radius:14px;background:#FFF4D9;font-weight:800;font-size:14px}
+  .zpawbig{width:110px;height:110px;margin:0 auto;border-radius:24px;background:#FFE7A8;position:relative}
+  .zpawbig svg{position:absolute;left:15%;top:15%;width:70%;height:70%}
+
   /* ---------- celebration ---------- */
   .zoom{position:fixed;left:-160px;top:38%;width:110px;z-index:20;pointer-events:none;animation:zoomies 2.2s cubic-bezier(.45,.05,.55,.95) forwards}
   .zoom::before{content:"";position:absolute;right:70%;top:30%;width:260px;height:40px;border-radius:20px;
@@ -802,6 +942,7 @@
   <section id="records" class="screen"></section>
   <section id="closet" class="screen"></section>
   <section id="wild" class="screen"></section>
+  <section id="zoom" class="screen"></section>
   <section id="tricks" class="screen"></section>
   <section id="lesson" class="screen"></section>
   <div id="overlay" class="overlay"><div class="sheet" id="sheet"></div></div>

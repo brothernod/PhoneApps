@@ -4,6 +4,7 @@
 //   node admin.mjs remove <pid>
 //   node admin.mjs code            makes a strong family code to paste into `wrangler secret put INVITE`
 //   node admin.mjs link <code>     prints the invite link for the code (with &api=... when CORGI_API is set)
+//   node admin.mjs zoom-ballast on|off   Zoomies Week ballast: on from tomorrow (this PC's date), or off; no word = show it
 // Needs CORGI_API (the Worker URL) and CORGI_ADMIN (the ADMIN secret) in the environment, e.g. in PowerShell:
 //   $env:CORGI_API="https://corgidoku-board.<you>.workers.dev"; $env:CORGI_ADMIN="..."; node admin.mjs list
 import { randomBytes } from 'node:crypto';
@@ -45,6 +46,11 @@ if (cmd === 'list') {
 } else if (cmd === 'remove' && a) {
   const j = await call('/admin/remove', { pid: Number(a) });
   console.log(`Removed ${j.removed} and their posted solves. Their phone's game is untouched; it can join again with the family code.`);
+} else if (cmd === 'zoom-ballast') {
+  // Takes effect the next day: from tomorrow, each mode's winner of the day before carries half their margin.
+  const pad = (x) => String(x).padStart(2, '0'), t = new Date(Date.now() + 864e5), tomorrow = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+  const j = a === 'on' ? await call('/admin/zoom', { from: tomorrow }) : a === 'off' ? await call('/admin/zoom', { from: null }) : await call('/admin/zoom');
+  console.log(j.from ? `Zoomies ballast is ON from ${j.from}: each mode's winner the day before carries half their winning margin.` : 'Zoomies ballast is OFF.');
 } else {
-  console.log('usage: node admin.mjs list | rename <pid> "Name" | remove <pid> | code | link <code>');
+  console.log('usage: node admin.mjs list | rename <pid> "Name" | remove <pid> | code | link <code> | zoom-ballast [on|off]');
 }

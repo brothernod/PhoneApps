@@ -68,7 +68,7 @@ const earnText = (page) => page.locator('#earn').innerText();
   await solveBoard(page, s, n);
   await page.waitForSelector('#earn', { timeout: 8000 });
   const t = await earnText(page);
-  assert.match(t, /\+23 coins/); assert.match(t, /Extreme hold 87 · 31 × 75% \(1 mistake\) = 23/);
+  assert.match(t, /\+23 coins/); assert.match(t, /Extreme hold 87\n31 × 75% \(1 mistake\) = 23/); // v1.62: the sum on its own line
   await page.screenshot({ path: `${OUT}/1-messy-87.png` });
   // Start over and solve again: the mistake stays, so it's already paid.
   await page.click('#home3'); await playHold(page, 87);
@@ -82,7 +82,7 @@ const earnText = (page) => page.locator('#earn').innerText();
   await solveBoard(page, sol(Q), Q.n);
   await page.waitForSelector('#earn', { timeout: 8000 });
   const c = await earnText(page);
-  assert.match(c, /Clean! Extreme hold 88 · 31/);
+  assert.match(c, /Clean! Extreme hold 88\n31/);
   await page.screenshot({ path: `${OUT}/2-clean-88.png` });
   // The Climb shows the next hold's pay.
   await page.click('#home3'); await page.click('#go-climb');
@@ -258,7 +258,7 @@ const earnText = (page) => page.locator('#earn').innerText();
   await solveBoard(page, s, P.n);
   await page.waitForSelector('#earn', { timeout: 8000 });
   const t = await earnText(page);
-  assert.match(t, /\+15 coins/); assert.match(t, /Cozy hold 1 · 15 \(mistakes are free here!\)/);
+  assert.match(t, /\+15 coins/); assert.match(t, /Cozy hold 1\n15 \(mistakes are free here!\)/);
   await page.screenshot({ path: `${OUT}/8-kid-cozy.png` });
   await ctx.close();
 }

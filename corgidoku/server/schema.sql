@@ -39,3 +39,10 @@ CREATE TABLE IF NOT EXISTS fails (
   at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS fails_ip ON fails (ip, at);
+
+-- Settings (v1.63): small switches the admin script sets, e.g. zoom_ballast_from = the first date Zoomies
+-- ballast applies (admin.mjs zoom-ballast on|off). Run this file again after updating: it only adds this table.
+CREATE TABLE IF NOT EXISTS settings (
+  k TEXT PRIMARY KEY,
+  v TEXT
+);

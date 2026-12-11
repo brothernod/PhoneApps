@@ -133,6 +133,23 @@ OUTFIT['raveled'] = `<g class="rave led">${raveFrame('#2B2340')}${SLAT_Y.map((y,
   const anim = `<animate attributeName="stroke" values="${LED_CYCLE}" dur="1.8s" begin="${(-k * 0.3).toFixed(1)}s" repeatCount="indefinite"/>`;
   return `<path d="${slatPath(y)}" stroke="#14101F" stroke-width="6.5" stroke-linecap="round"/><path d="${slatPath(y)}" stroke="${RAVE_RAINBOW[k]}" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 6.5" opacity=".35">${anim}</path><path d="${slatPath(y)}" stroke="${RAVE_RAINBOW[k]}" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="0.1 6.5">${anim}</path>`;
 }).join('')}</g>`;
+// Zoomies Week prizes (v1.63). PLACEHOLDER art on the corgidoku-zoomies branch: push 2's art helpers
+// replace these (goggles: brass-rimmed round lenses with a glint, brown leather strap; helmet: open-face
+// racing helmet, visor up, a "1" on the side, Cozy pink with a rainbow stripe, Hard orange with flames,
+// Extreme midnight purple with a lightning bolt). Head items stay at y >= -18.
+OUTFIT['zgoggles'] = `<g stroke-linejoin="round" stroke-linecap="round"><path d="M22 98 Q30 92 42 96 M178 98 Q170 92 158 96" stroke="#7A4A22" stroke-width="13" fill="none"/><path d="M22 98 Q30 92 42 96 M178 98 Q170 92 158 96" stroke="#9A5B2E" stroke-width="7" fill="none"/>
+<path d="M86 100 Q100 92 114 100" stroke="#7A4A22" stroke-width="12" fill="none"/><path d="M86 100 Q100 92 114 100" stroke="#C98A12" stroke-width="6" fill="none"/>
+<circle cx="64" cy="104" r="24" fill="#BFE8FF" fill-opacity=".55" stroke="#7A4A22" stroke-width="4"/><circle cx="64" cy="104" r="20" fill="none" stroke="#E3B341" stroke-width="6"/>
+<circle cx="136" cy="104" r="24" fill="#BFE8FF" fill-opacity=".55" stroke="#7A4A22" stroke-width="4"/><circle cx="136" cy="104" r="20" fill="none" stroke="#E3B341" stroke-width="6"/>
+<path d="M52 98 Q55 91 62 89 M124 98 Q127 91 134 89" stroke="#fff" stroke-width="4.5" fill="none"/></g>`;
+const zhelm = (main, dark, trim) => `<g stroke-linejoin="round"><path d="M50 62 C42 18 70 -8 100 -8 C130 -8 158 18 150 62 Q100 48 50 62 Z" fill="${main}" stroke="#7A4A22" stroke-width="4"/>
+${trim}<path d="M60 26 C62 12 74 2 88 -2" stroke="#fff" stroke-opacity=".55" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M58 6 Q100 -14 142 6 L140 16 Q100 -2 60 16 Z" fill="#3B3B4F" stroke="#7A4A22" stroke-width="4"/>
+<path d="M47 56 Q100 40 153 56 Q155 61 153 66 Q100 52 47 66 Q45 61 47 56 Z" fill="${dark}" stroke="#7A4A22" stroke-width="4"/>
+<circle cx="132" cy="34" r="12" fill="#fff" stroke="#7A4A22" stroke-width="3.5"/><path d="M129 28 L133 25 L133 42" stroke="#3B3B4F" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
+OUTFIT['zhelm-cozy'] = zhelm('#FF6FB5', '#C93F86', '<path d="M56 40 Q100 22 144 40" stroke="#7A4A22" stroke-width="12" fill="none"/><path d="M56 37 Q100 19 144 37" stroke="#FF5FA8" stroke-width="3" fill="none"/><path d="M56 40 Q100 22 144 40" stroke="#FFD23C" stroke-width="3" fill="none"/><path d="M56 43 Q100 25 144 43" stroke="#46B3FF" stroke-width="3" fill="none"/>');
+OUTFIT['zhelm-hard'] = zhelm('#FF9F45', '#D9741C', '<path d="M58 48 C66 30 72 40 78 26 C82 38 88 30 92 20 C96 34 100 28 104 36 Q80 40 58 48 Z" fill="#FF4D4D" stroke="#7A4A22" stroke-width="3"/>');
+OUTFIT['zhelm-extreme'] = zhelm('#3B2A78', '#241650', '<path d="M86 4 L74 30 L88 30 L80 50 L104 22 L90 22 L98 4 Z" fill="#FFE14D" stroke="#7A4A22" stroke-width="3"/>');
 // Reduced motion: the same drawing without its <animate> elements.
 export const still = (svg) => String(svg).replace(/<animate\b[^>]*\/>/g, '');
 export const partyHat = OUTFIT.partyhat;

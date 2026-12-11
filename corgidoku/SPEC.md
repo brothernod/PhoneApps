@@ -82,6 +82,10 @@ The week of 2026-11-11 (Halina's surgery) is all easy. 9×9 and 10×10 come late
 
 `{ "version": 1, "generatedAt": "...", "seed": 1123, "start": "2026-11-23", "end": "2026-11-29", "days": [ { "date", "cozy": { "n", "s", "r": [map, map], "lv", "st", "sw", "per" }, "hard": {...}, "extreme": {...} } ] }`. `r` is an array of region maps (same encoding as above), one per map; `s` is the one answer, which must fit every map. Cozy has 2 maps (8×8), Hard 3 (9×9 Mon–Wed, 10×10 Thu–Sun), Extreme 4 (10×10). All the maps together have exactly one answer; every smaller set of maps has 2 or more. `sw` = map switches and `per` = steps on each map when solved one map at a time (`gradeWild`: rows, columns and the map on screen only; switch when stuck; a corgi rules out its yard in every map). The ladder above applies with every map's yards as units: L2 is any unit's spots inside one unit of another family, and L4/L5 are k units of one family whose spots sit in exactly k units of another.
 
+## Zoomies Week (zoomies.json, v1.63)
+
+`{ "version": 1, "generatedAt": "...", "seed": 1214, "start": "2026-12-14", "end": "2026-12-20", "days": [ { "date", "cozy": [b, b, b], "hard": [b, b, b], "extreme": [b, b, b] } ] }`, each board `b` = `{ "n", "r", "s", "lv", "st" }` plus `ch`/`cd` on what-if boards (the same fields as `puzzles.json`). Seven consecutive dates from a Monday. Laps by mode and day d (0 = Monday): Cozy 6×6 lv ≤ 2, 7×7 lv ≤ 4, 8×8 lv 3–4; Hard 8×8 lv 4, 9×9 lv 4–5, then 9×9 lv 5 (d < 3) or 10×10 lv 5; Extreme 8×8 X1, 9×9 X2, then 10×10 X2 (d < 3) or X3 (tiers from the chain score, as for Extreme, here allowing 8×8). Each lap's day is picked from a pool sorted by steps at the day's share of the week, so runs ramp Monday to Sunday. No board repeats one from any other file, turned or mirrored. `verify.mjs zoomies.json` checks it independently.
+
 ## Special dates
 
 - 2026-11-11: get-well message.

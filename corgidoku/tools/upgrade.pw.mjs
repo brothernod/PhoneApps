@@ -1,6 +1,6 @@
 // Upgrade safety (v1.59, Jonathan: "make 10000% sure my sister's game doesn't wipe"):
-//   node tools/upgrade.pw.mjs [--from c8199f6] [--chrome /path] [--port 8766]
-// Puts the old release (git archive of --from, default v1.58) and this folder side by side on ONE origin
+//   node tools/upgrade.pw.mjs [--from 06befe7] [--chrome /path] [--port 8766]
+// Puts the old release (git archive of --from, default v1.62; it was v1.58 = c8199f6 for v1.59) and this folder side by side on ONE origin
 // (http://localhost:8766/old/ and /new/, so they share localStorage like a real update), then:
 //   1. plays the old version for real: a save with puzzles from before the solve log, today's Cozy daily
 //      solved, a kid player, renamed kids; reloads it so it settles.
@@ -20,7 +20,7 @@ import { chromium } from 'playwright';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
-const FROM = arg('from', 'c8199f6'), PORT = Number(arg('port', 8766)), BASE = `http://localhost:${PORT}`;
+const FROM = arg('from', '06befe7'), PORT = Number(arg('port', 8766)), BASE = `http://localhost:${PORT}`;
 const pad = (x) => String(x).padStart(2, '0');
 const d0 = new Date(), TODAY = `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`;
 const daily = JSON.parse(readFileSync(join(ROOT, 'puzzles.json'))).daily.find((x) => x.date === TODAY);
