@@ -1,6 +1,8 @@
 -- Corgidoku family board (leaderboard plan push 3, v1.59). Cloudflare D1.
 -- Apply: npx wrangler d1 execute corgidoku-board --remote --file schema.sql   (--local for wrangler dev)
 -- Safe to run again: every statement is IF NOT EXISTS.
+-- A board made before v1.64 also needs the climbs column (once; it errors harmlessly if it's already there):
+--   npx wrangler d1 execute corgidoku-board --remote --command "ALTER TABLE players ADD COLUMN climbs TEXT"
 
 -- One row per grown-up on the board. uid = the app's db.uid (never sent back to anyone).
 -- key_hash = SHA-256 of the secret key the server gave that player's phone at join (the key itself is never stored).
@@ -13,6 +15,7 @@ CREATE TABLE IF NOT EXISTS players (
   name_lc  TEXT NOT NULL UNIQUE,
   fit      TEXT,            -- JSON: today's outfit for the gallery strip { head, neck, face, scene, frame }
   summary  TEXT,            -- JSON: their standing per mode (board.js summarize), redone when they post
+  climbs   TEXT,            -- JSON: their Climb race state (v1.64, board.js cleanClimbs), from their own save
   joined   TEXT NOT NULL,
   seen     TEXT
 );

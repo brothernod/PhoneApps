@@ -2,7 +2,8 @@
 // 1. The board math (server/board.js) on hand-made logs, against records.js.
 // 2. The real Worker under `wrangler dev --local` with a fresh D1 (needs `npm install` in server/ once):
 //    join (wrong code, lockout, name and uid taken), sync (what's refused, no double counting), boards
-//    (today's times hidden until solved, fastest per size, streaks, pace), renames, CORS, admin list/remove.
+//    (today's times hidden until solved, fastest per size, streaks, pace), climbs (v1.64), renames, CORS,
+//    admin list/remove.
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -199,6 +200,25 @@ await ok('the stored summaries give the same boards as working them out from eve
   const got = (await call(`/boards?today=${TODAY}`, { key: hal.key })).j.boards;
   assert.deepEqual(got, JSON.parse(JSON.stringify(want)));
 });
+await ok('climbs (v1.64): stored per player, replaced whole, bad Climbs dropped, shown on /boards', async () => {
+  const xc = { n: 3, d0: '2026-12-01', d: [0, null, 2], p: 1, h: 3 };
+  const r = await call('/sync', { key: hal.key, body: { entries: [], climbs: { xc, hc: { n: 2, d: [0], p: 1, h: 2 }, c: { n: 0, d: [], p: 1, h: 0 } } } });
+  assert.equal(r.status, 200);
+  assert.equal(r.j.added, 0, 'climbs alone add no solves');
+  let got = (await call(`/boards?today=${TODAY}`, { key: jon.key })).j.players;
+  assert.deepEqual(got.find((p) => p.p === hal.pid).climbs, { xc, c: { n: 0, d: [], p: 1, h: 0 } }, 'the Hard Climb with the wrong number of days is dropped');
+  assert.equal(got.find((p) => p.p === jon.pid).climbs, undefined, 'no climbs until the phone sends them');
+  // Sent with solves: the solves still count, and the climbs replace the old ones.
+  const s2 = await call('/sync', { key: hal.key, body: { entries: [E('xc:1', 'climb', { at: '2026-12-01T10:00:00.000Z' })], climbs: { xc: { ...xc, n: 4, d: [0, null, 2, 3], h: 4 } } } });
+  assert.equal(s2.j.added, 1);
+  got = (await call(`/boards?today=${TODAY}`, { key: jon.key })).j.players;
+  assert.deepEqual(got.find((p) => p.p === hal.pid).climbs, { xc: { ...xc, n: 4, d: [0, null, 2, 3], h: 4 } });
+  // Junk never lands.
+  for (const climbs of ['x', [1], { xc: { n: 999, d: [] } }, { xc: { n: 1, d: [5] } }, { xc: { n: 1, d0: 'soon', d: [0] } }]) {
+    assert.equal((await call('/sync', { key: jon.key, body: { entries: [], climbs } })).status, 200);
+  }
+  assert.deepEqual((await call(`/boards?today=${TODAY}`, { key: jon.key })).j.players.find((p) => p.p === jon.pid).climbs ?? {}, {});
+});
 await ok('rename: follows Your name, unique', async () => {
   assert.equal((await call('/name', { key: jon.key, body: { name: 'halina' } })).j.error, 'name_taken');
   assert.equal((await call('/name', { key: jon.key, body: { name: 'Jon' } })).j.name, 'Jon');
@@ -207,7 +227,7 @@ await ok('rename: follows Your name, unique', async () => {
 await ok('admin: needs the token; lists, renames and removes', async () => {
   assert.equal((await call('/admin/players', { key: hal.key })).status, 401);
   const l = await call('/admin/players', { key: 'admin-test-token' });
-  assert.deepEqual(l.j.players.map((p) => [p.name, p.solves]), [['Halina', HAL.length + 1], ['JON', JON.length]]);
+  assert.deepEqual(l.j.players.map((p) => [p.name, p.solves]), [['Halina', HAL.length + 2], ['JON', JON.length]]); // + the re-climb and the climbs test's hold
   assert.equal((await call('/admin/rename', { key: 'admin-test-token', body: { pid: jon.pid, name: 'Jonathan' } })).j.name, 'Jonathan');
   assert.equal((await call('/admin/remove', { key: 'admin-test-token', body: { pid: jon.pid } })).j.removed, 'Jonathan');
   assert.equal((await call('/boards', { key: jon.key })).status, 401, 'a removed key stops working');

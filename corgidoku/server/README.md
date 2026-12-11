@@ -4,7 +4,7 @@ A Cloudflare Worker + D1 database for the family board (v1.59, leaderboard push 
 
 | File | What it does |
 | --- | --- |
-| `worker.js` | The endpoints: `/join`, `/sync`, `/name`, `/boards`, and `/admin/*` |
+| `worker.js` | The endpoints: `/join`, `/sync` (solves, outfit, and from v1.64 Climb progress), `/name`, `/boards`, and `/admin/*` |
 | `board.js` | The board rules (uses `../records.js`, the same math as local Records) and what the server accepts |
 | `schema.sql` | The D1 tables: `players` (no uids or keys ever leave), `solves` (one row per solve and pass), `fails` (wrong-code lockout) |
 | `admin.mjs` | List, rename and remove players; make a family code and its invite link |
@@ -29,6 +29,17 @@ Run these from `PhoneApps\corgidoku\server`.
    node admin.mjs list
    ```
 10. **Turn it on in the app:** the Worker URL goes into `FAMILY_API` in `corgidoku/app.js` (one line), then a release. Until then the Family switch stays hidden for everyone (Halina sees no change). To try it before that, `node admin.mjs link <code>` (with `CORGI_API` set) prints an invite link that carries the URL. Open it on a PC, an Android phone, or in a Safari tab.
+
+## Updating a board made before v1.64 (the Climb race)
+
+v1.64 adds a `climbs` column (each phone's Climb progress, for Records → 🧗 Climbs). Once, before deploying v1.64's Worker:
+
+```bash
+npx wrangler d1 execute corgidoku-board --remote --command "ALTER TABLE players ADD COLUMN climbs TEXT"
+npx wrangler deploy
+```
+
+Then release the app. Phones still on v1.63 keep working; their Climbs show up once they update.
 
 ## Inviting people
 

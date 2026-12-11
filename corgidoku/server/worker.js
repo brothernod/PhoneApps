@@ -14,12 +14,12 @@
 //
 // Endpoints (JSON):
 //   POST /join        { code, uid, name, fit }          -> { key, pid, name }
-//   POST /sync        Bearer key { entries, fit }       -> { added, pid, name }
+//   POST /sync        Bearer key { entries, fit, climbs } -> { added, pid, name }   (climbs: v1.64, race.js)
 //   POST /name        Bearer key { name }               -> { name }
 //   GET  /boards?today=YYYY-MM-DD   Bearer key           -> { me, players, boards }
 //   GET  /admin/players            Bearer ADMIN          -> { players }
 //   POST /admin/rename { pid, name } / /admin/remove { pid }   Bearer ADMIN
-import { assemble, summarize, cleanEntry, cleanFit, cleanName, BOARD_MODES, DAILY_PRE } from './board.js';
+import { assemble, summarize, cleanEntry, cleanFit, cleanName, cleanClimbs, BOARD_MODES, DAILY_PRE } from './board.js';
 
 const MAX_PLAYERS = 30;
 const MAX_ENTRIES = 500;
@@ -97,8 +97,11 @@ async function sync(req, env, h, me) {
   }
   const fit = b.fit ? JSON.stringify(cleanFit(b.fit)) : null;
   stmts.push(fit ? env.DB.prepare('UPDATE players SET seen = ?, fit = ? WHERE pid = ?').bind(t, fit, me.pid) : env.DB.prepare('UPDATE players SET seen = ? WHERE pid = ?').bind(t, me.pid));
+  // The Climb race (v1.64): each phone's own Climb progress, replaced whole whenever it changes.
+  const climbs = b.climbs ? cleanClimbs(b.climbs) : null;
+  if (climbs) stmts.push(env.DB.prepare('UPDATE players SET climbs = ? WHERE pid = ?').bind(JSON.stringify(climbs), me.pid));
   const res = await env.DB.batch(stmts);
-  const added = res.slice(0, -1).reduce((a, r) => a + (r.meta?.changes || 0), 0);
+  const added = res.slice(0, stmts.length - 1 - (climbs ? 1 : 0)).reduce((a, r) => a + (r.meta?.changes || 0), 0);
   if (added) await resummarize(env, me);
   return json(h, 200, { added, skipped, pid: me.pid, name: me.name });
 }
@@ -122,7 +125,7 @@ async function boards(url, env, h, me) {
   const q = url.searchParams.get('today') || '';
   const today = /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : now().slice(0, 10);
   // About 30 rows: the players with their summaries, and today's three dailies.
-  const ps = (await env.DB.prepare('SELECT pid, uid, name, fit, summary FROM players ORDER BY pid').all()).results;
+  const ps = (await env.DB.prepare('SELECT pid, uid, name, fit, summary, climbs FROM players ORDER BY pid').all()).results;
   const byUid = new Map(ps.map((p) => [p.uid, p.pid]));
   const ids = BOARD_MODES.map((md) => `${DAILY_PRE[md]}:${today}`);
   const rows = (await env.DB.prepare(`SELECT uid, e FROM solves WHERE id IN (?, ?, ?) AND pass = 1`).bind(...ids).all()).results;
@@ -130,7 +133,7 @@ async function boards(url, env, h, me) {
   const todays = rows.filter((r) => byUid.has(r.uid)).map((r) => ({ p: byUid.get(r.uid), e: parse(r.e) }));
   return json(h, 200, {
     me: me.pid, today,
-    players: ps.map((p) => ({ p: p.pid, name: p.name, fit: parse(p.fit) })),
+    players: ps.map((p) => ({ p: p.pid, name: p.name, fit: parse(p.fit), ...(p.climbs ? { climbs: parse(p.climbs) } : {}) })),
     boards: assemble(ps.map((p) => ({ p: p.pid, summary: parse(p.summary) })), todays, me.pid, today),
   });
 }
