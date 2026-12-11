@@ -82,6 +82,26 @@ export function cleanRun(x, id, md, key) {
   return e;
 }
 
+// A player's Climb race state (v1.64, race.js climbsOf): per grown-up Climb the first-ascent holds n, the
+// date of the earliest one (d0) and each hold's day offset from it (d, null = no date), the pass p and its
+// holds h. Anything off is dropped; a Climb that doesn't check out is left out.
+const RACE_HOLDS = { c: 60, hc: 80, xc: 120 };
+export function cleanClimbs(x) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  const out = {};
+  for (const [pre, total] of Object.entries(RACE_HOLDS)) {
+    const c = x[pre];
+    if (!c || typeof c !== 'object' || !int(c.n, 0, total) || !int(c.p ?? 1, 1, 99) || !int(c.h ?? 0, 0, total)) continue;
+    const d = Array.isArray(c.d) ? c.d : [];
+    if (d.length !== c.n || !d.every((v) => v === null || int(v, 0, 3650))) continue;
+    if (d.some((v) => v !== null) && !(typeof c.d0 === 'string' && DATE_RE.test(c.d0))) continue;
+    const o = { n: c.n, d, p: c.p ?? 1, h: c.h ?? 0 };
+    if (d.some((v) => v !== null)) o.d0 = c.d0;
+    out[pre] = o;
+  }
+  return out;
+}
+
 // ---------- the boards ----------
 // Rank a sorted list: equal keys share a rank (1, 2, 2, 4).
 function ranked(rows, key) {

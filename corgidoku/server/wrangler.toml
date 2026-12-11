@@ -10,5 +10,4 @@ ORIGINS = "https://brothernod.github.io,http://localhost:8765"
 [[d1_databases]]
 binding = "DB"
 database_name = "corgidoku-board"
-# Paste the id that `npx wrangler d1 create corgidoku-board` prints. (Local dev works with any value.)
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "020689d0-f858-4d24-941b-ba0895cb098e"
