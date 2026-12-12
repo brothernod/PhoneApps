@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-11T09:10:57Z",
+  "checked": "2026-12-12T09:12:48Z",
   "items": {
     "heater": {
       "best": {
@@ -7,20 +7,20 @@
         "store": "P.C. Richard & Son",
         "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
         "optionId": "heater-hp10",
-        "note": "HP10 clearance $429.97 (was $579.99), limited quantities. HP10 elsewhere $529.99 (Target, Wayfair); Best Buy no longer sells it new. HP1 $449.99 at Best Buy (Holiday Deal, comp. $659.99)"
+        "note": "HP10 clearance $429.97 (was $579.99), limited quantities. HP10 elsewhere $529.99 and out of stock (Dyson, Walmart). HP1 $449.99 at Abt (with rebate, ends Dec 19) and Best Buy; Target $529.99"
       },
       "options": {
         "heater-hp1": {
           "price": 449.99,
-          "store": "Best Buy",
-          "url": "https://www.bestbuy.com/product/dyson-purifier-hot-cool-hp1-white/J3ZCSY28JF",
-          "seen": "2026-12-11"
+          "store": "Abt",
+          "url": "https://www.abt.com/Dyson-Air-Purifier-Hot-Cool-HP1-51931101/p/224612.html",
+          "seen": "2026-12-12"
         },
         "heater-hp10": {
           "price": 429.97,
           "store": "P.C. Richard & Son",
           "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
-          "seen": "2026-12-11"
+          "seen": "2026-12-12"
         }
       }
     },
@@ -28,33 +28,33 @@
       "best": {
         "price": 799.0,
         "store": "Bambu Lab",
-        "url": "https://us.store.bambulab.com/products/x2d?id=720186060901953544",
+        "url": "https://us.store.bambulab.com/products/x2d",
         "optionId": "printer-x2d",
-        "note": "Bambu US store Christmas & New Year sale $799 for X2D AMS Combo (reg $899), runs Dec 1 to Jan 5 (BambuHub). Best Buy $899.99 with a 'Save $100' banner"
+        "note": "Bambu US store Christmas & New Year sale $799 for X2D AMS Combo (reg $899), runs to Jan 5 (BambuHub). Best Buy $899.99"
       },
       "options": {
         "printer-x2d": {
           "price": 799.0,
           "store": "Bambu Lab",
-          "url": "https://us.store.bambulab.com/products/x2d?id=720186060901953544",
-          "seen": "2026-12-10"
+          "url": "https://us.store.bambulab.com/products/x2d",
+          "seen": "2026-12-12"
         }
       }
     },
     "airtags": {
       "best": {
-        "price": 79.0,
+        "price": 80.0,
         "store": "Amazon",
-        "url": "https://www.amazon.com/dp/B0GJTXVN9Z/?th=1&tag=apinsiderdeals-20",
+        "url": "https://9to5toys.com/2026/12/08/how-to-free-amazon-credit-airtag-2/",
         "optionId": "airtags-2",
-        "note": "2nd-gen 4-pack $79 at Amazon (was $99) per AppleInsider Dec 10, may end soon; Walmart ~$80, Best Buy $85, Target $90 per tracker (Dec 6)"
+        "note": "4-pack $80 at Amazon per 9to5toys; or 4 singles at $25 ($100) earn a $30 Amazon credit (holiday promo), $70 effective. Walmart ~$80, Best Buy $85, Target $90"
       },
       "options": {
         "airtags-2": {
-          "price": 79.0,
+          "price": 80.0,
           "store": "Amazon",
-          "url": "https://www.amazon.com/dp/B0GJTXVN9Z/?th=1&tag=apinsiderdeals-20",
-          "seen": "2026-12-11"
+          "url": "https://9to5toys.com/2026/12/08/how-to-free-amazon-credit-airtag-2/",
+          "seen": "2026-12-12"
         }
       }
     },
@@ -62,16 +62,16 @@
       "best": {
         "price": 359.95,
         "store": "Newegg",
-        "url": "https://www.newegg.com/p/2FT-0008-004B9",
+        "url": "https://www.newegg.com/CyberPower-UPS-Promo-Store/EventSaleStore/ID-10550",
         "optionId": "ups-cp1500",
-        "note": "Sold and shipped by Newegg, plus $15 promo gift card (limited offer), not returnable to Newegg. CDW same $359.95 (list $399.95); Walmart $359.95 is a marketplace seller"
+        "note": "Newegg $359.95 plus $15 promo gift card (limited offer). Same $359.95 at Adorama (in stock) and CDW (list $399.95); Micro Center $359.99 in-store pickup only"
       },
       "options": {
         "ups-cp1500": {
           "price": 359.95,
           "store": "Newegg",
-          "url": "https://www.newegg.com/p/2FT-0008-004B9",
-          "seen": "2026-12-11"
+          "url": "https://www.newegg.com/CyberPower-UPS-Promo-Store/EventSaleStore/ID-10550",
+          "seen": "2026-12-12"
         }
       }
     },
@@ -88,7 +88,7 @@
           "price": 999.0,
           "store": "Article",
           "url": "https://www.article.com/product/26890/cooper-king-low-profile-bed-natural-oak",
-          "seen": "2026-12-11"
+          "seen": "2026-12-12"
         }
       }
     }
