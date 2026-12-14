@@ -228,7 +228,8 @@
       "why": "Running several agents at once is real cognitive work: you're holding multiple contexts and making constant judgment calls. Osmani names the trap of supervising more than you understand and gives a practical way to find your own limit.",
       "tryThis": "Next time you run Claude Code on more than one task, decide the session length and the number of threads before you start, and give each one a written acceptance check. Cut scope before you cut threads. It also works as a ground rule to hand your junior devs.",
       "pickReason": "Focus hadn't come up since Nov 25, and this is a 7-minute practical read, right in the sweet spot.",
-      "createdAt": "2026-12-09T10:20:10Z"
+      "createdAt": "2026-12-09T10:20:10Z",
+      "somedayAt": "2026-12-14T10:25:00Z"
     },
     {
       "id": "2026-12-10",
@@ -255,7 +256,20 @@
       "tryThis": "Grab the Valhalla early-access JDK in your homelab, turn one of your batch job's small immutable records (a key or date-range type) into a 'value record', and run it with --enable-preview; then grep your codebase for == on boxed types or synchronized on such objects, the two things that would break.",
       "pickReason": "Java has been landing well and it's been a few days since the last Java pick; kept it short (~5 min) but hands-on with code.",
       "createdAt": "2026-12-11T10:20:36Z"
+    },
+    {
+      "id": "2026-12-14",
+      "date": "2026-12-14",
+      "title": "What I Learned from Training 50 Teachers in AI Literacy",
+      "url": "https://ascd.org/blogs/what-i-learned-from-training-50-teachers-in-ai-literacy",
+      "source": "ISTE+ASCD (Roney Nascimento)",
+      "minutes": 6,
+      "topic": "ai-teach",
+      "why": "A teacher-trainer's honest debrief on getting skeptical professionals comfortable with AI. The audience is teachers, but the lessons (start with their worries, let them fail safely, have them build something) map straight onto teaching executives and small-business owners.",
+      "tryThis": "Before your next AI session with a non-technical group (or a junior dev), open with 10 minutes on their actual concerns, then give one low-stakes exercise where a vague prompt visibly goes wrong and they fix it with their own expertise.",
+      "pickReason": "ai-teach hasn't come up since Dec 3; kept it short (6 min) and practical since long big-picture essays landed only 'meh'.",
+      "createdAt": "2026-12-14T10:25:00Z"
     }
   ],
-  "updatedAt": "2026-12-11T10:20:36Z"
+  "updatedAt": "2026-12-14T10:25:00Z"
 }
