@@ -1,6 +1,6 @@
 import { decodeRegions, decodeSolution, transformBoard, sniff, rng, grade } from './engine.js';
 import { logDefaults, backfillLog, fillLog, logSolve, newCounts, pawDiff, tapOffGrace, notePaws, undoPaws, fitOf } from './stats.js';
-import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still, kartSvg } from './art.js';
+import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still, kartSvg, vanSvg, giftBoxSvg, parcelSvg } from './art.js';
 import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, weekPlan, raiseReplay, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount,
   ZOOM, ZOOM_MODES, zoomMode, zoomDates, zoomDeadline, zoomFinal, zoomOn, zoomLive, zoomState, zoomCount, zoomLadder, zoomPay, zoomPaid, zoomHelmet, zoomGoal } from './shop.js';
 import { recordsFor, ghostLap, paceOf, CLIMB_OF } from './records.js';
@@ -12,7 +12,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.66'; // bump with CACHE in sw.js on every release
+const VERSION = '1.67'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = 'https://corgidoku-board.brothernod.workers.dev';
@@ -444,6 +444,7 @@ function renderHome() {
   if (partyStop) return; // a coin party is up (home redrew under it): the next sheet waits for its Later
   if (document.querySelector('.wintro')) return; // a takeover is up
   if (famInvite) famInviteSheet();
+  else if (thanksDue()) deliveryIntro(); // Halina's thank-you (v1.67): first thing, before the Zoomies sheets
   else if (welcome) welcomeSheet();
   else if (db.raiseDue) raiseParty();
   else if (unlocked.length) { const u = unlocked; unlocked = []; unlockSheet(u); }
@@ -767,6 +768,89 @@ function zoomIntro() {
   };
   $('zi-go').onclick = () => close('zoom');
   $('zi-later').onclick = () => close('home');
+}
+
+// ---------- Special delivery (v1.67): Halina's thank-you gift ----------
+// Halina drove a power cord out to Jonathan when he was stuck at the mechanic. One time, first thing on her
+// next launch (before the Zoomies sheets): Cheddar's delivery van drives in and honks, a gift box hops out,
+// then Jonathan's card with the delivery cap + uniform (art.js; only she ever owns them). No sound (she keeps
+// it off): the "beep beep!" pop is the honk. Held until seen (the v1.60 raise-party lesson): both items go
+// into `owned` as soon as it shows, but it's marked done only on Wear it / Later, so closing the app mid-van
+// shows it again on the next launch (and the items aren't added twice).
+const THANKS = { id: 'cord-2026' };
+THANKS.replayUntil = '2026-12-22'; // TEMP: special-delivery replay, remove after 2026-12-22
+const THANKS_ITEMS = ['dcap', 'duniform'];
+const thanksDue = () => isHalina() && !db.thanks?.[THANKS.id];
+const thanksReplay = () => isHalina() && !!db.thanks?.[THANKS.id] && todayISO() <= THANKS.replayUntil; // TEMP: special-delivery replay, remove after 2026-12-22
+// Motion (Web Animations, transform and opacity only, like the kart lap): 0-1.4 s the van rolls in from off
+// the left edge, wheels spinning; 1.4 s it brakes (dips forward and settles) and "beep beep!" pops in; 1.7 s
+// the gift box hops out; 2.1 s the card rises and the boxes and hearts drift. Reduced motion: everything in
+// place, the card after 0.7 s.
+function deliveryIntro(replay = false) { // TEMP: special-delivery replay, remove after 2026-12-22 (the replay parameter)
+  if (!replay) { // TEMP: special-delivery replay, remove after 2026-12-22 (this if line only; keep its body)
+    const add = THANKS_ITEMS.filter((id) => !db.owned.includes(id));
+    if (add.length) { db.owned.push(...add); save(); }
+  } // TEMP: special-delivery replay, remove after 2026-12-22
+  const rm = reduceMotion(), cap = item('dcap').art, uni = item('duniform').art, name = esc(nm());
+  const letters = [...'Thank you!'].map((c, i) => `<i style="--ld:${250 + i * 60}ms">${c === ' ' ? '&nbsp;' : c}</i>`).join('');
+  const BITS = [['p', 3, 2, -18], ['h', 30, 0, 0], ['p', 64, 64, 22], ['h', 88, 44, 0]]; // parcels and hearts: kind, left %, top %, tilt
+  const el = document.createElement('div');
+  el.id = 'dintro';
+  el.className = `wintro dintro${rm ? ' still' : ''}`;
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', 'A special delivery for you');
+  el.innerHTML = `<div class="wibody">
+      <p class="wikick">📦 Special delivery</p>
+      <h1 class="wititle dtitle">${letters}</h1>
+      <div class="dstage" aria-hidden="true">
+        ${BITS.map(([k, x, y, r], i) => `<span class="dbit${k === 'h' ? ' dheart' : ''}" style="left:${x}%;top:${y}%;--r:${r}deg;--dd:${i * 0.4}s">${k === 'h' ? '💛' : parcelSvg()}</span>`).join('')}
+        <div class="droad"></div>
+        <div class="dvan${rm ? '' : ' go'}"><span class="dlines"><i></i><i></i><i></i></span><div class="dvanb">${vanSvg({ head: cap, face: headLook().face })}</div></div>
+        <b class="dbeep">beep beep!</b>
+        <div class="dgift">${giftBoxSvg(name)}</div>
+      </div>
+      <div class="wicard dcard">
+        <h3>You saved the day, ${name}!</h3>
+        <p>When I was stuck at the mechanic, you <b>drove a power cord all the way out</b> to me. 🔌 Hero move.</p>
+        <div class="dgrow"><span class="dloaf">${cheddarLoaf({ head: cap, neck: uni })}</span>
+          <div><b>Delivery cap + uniform</b><small>You're officially on Cheddar's delivery crew. Your name's on the shirt.</small><em class="wtag dtag">Thank-you gift · yours forever</em></div></div>
+        <p class="dsign">— Jonathan</p>
+        <button class="cta" id="di-wear">Wear it 📦</button><button class="cta alt" id="di-later">Later</button>
+      </div>
+    </div>`;
+  document.body.appendChild(el);
+  const q = (s) => el.querySelector(s), card = q('.dcard');
+  const anim = (node, frames, o) => node.animate(frames, { fill: 'both', ...o });
+  const timers = [];
+  if (rm) anim(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 500 });
+  else {
+    const van = q('.dvan'), body = q('.dvanb');
+    anim(van, [{ transform: 'translateX(-115vw)' }, { transform: 'none' }], { duration: 1400, easing: 'cubic-bezier(.12,.6,.3,1)' });
+    anim(q('.dlines'), [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 1500 });
+    // the brake: the nose dips about 3° and settles
+    anim(body, [{ transform: 'none' }, { transform: 'rotate(3deg)', offset: 0.35 }, { transform: 'rotate(-1deg)', offset: 0.7 }, { transform: 'none' }], { duration: 300, delay: 1400, easing: 'ease-out' });
+    // the honk
+    anim(q('.dbeep'), [{ opacity: 0, transform: 'scale(.2) rotate(-14deg)' }, { opacity: 1, transform: 'scale(1.3) rotate(8deg)', offset: 0.35 }, { transform: 'scale(.92) rotate(-6deg)', offset: 0.6 }, { transform: 'scale(1.06) rotate(3deg)', offset: 0.8 }, { opacity: 1, transform: 'scale(1) rotate(-4deg)' }], { duration: 650, delay: 1400 });
+    // the gift box hops out to the right with a bounce
+    anim(q('.dgift'), [{ opacity: 0, transform: 'translate(-90px,40px) scale(.35) rotate(-20deg)' }, { opacity: 1, transform: 'translate(-60px,-50px) scale(.8) rotate(-10deg)', offset: 0.45 }, { transform: 'translate(0,0) scale(1.08,.86)', offset: 0.78 }, { transform: 'translateY(-6px) scale(.97,1.04)', offset: 0.9 }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 1700, easing: 'ease-out' });
+    anim(card, [{ opacity: 0, transform: 'translateY(60px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 2100, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+    el.querySelectorAll('.dbit').forEach((b, i) => anim(b, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 2100 + i * 80 }));
+    timers.push(setTimeout(() => { van.classList.remove('go'); if (navigator.vibrate) navigator.vibrate([60, 80, 60]); }, 1400)); // Android only: iPhones never buzz
+    timers.push(setTimeout(() => el.classList.add('drift'), 2100));
+  }
+  let gone = false;
+  const close = (wear) => {
+    if (gone) return;
+    gone = true;
+    timers.forEach(clearTimeout);
+    if (wear) { db.worn.head = 'dcap'; db.worn.neck = 'duniform'; }
+    if (!replay) db.thanks = { ...db.thanks, [THANKS.id]: todayISO() }; // TEMP: special-delivery replay, remove after 2026-12-22 (keep the line, drop "if (!replay)")
+    if (wear || !replay) save(); // TEMP: special-delivery replay, remove after 2026-12-22 (becomes save())
+    el.classList.add('out');
+    setTimeout(() => { el.remove(); renderHome(); }, rm ? 200 : 300);
+  };
+  $('di-wear').onclick = () => close(true);
+  $('di-later').onclick = () => close(false);
 }
 
 // Before a run starts: what's ahead (it's a race, so the clock starts only on Go). If ballast is on and this
@@ -3105,16 +3189,17 @@ function renderCloset(tab = closetTab, pickId) {
       // Wild Week prizes: a locked tile with the deadline and progress instead of a price.
       const prize = it?.prize && !owned;
       const goal = prize && it.event === 'zoom' ? zoomGoalOf(it.id) : null;
-      const sub = worn ? 'Wearing' : owned ? (it ? 'Yours' : '') : prize ? (it.event === 'zoom' ? goal?.short || 'Zoomies prize' : `Wild Week prize · ends ${WILD.endsShort}<br>${Math.min(7, wildCount(db, it.prize))} of 7 ${wildTier(it.prize).name}`) : coin(priceFor(it, kid)) + (kid && baseId(db.goal) === it.id ? ' ⭐' : '');
+      const sub = worn ? 'Wearing' : owned ? (it ? 'Yours' : '') : prize ? (it.event === 'zoom' ? goal?.short || 'Zoomies prize' : it.event === 'thanks' ? 'Thank-you gift' : `Wild Week prize · ends ${WILD.endsShort}<br>${Math.min(7, wildCount(db, it.prize))} of 7 ${wildTier(it.prize).name}`) : coin(priceFor(it, kid)) + (kid && baseId(db.goal) === it.id ? ' ⭐' : '');
       const v = it && shown(it);
       return `<button class="ctile${(it ? it.id : null) === baseId(pick) ? ' on' : ''}${prize ? ' locked wprize-t' : ''}" data-id="${it ? it.id : ''}">
         <div class="cthumb" style="position:relative">${it ? `<svg viewBox="${v.thumb}">${v.art}</svg>` : '<span>🚫</span>'}${prize ? '<span class="lock">🔒</span>' : ''}</div>
-        <b>${it ? it.name : 'Nothing'}</b><small class="${prize ? 'at' : ''}">${sub}</small>${it?.prize && owned ? `<em class="wtag">${it.event === 'zoom' ? 'Zoomies Week 2026' : 'Wild Week 2026'}</em>` : ''}${it?.colors ? `<i class="cdots">${colorsOf(it.id).map((c) => `<span style="background:${c.dot}"></span>`).join('')}</i>` : ''}</button>`;
+        <b>${it ? it.name : 'Nothing'}</b><small class="${prize ? 'at' : ''}">${sub}</small>${it?.prize && owned ? `<em class="wtag${it.event === 'thanks' ? ' dtag' : ''}">${it.event === 'zoom' ? 'Zoomies Week 2026' : it.event === 'thanks' ? 'Thank-you gift · Dec 2026' : 'Wild Week 2026'}</em>` : ''}${it?.colors ? `<i class="cdots">${colorsOf(it.id).map((c) => `<span style="background:${c.dot}"></span>`).join('')}</i>` : ''}</button>`;
     };
     // Wild Week shades: earned ones stay forever; unearned ones only show during the week (never for kids).
     // Zoomies Week prizes (v1.65): earned ones stay forever; during the week (Dec 14 to the final) the ones still
     // possible show locked, with what's left to do (zoomGoal). Never for kids.
-    const list = ITEMS.filter((x) => x.slot === slot && (!x.prize || db.owned.includes(x.id) || (!kid && (x.event === 'zoom' ? !!zoomGoalOf(x.id) : wildOn(todayISO())))));
+    // The thank-you gift (v1.67): only once owned, never as a locked tile.
+    const list = ITEMS.filter((x) => x.slot === slot && (!x.prize || db.owned.includes(x.id) || (!kid && x.event !== 'thanks' && (x.event === 'zoom' ? !!zoomGoalOf(x.id) : wildOn(todayISO())))));
     body = list.length ? `<div class="cgrid">${tile(null)}${list.map(tile).join('')}</div>`
       : `<p class="csoon">Cheddar's tailor is still sewing. New ${tab} things are coming soon!</p>`;
     const it = item(pick);
@@ -3125,7 +3210,7 @@ function renderCloset(tab = closetTab, pickId) {
       return `<button class="sw${on ? ' on' : ''}${own ? '' : ' new'}" data-id="${c.id}" aria-label="${c.name}${wear ? ', wearing' : own ? ', yours' : ''}" style="--c:${c.dot}">${wear ? '✓' : ''}</button>`;
     }).join('')}<small>${esc(it.name)}${db.owned.includes(it.id) ? '' : ` · ${it.variant ? 'new color' : 'not yours yet'}`}</small></div>`;
     // Owned things go on with a tap (see the tile handler), so only things to buy need a button.
-    if (it?.prize && !db.owned.includes(it.id)) action += it.event === 'zoom' ? `<button class="cta alt" disabled>🔒 ${zoomGoalOf(it.id)?.text || 'A Zoomies Week prize'}</button>` : `<button class="cta alt" disabled>🔒 Solve all 7 ${wildTier(it.prize).name} Wild puzzles by ${WILD.ends} · ${Math.min(7, wildCount(db, it.prize))} of 7</button>`;
+    if (it?.prize && !db.owned.includes(it.id)) action += it.event === 'zoom' ? `<button class="cta alt" disabled>🔒 ${zoomGoalOf(it.id)?.text || 'A Zoomies Week prize'}</button>` : it.event === 'thanks' ? '<button class="cta alt" disabled>📦 A thank-you gift</button>' : `<button class="cta alt" disabled>🔒 Solve all 7 ${wildTier(it.prize).name} Wild puzzles by ${WILD.ends} · ${Math.min(7, wildCount(db, it.prize))} of 7</button>`;
     else if (it && !db.owned.includes(it.id)) {
       const cost = priceFor(it, kid);
       // A new color needs the item first.
@@ -3455,12 +3540,14 @@ function settings() {
     <button class="toggle srow" id="s-motion"><div>✨ Sparkles and motion<small>Frame sparkles, paw motion</small></div><span class="chev">›</span></button>
     <label class="toggle"><div>Field research mode 🔬<small>Rate how hard each puzzle felt, 1–10, to help tune the game</small></div><input type="checkbox" id="s-research" ${s.research ? 'checked' : ''}></label>
     ${replayRaise().coins > 0 ? '<button class="cta alt" id="s-raise">🪙 Replay my coin raise</button>' : ''}
+    ${thanksReplay() ? '<button class="cta alt" id="s-thanks">📦 Replay the special delivery</button>' : '' /* TEMP: special-delivery replay, remove after 2026-12-22 */}
     <button class="cta alt" id="s-report">📤 Send report <small>(${report().count} solved, ${report().rated} rated)</small></button>
     <div class="backup"><b>Backup</b><small>Keeps coins and progress safe if Safari clears the site. Adding Corgidoku to the Home Screen helps too.</small>
       <div class="two"><button class="cta alt" id="s-copy">📋 Copy backup code</button><button class="cta alt" id="s-restore">📥 Restore from code</button></div></div>
     <button class="cta" id="s-done">Done</button>`);
   $('s-copy').onclick = () => { apply(); copyBackup(); };
   if ($('s-raise')) $('s-raise').onclick = () => { apply(); closeSheet(); raiseParty(replayRaise(), true); };
+  if ($('s-thanks')) $('s-thanks').onclick = () => { apply(); closeSheet(); deliveryIntro(true); }; // TEMP: special-delivery replay, remove after 2026-12-22
   $('s-restore').onclick = () => restoreSheet();
   if ($('s-reclimb')) $('s-reclimb').onclick = () => {
     apply();

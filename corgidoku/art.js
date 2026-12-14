@@ -200,6 +200,94 @@ export function kartSvg({ head = '', face = '' } = {}) {
     + wheel(68, 144, 23) + wheel(210, 147, 20);
   return `<svg class="kart" viewBox="-2 -4 262 182" aria-label="Cheddar in his race kart">${die(art)}</svg>`;
 }
+// Halina's thank-you gift (v1.67, Special Delivery): the delivery cap (head) and uniform (neck), only for
+// her (Settings name "Halina"; see deliveryIntro in app.js), plus the van and gift box for the takeover.
+// Chocolate uniform brown + gold.
+const DBR = '#6E4526', DBRD = '#4A2C16', DBRL = '#9C6A40', DGOLD = '#F2B630', DGOLDD = '#C98A12', DGOLDL = '#FFE68F';
+const RFONT = `font-family="ui-rounded, 'SF Pro Rounded', Nunito, system-ui, sans-serif" font-weight="900"`;
+// A little package icon (box with a tape cross), centred at 0,0, ~size s.
+const pkg = (s, body = DBR, tape = DGOLDL) => `<g transform="scale(${s})"><path d="M-9 -4 L0 -9 L9 -4 L9 6 L0 11 L-9 6 Z" fill="${body}"/><path d="M-9 -4 L0 1 L9 -4 M0 1 L0 11" stroke="${tape}" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M-4.5 -6.5 L4.5 -1.5" stroke="${tape}" stroke-width="2.2"/></g>`;
+// Delivery cap: a structured driver's cap, brown crown with panel seams, a gold badge with a package, a dark
+// brim with gold piping. The brim sits just above the eyes like the baseball cap (y ~ 58-80).
+OUTFIT['dcap'] = `<g stroke-linejoin="round">
+<path d="M54 62 C48 24 72 2 100 2 C128 2 152 24 146 62 Q100 48 54 62 Z" fill="${DBR}" ${ST}/>
+<path d="M100 7 L100 50 M85 7 C77 20 73 36 73 54 M115 7 C123 20 127 36 127 54" stroke="${DBRD}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+<path d="M63 40 C64 26 71 15 80 10" stroke="${DBRL}" stroke-width="6" fill="none" stroke-linecap="round"/>
+<circle cx="100" cy="4" r="5.5" fill="${DBR}" stroke="${LINE}" stroke-width="3.5"/>
+<path d="M56 60 Q100 46 144 60 C158 64 160 76 150 80 C134 86 120 76 100 76 C80 76 66 86 50 80 C40 76 42 64 56 60 Z" fill="${DBRD}" ${ST}/>
+<path d="M58 61 Q100 48 142 61 C152 64 154 70 150 74 C134 74 120 68 100 68 C80 68 66 74 50 74 C46 70 48 64 58 61 Z" fill="${DBR}"/>
+<path d="M56 60 Q100 46 144 60" stroke="${DGOLD}" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M56 60 Q100 46 144 60 C158 64 160 76 150 80 C134 86 120 76 100 76 C80 76 66 86 50 80 C40 76 42 64 56 60 Z" fill="none" ${ST}/>
+<circle cx="100" cy="29" r="14" fill="${DGOLD}" stroke="${LINE}" stroke-width="3.5"/>
+<circle cx="100" cy="29" r="10.2" fill="none" stroke="${DGOLDD}" stroke-width="1.8"/>
+<g transform="translate(100 29)">${pkg(0.72)}</g>
+<path d="M90.5 23 A11 11 0 0 1 95 18.6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".85"/>
+</g>`;
+// Delivery uniform: a brown work shirt over the body, pointed collar under the chin, button placket, a gold
+// package badge on one side, a white name patch on the other. The paws are redrawn on top of the hem.
+// The name tag says HALINA (only she owns it).
+const dshirt = (name) => `<g stroke-linejoin="round">
+<path d="M60 148 C47 166 48 186 58 192 L142 192 C152 186 153 166 140 148 Q100 160 60 148 Z" fill="${DBR}" ${ST}/>
+<path d="M62 160 C56 170 56 182 60 188 M138 160 C144 170 144 182 140 188" stroke="${DBRL}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>
+<path d="M100 160 L100 190" stroke="${DBRD}" stroke-width="3" stroke-linecap="round"/>
+<circle cx="100" cy="168" r="2.4" fill="${DGOLD}" stroke="${DBRD}" stroke-width="1.2"/><circle cx="100" cy="177" r="2.4" fill="${DGOLD}" stroke="${DBRD}" stroke-width="1.2"/>
+<path d="M100 157 L66 143 Q69 156 80 167 Z" fill="${DBRD}" stroke="${LINE}" stroke-width="3.5"/>
+<path d="M100 157 L134 143 Q131 156 120 167 Z" fill="${DBRD}" stroke="${LINE}" stroke-width="3.5"/>
+<path d="M72 151 Q74 158 79 163 M128 151 Q126 158 121 163" stroke="${DBRL}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+<g transform="translate(76 174)"><circle r="7.6" fill="${DGOLD}" stroke="${LINE}" stroke-width="2.6"/>${pkg(0.5)}</g>
+<rect x="106" y="167" width="36" height="13" rx="6.5" fill="#fff" stroke="${LINE}" stroke-width="2.4"/>
+<text x="124" y="176.3" text-anchor="middle" textLength="${Math.min(29, name.length * 4.9)}" lengthAdjust="spacingAndGlyphs" ${RFONT} font-size="7.6" fill="${DBRD}">${name}</text>
+<ellipse cx="80" cy="192" rx="15" ry="9" fill="${CREAM}" ${ST}/><ellipse cx="120" cy="192" rx="15" ry="9" fill="${CREAM}" ${ST}/>
+</g>`;
+OUTFIT['duniform'] = dshirt('HALINA');
+// The delivery van for the takeover: side view facing right (like kartSvg), viewBox -4 -14 300 206. Cheddar's
+// head pokes up through the cab roof. Wheels are <g class="vwheel"> for CSS spin.
+export function vanSvg({ head = '', face = '' } = {}) {
+  const GREY = '#4A4658';
+  const wheel = (x, y, r) => `<g class="vwheel"><circle cx="${x}" cy="${y}" r="${r}" fill="#2E2A33" stroke="${LINE}" stroke-width="4"/>`
+    + `<circle cx="${x}" cy="${y}" r="${r * 0.5}" fill="#D9DCE6" stroke="${LINE}" stroke-width="3"/>`
+    + `<path d="M${x - r * 0.38} ${y} H${x + r * 0.38} M${x} ${y - r * 0.38} V${y + r * 0.38}" stroke="${GREY}" stroke-width="4" stroke-linecap="round"/>`
+    + `<circle cx="${x}" cy="${y}" r="3" fill="${LINE}"/></g>`;
+  // cargo box x 8-196, cab 196-286
+  const BOX = 'M14 20 Q8 20 8 28 L8 156 L196 156 L196 20 Z';
+  const CAB = 'M196 40 L254 40 Q264 40 268 50 L282 104 Q286 112 286 122 L286 150 Q286 156 280 156 L196 156 Z';
+  const art = `<path d="${BOX}" fill="${DBR}" ${ST}/>
+  <path d="M20 30 L184 30" stroke="${DBRL}" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+  <path d="M8 126 L196 126 L196 140 L8 140 Z" fill="${DGOLD}"/>
+  <path d="M8 126 L196 126 M8 140 L196 140" stroke="${LINE}" stroke-width="3"/>
+  <g transform="translate(102 82)"><circle r="30" fill="${DGOLD}" stroke="${LINE}" stroke-width="4"/><circle r="23" fill="none" stroke="${DGOLDD}" stroke-width="2.5"/>
+    <g fill="${DBR}"><ellipse cx="0" cy="6" rx="10" ry="8.5"/><circle cx="-12" cy="-5" r="4.6"/><circle cx="-4.6" cy="-12" r="4.6"/><circle cx="4.6" cy="-12" r="4.6"/><circle cx="12" cy="-5" r="4.6"/></g></g>
+  <text x="102" y="49" text-anchor="middle" ${RFONT} font-size="17" letter-spacing="1.5" fill="${DGOLD}">CHEDDAR</text>
+  <text x="102" y="122" text-anchor="middle" ${RFONT} font-size="11" letter-spacing="3" fill="${DGOLDL}">EXPRESS</text>
+  <path d="${BOX}" fill="none" ${ST}/>
+  <path d="${CAB}" fill="${DBR}"/>
+  <path d="M196 126 L286 126 L286 140 L196 140 Z" fill="${DGOLD}"/><path d="M196 126 L286 126 M196 140 L286 140" stroke="${LINE}" stroke-width="3"/>
+  <path d="${CAB}" fill="none" ${ST}/>
+  <path d="M204 50 L250 50 Q257 50 260 57 L270 98 L204 98 Z" fill="#CDEBFF" stroke="${LINE}" stroke-width="3.5"/>
+  <path d="M252 56 L262 92" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".55"/>
+  <g transform="translate(194 14) scale(0.46)">${HEAD_ART + face + head}</g>
+  <rect x="210" y="108" width="14" height="4" rx="2" fill="${DBRD}"/>
+  <rect x="276" y="112" width="12" height="10" rx="3" fill="#FFF3B0" stroke="${LINE}" stroke-width="3"/>
+  <rect x="-2" y="140" width="16" height="14" rx="4" fill="${GREY}" stroke="${LINE}" stroke-width="3.5"/>
+  ${wheel(58, 158, 22)}${wheel(242, 158, 22)}`;
+  return `<svg viewBox="-4 -14 300 206" class="van" aria-label="Cheddar's delivery van">${die(art)}</svg>`;
+}
+// The gift box that hops out of the van (viewBox 0 0 120 112), with a "FOR <name>" tag. name: already escaped.
+export function giftBoxSvg(name = '') {
+  const n = name.replace(/&[^;]+;/g, '_').length, tl = n > 4 ? ` textLength="${Math.min(21, n * 3.8)}" lengthAdjust="spacingAndGlyphs"` : '';
+  return `<svg viewBox="0 0 120 112" class="gift" aria-hidden="true">${die(`<g stroke-linejoin="round">
+<path d="M14 44 L106 44 L102 104 L18 104 Z" fill="#E8BE7E" stroke="${LINE}" stroke-width="4"/>
+<path d="M8 30 L112 30 L112 46 L8 46 Z" fill="#F0CC92" stroke="${LINE}" stroke-width="4"/>
+<path d="M52 30 L68 30 L68 46 L52 46 Z M53 46 L67 46 L66 104 L54 104 Z" fill="#FF6FB5" stroke="${LINE}" stroke-width="3.5"/>
+<path d="M60 30 C44 6 22 10 30 24 C34 30 46 30 60 30 Z M60 30 C76 6 98 10 90 24 C86 30 74 30 60 30 Z" fill="#FF6FB5" stroke="${LINE}" stroke-width="3.5"/>
+<circle cx="60" cy="29" r="6" fill="#C93F86" stroke="${LINE}" stroke-width="3"/>
+<rect x="72" y="62" width="26" height="22" rx="3" fill="#fff" stroke="${LINE}" stroke-width="2.6" transform="rotate(-6 85 73)"/>
+<text x="85" y="71" text-anchor="middle" ${RFONT} font-size="6.5" fill="#8A5F8F" transform="rotate(-6 85 73)">FOR</text>
+<text x="85" y="80" text-anchor="middle" ${RFONT} font-size="7.6" fill="#4B2350" transform="rotate(-6 85 73)"${tl}>${name}</text>
+<path d="M22 56 L22 92" stroke="#FFF1D6" stroke-width="4" stroke-linecap="round" opacity=".7"/></g>`)}</svg>`;
+}
+// A small kraft parcel that tumbles around the takeover (viewBox -12 -12 24 24).
+export const parcelSvg = () => `<svg viewBox="-13 -13 26 26" aria-hidden="true"><g stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"><path d="M-9 -4 L0 -9 L9 -4 L9 6 L0 11 L-9 6 Z" fill="#E8BE7E"/><path d="M-9 -4 L0 1 L9 -4 M0 1 L0 11" fill="none"/></g><path d="M-4.5 -6.5 L4.5 -1.5" stroke="#FF6FB5" stroke-width="2.2"/></svg>`;
 export const partyHat = OUTFIT.partyhat;
 
 export function paw(auto = false, color = null) {

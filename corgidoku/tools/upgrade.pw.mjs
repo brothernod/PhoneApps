@@ -1,7 +1,9 @@
 // Upgrade safety (v1.59, Jonathan: "make 10000% sure my sister's game doesn't wipe"):
-//   node tools/upgrade.pw.mjs [--from b9b055e] [--chrome /path] [--port 8766]
-// Puts the old release (git archive of --from, default v1.64; it was v1.62 = 06befe7 for the Zoomies branch, v1.58 = c8199f6 for v1.59) and this folder side by side on ONE origin
+//   node tools/upgrade.pw.mjs [--from 8e924f2] [--chrome /path] [--port 8766]
+// Puts the old release (git archive of --from, default v1.66; it was v1.64 = b9b055e for v1.65, v1.62 = 06befe7 for the Zoomies branch, v1.58 = c8199f6 for v1.59) and this folder side by side on ONE origin
 // (http://localhost:8766/old/ and /new/, so they share localStorage like a real update), then:
+//   (v1.67: the save is named Marc, not Halina: a save named Halina gets the special-delivery takeover and
+//   its two items on purpose; tools/thanks.pw.mjs covers that.)
 //   1. plays the old version for real: a save with puzzles from before the solve log, today's Cozy daily
 //      solved, a kid player, renamed kids; reloads it so it settles.
 //   2. opens the new version on the same storage: every key is still there and every player's save is
@@ -20,7 +22,7 @@ import { chromium } from 'playwright';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
-const FROM = arg('from', 'b9b055e'), PORT = Number(arg('port', 8766)), BASE = `http://localhost:${PORT}`;
+const FROM = arg('from', '8e924f2'), PORT = Number(arg('port', 8766)), BASE = `http://localhost:${PORT}`;
 const pad = (x) => String(x).padStart(2, '0');
 const d0 = new Date(), TODAY = `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`;
 const daily = JSON.parse(readFileSync(join(ROOT, 'puzzles.json'))).daily.find((x) => x.date === TODAY);
@@ -57,8 +59,8 @@ const yesterday = new Date(Date.parse(TODAY + 'T00:00:00Z') - 864e5).toISOString
 await page.goto(`${BASE}/old/manifest.webmanifest`); // seed from a page of the same origin that isn't the app
 await page.evaluate(([t, y]) => {
   localStorage.clear();
-  const base = { weekHi: '9999-12-31', seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, shopV: 3, coins: 1234, owned: ['tiara', 'heartglasses'], worn: { head: 'tiara', face: 'heartglasses' },
-    settings: { mode: 'cozy', timer: true, name: 'Halina' }, paid: { [`d:${y}`]: 10, 'c:1': 2, 'c:2': 2 }, summits: {},
+  const base = { weekHi: '9999-12-31', seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, seenZoom: true, shopV: 3, coins: 1234, // seenZoom: Zoomies Week (Dec 14-20) would open its takeover over the first tap owned: ['tiara', 'heartglasses'], worn: { head: 'tiara', face: 'heartglasses' },
+    settings: { mode: 'cozy', timer: true, name: 'Marc' }, paid: { [`d:${y}`]: 10, 'c:1': 2, 'c:2': 2 }, summits: {},
     progress: { [`d:${y}`]: { solved: true, solvedAt: y, best: 133, cells: '0'.repeat(49), mistakes: 0 }, 'c:1': { solved: true, solvedAt: '2026-11-30', best: 41 }, 'c:2': { solved: true, solvedAt: '2026-11-30', best: 55 } } };
   localStorage.setItem('corgidoku:v1', JSON.stringify(base));
   localStorage.setItem('corgidoku:v1:holden', JSON.stringify({ seenHelp: true, seenPaws: true, seenWild: true, weekHi: '9999-12-31', shopV: 3, coins: 77, settings: { mode: 'kids' }, progress: { 'kc:1': { solved: true, solvedAt: '2026-12-01', best: 20 } }, paid: { 'kc:1': 3 } }));
@@ -86,7 +88,7 @@ assert.equal(await page.locator('#ver').innerText(), `v${newVer}`);
 const after = await all();
 assert.deepEqual(Object.keys(after), Object.keys(before), 'no key lost, none added');
 for (const k of Object.keys(before)) assert.equal(after[k], before[k], `${k} is byte-for-byte the same`);
-assert.match(await page.locator('.subtitle').innerText(), /Halina/);
+assert.match(await page.locator('.subtitle').innerText(), /Marc/);
 assert.equal(await page.locator('#go-coins').getAttribute('aria-label'), `${JSON.parse(before['corgidoku:v1']).coins} coins`, 'coins read the same');
 await page.click('#go-rec'); await page.waitForSelector('#records.on .rcard');
 // Since v1.63 the board is on (FAMILY_API), so the switch shows; not joined, nothing is fetched or written.

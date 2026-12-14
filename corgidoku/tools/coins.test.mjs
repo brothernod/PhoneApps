@@ -1,7 +1,7 @@
 // Coin tuning (v1.51; kids' rates raised in v1.52): node tools/coins.test.mjs
 // The plan is claude/corgidoku-coin-tuning-plan.md in the Corgidoku project.
 import assert from 'node:assert/strict';
-import { payFor, payout, holdPay, mistakePct, summitBonus, topUp, backPay, resetClimb, bonusOpen, sniffPrice, shopDefaults, oldCoinsFor, CLIMB_HOLDS, RATES, SHOP_V, weekPlan, raiseReplay } from '../shop.js';
+import { payFor, payout, holdPay, mistakePct, summitBonus, topUp, backPay, resetClimb, bonusOpen, sniffPrice, shopDefaults, oldCoinsFor, CLIMB_HOLDS, RATES, SHOP_V, weekPlan, raiseReplay, buy, outfit, item } from '../shop.js';
 import { backfillLog } from '../stats.js';
 
 const fresh = () => { const db = { progress: {} }; shopDefaults(db); return db; };
@@ -255,5 +255,17 @@ const oldPlayer = (kid) => {
     assert.deepEqual(db.paid['xc:31'], 40, 'the replay changes nothing');
   }
   assert.equal(raiseReplay({ progress: {}, paid: {}, summits: {}, log: [] }, false).coins, 0, 'nothing to replay');
+}
+// ---------- Halina's thank-you gift (v1.67): never for sale, and it dresses Cheddar like any item ----------
+{
+  const db = fresh(); db.coins = 99999;
+  assert.equal(buy(db, 'dcap'), false, 'the delivery cap is not for sale');
+  assert.equal(buy(db, 'duniform', true), false, 'nor the uniform (kids either)');
+  assert.deepEqual(db.owned, [], 'nothing bought'); assert.equal(db.coins, 99999);
+  const o = outfit({ head: 'dcap', neck: 'duniform' });
+  assert.equal(o.head, item('dcap').art); assert.equal(o.neck, item('duniform').art);
+  assert.ok(o.head.length > 200 && o.neck.includes('HALINA'), 'both drawn; her name on the shirt');
+  assert.deepEqual([item('dcap').slot, item('duniform').slot], ['head', 'neck']);
+  assert.equal(outfit({ head: 'nope' }).head, '', 'unknown ids draw nothing');
 }
 console.log('coin tests passed');

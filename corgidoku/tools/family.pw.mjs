@@ -34,7 +34,9 @@ const solvesOf = async (name) => (await adminList()).find((p) => p.name === name
 
 const browser = await chromium.launch({ executablePath: arg('chrome', '/usr/bin/google-chrome') });
 const errors = [];
-const base = (extra = {}) => ({ weekHi: '9999-12-31', seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, shopV: 3, coins: 500, settings: { mode: 'cozy', timer: true }, progress: {}, paid: {}, summits: {}, uid: '0123456789abcdef', ...extra });
+// seenZoom and thanks: Zoomies Week (Dec 14-20) and Halina's special delivery (v1.67; a blank name is Halina) would
+// open their takeovers over the test's taps. tools/zoom.pw.mjs and tools/thanks.pw.mjs cover those.
+const base = (extra = {}) => ({ weekHi: '9999-12-31', seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, seenZoom: true, thanks: { 'cord-2026': '2026-12-14' }, shopV: 3, coins: 500, settings: { mode: 'cozy', timer: true }, progress: {}, paid: {}, summits: {}, uid: '0123456789abcdef', ...extra });
 const E = (id, k, o) => ({ id, k, md: 'cozy', n: 6, st: 14, t: 150, m: 0, sl: 0, sa: 0, tp: 30, cp: 6, pw: 14, pwb: 2, un: 1, pwx: 2, pxb: 1, pwr: 2, ap: 1, rx: 0, fit: { head: 'pirate' }, v: '1.58', ...o });
 // Jonathan's log: 3 solves that post, a backfilled one and a Wild one that don't.
 const JLOG = [
@@ -77,8 +79,9 @@ const ls = (page, key) => page.evaluate((k) => localStorage.getItem(k), key);
 const cell = (page, i) => page.locator('#board > *').nth(i);
 async function solveBoard(page, s, n) { for (let r = 0; r < n; r++) { const v = await cell(page, r * n + s[r]).getAttribute('data-v'); if (v !== 'c') await cell(page, r * n + s[r]).dblclick(); } }
 const famView = async (page) => { await page.click('#go-rec'); await page.waitForSelector('#records.on'); await page.click('[data-view=fam]'); };
-const waitRows = (page) => page.waitForSelector('#records .fcard .frow', { timeout: 8000 });
-const names = (page, i) => page.locator('#records .fcard').nth(i).locator('.frow .rmid b').allInnerTexts();
+// .fcard:not(.zfcard): during Zoomies Week (Dec 14-20) a Zoomies card sits on top of the Family view.
+const waitRows = (page) => page.waitForSelector('#records .fcard:not(.zfcard) .frow', { timeout: 8000 });
+const names = (page, i) => page.locator('#records .fcard:not(.zfcard)').nth(i).locator('.frow .rmid b').allInnerTexts();
 const strip = (t) => t.replace(/\s*you$/, '');
 
 // ---------- 1. hidden until the board exists; never for kids ----------
@@ -129,14 +132,14 @@ const strip = (t) => t.replace(/\s*you$/, '');
   // Today's Cozy: hidden until I solve it (Eric hasn't solved; the other three have).
   assert.equal(await page.locator('#f-play').count(), 1);
   assert.deepEqual((await names(page, 0)).sort(), ['David', 'Halina', 'Marc']);
-  assert.equal(await page.locator('#records .fcard').nth(0).locator('.rold', { hasText: 'time hidden' }).count(), 3);
-  assert.doesNotMatch(await page.locator('#records .fcard').nth(0).innerText(), /\d:\d\d/, 'no times leak');
+  assert.equal(await page.locator('#records .fcard:not(.zfcard)').nth(0).locator('.rold', { hasText: 'time hidden' }).count(), 3);
+  assert.doesNotMatch(await page.locator('#records .fcard:not(.zfcard)').nth(0).innerText(), /\d:\d\d/, 'no times leak');
   await page.screenshot({ path: `${OUT}/2-today-hidden.png` });
   // Just me on Fastest: only my rows (6×6 and 7×7), still with their rank.
   await page.locator('[data-just=fastest]').click();
-  const mine = page.locator('#records .fcard').nth(1).locator('.frow');
+  const mine = page.locator('#records .fcard:not(.zfcard)').nth(1).locator('.frow');
   assert.equal(await mine.count(), 2);
-  assert.equal(await page.locator('#records .fcard').nth(1).locator('.frow.me').count(), 2);
+  assert.equal(await page.locator('#records .fcard:not(.zfcard)').nth(1).locator('.frow.me').count(), 2);
   await page.locator('[data-just=fastest]').click();
   // Hard tab: Halina, Marc and David play Hard.
   await page.click('[data-rm=hard]');
@@ -155,8 +158,8 @@ const strip = (t) => t.replace(/\s*you$/, '');
   await page.click('#home3');
   const snap2 = await ls(page, 'corgidoku:v1'); // the solve itself changed the save, as always
   await famView(page);
-  await page.waitForSelector('#records .fcard .frow.me');
-  const today = page.locator('#records .fcard').nth(0);
+  await page.waitForSelector('#records .fcard:not(.zfcard) .frow.me');
+  const today = page.locator('#records .fcard:not(.zfcard)').nth(0);
   assert.equal(await page.locator('#f-play').count(), 0);
   assert.equal(await today.locator('.frow').count(), 4);
   const ranks = await today.locator('.frank').allInnerTexts(), times = await today.locator('.fright > b').allInnerTexts();
@@ -273,7 +276,7 @@ const strip = (t) => t.replace(/\s*you$/, '');
   const { ctx, page } = await open({ 'corgidoku:v1': base({ uid: '5555666677778888', owned: ['pirate', 'bowtie'], worn: { head: 'pirate', neck: 'bowtie' }, settings: { mode: 'cozy', timer: true, name: 'Jonathan' }, log }) },
     { fam: { api: API, key: j.key, pid: j.pid, name: 'Jonathan', mine: 'Jonathan', sent: [] } });
   await famView(page);
-  await page.waitForSelector('#records .fcard .frow.me');
+  await page.waitForSelector('#records .fcard:not(.zfcard) .frow.me');
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${OUT}/mockup-390x844.png` });
   await page.locator('#records').evaluate((el) => (el.scrollTop = 860));
