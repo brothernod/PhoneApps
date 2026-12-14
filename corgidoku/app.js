@@ -12,7 +12,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.67'; // bump with CACHE in sw.js on every release
+const VERSION = '1.68'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = 'https://corgidoku-board.brothernod.workers.dev';

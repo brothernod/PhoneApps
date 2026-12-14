@@ -584,13 +584,13 @@
   .wildcard:active{transform:translateY(3px)}
   .wch{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
   .wch b{font-size:19px;font-weight:900}
-  .wcrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
-  .wctiers{display:flex;gap:6px}
+  .wcrow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;margin-top:8px}
+  .wctiers{display:flex;flex-wrap:wrap;gap:6px}
   .wct{padding:4px 9px;border-radius:12px;background:rgba(255,255,255,.85);font-weight:900;font-size:14px;white-space:nowrap}
   .wct.s-open{box-shadow:0 0 0 2px #FF5FA8}
   .wct.s-lock{opacity:.6}
   .wct.s-done{background:#DDF8EA}
-  .wcrow small{font-weight:900;color:var(--ink);font-size:14px;white-space:nowrap}
+  .wcrow small{margin-left:auto;font-weight:900;color:var(--ink);font-size:14px;white-space:nowrap} /* wraps under the tiles when they fill the row (v1.68) */
   /* Wild Week screen */
   .wprize{width:100%;max-width:440px;margin-top:8px;padding:12px;border-radius:22px;background:rgba(255,255,255,.9);text-align:center;box-shadow:0 4px 14px rgba(155,107,255,.15)}
   /* Wild Week share cards (v1.33) */
