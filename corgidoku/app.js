@@ -12,7 +12,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.68'; // bump with CACHE in sw.js on every release
+const VERSION = '1.69'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = 'https://corgidoku-board.brothernod.workers.dev';
@@ -666,8 +666,8 @@ function zoomCard() {
   const late = ZOOM_MODES.filter((m) => zoomState(db, `${m.pre}:${addDays(t, -1)}`, now) === 'resume');
   const ser = z ? ZOOM_MODES.map((m) => [m, seriesLine(z, m.id, true)]).filter(([, l]) => l).map(([m, l]) => `<span>${m.name}: ${l}</span>`).join('') : '';
   return `<button class="wildcard zoomcard" id="go-zoom" aria-label="Zoomies Week">
-    <div class="wch"><b>🏁 Zoomies Week</b><span class="wpill">${zoomPill(now)}</span></div>
-    ${zoomOn(t) ? `<div class="wcrow"><span class="wctiers">${ZOOM_MODES.map(tile).join('')}</span><small>${left ? `${left} to go` : 'All raced!'} ›</small></div>` : ''}
+    <div class="wch"><b>🏁 Zoomies Week</b>${zoomOn(t) ? `<small class="zleft">${left ? `${left} to go` : 'All raced!'} ›</small>` : ''}<span class="wpill">${zoomPill(now)}</span></div>
+    ${zoomOn(t) ? `<div class="wcrow"><span class="wctiers">${ZOOM_MODES.map(tile).join('')}</span></div>` : ''}
     ${late.map((m) => `<div class="zlate">⏰ Finish ${dayShort(addDays(t, -1))}'s ${m.label} run by 3 am ›</div>`).join('')}
     ${ser ? `<div class="zser">${ser}</div>` : famOn() && !famIn() ? '<div class="zser"><span>👪 Join the family board to race</span></div>' : ''}</button>`;
 }
