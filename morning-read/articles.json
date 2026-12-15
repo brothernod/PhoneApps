@@ -242,7 +242,8 @@
       "why": "Most agent benchmarks grade only the first try, but that's not how you actually use Claude Code — you let it run tests and fix things. Databricks shows that once agents get a few retries with a minimal signal, the model rankings shift. It's a short, primary-source look at how to judge agents the way you really work with them.",
       "tryThis": "Choose 3 small real tasks from your batch codebase, each with a test that currently fails. Give your agent up to 3 attempts where it only learns how many tests pass. Note which attempt succeeds and whether it is fixing the real bug or stuck on a wrong guess. That makes a cheap, honest demo for your junior devs.",
       "pickReason": "Kept to your 5–7 min sweet spot with a work-practical, primary-source angle; ai-eng is due after yesterday's focus pick.",
-      "createdAt": "2026-12-10T10:15:20Z"
+      "createdAt": "2026-12-10T10:15:20Z",
+      "somedayAt": "2026-12-15T10:25:59Z"
     },
     {
       "id": "2026-12-11",
@@ -269,7 +270,20 @@
       "tryThis": "Before your next AI session with a non-technical group (or a junior dev), open with 10 minutes on their actual concerns, then give one low-stakes exercise where a vague prompt visibly goes wrong and they fix it with their own expertise.",
       "pickReason": "ai-teach hasn't come up since Dec 3; kept it short (6 min) and practical since long big-picture essays landed only 'meh'.",
       "createdAt": "2026-12-14T10:25:00Z"
+    },
+    {
+      "id": "2026-12-15",
+      "date": "2026-12-15",
+      "title": "Generated Glossary",
+      "url": "https://martinfowler.com/bliki/GeneratedGlossary.html",
+      "source": "martinfowler.com (Martin Fowler)",
+      "minutes": 3,
+      "topic": "ai-eng",
+      "why": "LLMs stumble on an organization's private vocabulary — the acronyms and terms that mean something specific inside your shop. Fowler describes having an LLM draft a domain glossary from internal docs, having experts review it, and keeping it versioned so agents (and generated code) use the right words.",
+      "tryThis": "Point Claude Code at one of your batch-job repos plus its docs and ask it to draft a GLOSSARY.md of agency/domain terms; have a senior dev correct it, commit it, and reference it from CLAUDE.md so juniors and agents both use it.",
+      "pickReason": "Kept short and practical after repeated 'long' ratings; AI-engineering is the biggest slice and hadn't come up since Thursday.",
+      "createdAt": "2026-12-15T10:25:59Z"
     }
   ],
-  "updatedAt": "2026-12-14T10:25:00Z"
+  "updatedAt": "2026-12-15T10:25:59Z"
 }
