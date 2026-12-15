@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-14T09:11:04Z",
+  "checked": "2026-12-15T09:10:55Z",
   "items": {
     "heater": {
       "best": {
@@ -7,20 +7,20 @@
         "store": "P.C. Richard & Son",
         "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
         "optionId": "heater-hp10",
-        "note": "HP10 clearance $429.97 (was $579.99), limited quantities; Target HP10 $529.99, Best Buy no longer has it new. HP1 $449.99 at Abt (includes $209 rebate, ends Dec 19) and Best Buy; Walmart $449.95 but out of stock"
+        "note": "HP10 clearance $429.97 (was $579.99), limited quantities, in stock. HP1 $449.99 at Best Buy (Holiday Deal, no end date); Abt $449 (incl. rebate, ends Dec 19) and Walmart $449.95 both sold out; Target HP1 $529.99"
       },
       "options": {
         "heater-hp1": {
           "price": 449.99,
-          "store": "Abt",
-          "url": "https://www.abt.com/Dyson-Air-Purifier-Hot-Cool-HP1-51931101/p/224612.html",
-          "seen": "2026-12-14"
+          "store": "Best Buy",
+          "url": "https://www.bestbuy.com/product/dyson-purifier-hot-cool-hp1-white/J3ZCSY28JF",
+          "seen": "2026-12-15"
         },
         "heater-hp10": {
           "price": 429.97,
           "store": "P.C. Richard & Son",
           "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
-          "seen": "2026-12-14"
+          "seen": "2026-12-15"
         }
       }
     },
@@ -37,24 +37,24 @@
           "price": 799.0,
           "store": "Bambu Lab",
           "url": "https://bambuhub.net/articles/bambu-christmas-new-year-sale-2026",
-          "seen": "2026-12-14"
+          "seen": "2026-12-15"
         }
       }
     },
     "airtags": {
       "best": {
-        "price": 79.99,
-        "store": "Best Buy",
-        "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3",
+        "price": 79.0,
+        "store": "Amazon",
+        "url": "https://www.koupon.ai/articles/deal-news/airtag-deals-december-11-2026",
         "optionId": "airtags-2",
-        "note": "Best Buy 4-pack ~$79.99 ($19 off $99, no end date shown). Amazon $80; or 4 singles at $25 ($100) earn a $30 Amazon credit, $70 effective (holiday promo, no end date)"
+        "note": "Amazon 4-pack $79 (20% off $99, per deal roundup; text also says $79.99), no end date. Best Buy ~$79.99"
       },
       "options": {
         "airtags-2": {
-          "price": 79.99,
-          "store": "Best Buy",
-          "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3",
-          "seen": "2026-12-14"
+          "price": 79.0,
+          "store": "Amazon",
+          "url": "https://www.koupon.ai/articles/deal-news/airtag-deals-december-11-2026",
+          "seen": "2026-12-15"
         }
       }
     },
@@ -64,14 +64,14 @@
         "store": "Newegg",
         "url": "https://www.newegg.com/p/2FT-0008-004B9",
         "optionId": "ups-cp1500",
-        "note": "Sold by Newegg $359.95 plus $15 promo gift card (limited offer). Same $359.95 at Adorama (in stock, free shipping), CDW (list $399.95) and Best Buy"
+        "note": "Sold by Newegg $359.95 plus $15 promo gift card (limited offer; not returnable, limit 3). Same $359.95 at Adorama and CDW (list $399.95)"
       },
       "options": {
         "ups-cp1500": {
           "price": 359.95,
           "store": "Newegg",
           "url": "https://www.newegg.com/p/2FT-0008-004B9",
-          "seen": "2026-12-14"
+          "seen": "2026-12-15"
         }
       }
     },
@@ -88,7 +88,7 @@
           "price": 999.0,
           "store": "Article",
           "url": "https://havenly.com/products/groups/article-cooperbed-9341",
-          "seen": "2026-12-14"
+          "seen": "2026-12-15"
         }
       }
     }
