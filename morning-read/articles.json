@@ -256,7 +256,8 @@
       "why": "Value classes (Project Valhalla) are a preview in JDK 28, which just hit rampdown, and they change what == means for objects like Integer and LocalDate. This short hands-on piece from the spec lead shows how to declare one, how to try it in JShell, and a simple benchmark of the memory-layout speedup. It's the kind of 'what's actually coming' Java knowledge that makes you the person on the team who already knows.",
       "tryThis": "Grab the Valhalla early-access JDK in your homelab, turn one of your batch job's small immutable records (a key or date-range type) into a 'value record', and run it with --enable-preview; then grep your codebase for == on boxed types or synchronized on such objects, the two things that would break.",
       "pickReason": "Java has been landing well and it's been a few days since the last Java pick; kept it short (~5 min) but hands-on with code.",
-      "createdAt": "2026-12-11T10:20:36Z"
+      "createdAt": "2026-12-11T10:20:36Z",
+      "somedayAt": "2026-12-16T10:15:12Z"
     },
     {
       "id": "2026-12-14",
@@ -283,7 +284,20 @@
       "tryThis": "Point Claude Code at one of your batch-job repos plus its docs and ask it to draft a GLOSSARY.md of agency/domain terms; have a senior dev correct it, commit it, and reference it from CLAUDE.md so juniors and agents both use it.",
       "pickReason": "Kept short and practical after repeated 'long' ratings; AI-engineering is the biggest slice and hadn't come up since Thursday.",
       "createdAt": "2026-12-15T10:25:59Z"
+    },
+    {
+      "id": "2026-12-16",
+      "date": "2026-12-16",
+      "title": "The Conductor Developer",
+      "url": "https://martinfowler.com/rachels-ramblings/conductor-developer.html",
+      "source": "martinfowler.com (Rachel Laycock, Thoughtworks CTO)",
+      "minutes": 4,
+      "topic": "focus",
+      "why": "Laycock argues that with agents doing more of the typing, a developer's attention, not their hours, is now the scarce resource, and that the best people are shifting from long solo coding stretches to conducting several streams at once. She draws on her own CTO life of managing energy and constant context switches. It's short, and it speaks to how you work and how you set up your juniors.",
+      "tryThis": "Pick one day this week and block your agent work into two fixed 'conducting' windows, with plain solo focus time between them. Note which one left you with more energy, and share the result with your team.",
+      "pickReason": "Focus hadn't come up in a week; kept it short and practical, from an author whose last piece was rated 'good'.",
+      "createdAt": "2026-12-16T10:15:12Z"
     }
   ],
-  "updatedAt": "2026-12-15T10:25:59Z"
+  "updatedAt": "2026-12-16T10:15:12Z"
 }
