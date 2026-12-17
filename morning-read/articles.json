@@ -270,7 +270,8 @@
       "why": "A teacher-trainer's honest debrief on getting skeptical professionals comfortable with AI. The audience is teachers, but the lessons (start with their worries, let them fail safely, have them build something) map straight onto teaching executives and small-business owners.",
       "tryThis": "Before your next AI session with a non-technical group (or a junior dev), open with 10 minutes on their actual concerns, then give one low-stakes exercise where a vague prompt visibly goes wrong and they fix it with their own expertise.",
       "pickReason": "ai-teach hasn't come up since Dec 3; kept it short (6 min) and practical since long big-picture essays landed only 'meh'.",
-      "createdAt": "2026-12-14T10:25:00Z"
+      "createdAt": "2026-12-14T10:25:00Z",
+      "somedayAt": "2026-12-17T10:21:12Z"
     },
     {
       "id": "2026-12-15",
@@ -297,7 +298,20 @@
       "tryThis": "Pick one day this week and block your agent work into two fixed 'conducting' windows, with plain solo focus time between them. Note which one left you with more energy, and share the result with your team.",
       "pickReason": "Focus hadn't come up in a week; kept it short and practical, from an author whose last piece was rated 'good'.",
       "createdAt": "2026-12-16T10:15:12Z"
+    },
+    {
+      "id": "2026-12-17",
+      "date": "2026-12-17",
+      "title": "JEP 540 Proposed to Target JDK 28 with a Simple JSON API",
+      "url": "https://infoq.com/news/2026/08/java-native-json-api",
+      "source": "InfoQ",
+      "minutes": 4,
+      "topic": "java",
+      "why": "Java is finally getting a built-in JSON parser in JDK 28 (as an incubator), and this is a tight tour of how it's designed: a sealed JsonValue hierarchy, immutable values, strict parsing, and pattern-matching friendly navigation. It's also a clear lesson in what the JDK chose not to do (no data binding, no streaming), which tells you when Jackson still wins.",
+      "tryThis": "Pick one small batch job or utility that pulls in Jackson only to read a few config or API fields, and sketch what it would look like with Json.parse(...).get(...) plus a switch over JsonValue types — a good 'modern Java' example to walk a junior dev through, too.",
+      "pickReason": "Java has been landing well and was due; kept it short (~4 min) with concrete code, since 8+ min reads have felt long.",
+      "createdAt": "2026-12-17T10:21:12Z"
     }
   ],
-  "updatedAt": "2026-12-16T10:15:12Z"
+  "updatedAt": "2026-12-17T10:21:12Z"
 }
