@@ -284,7 +284,8 @@
       "why": "LLMs stumble on an organization's private vocabulary — the acronyms and terms that mean something specific inside your shop. Fowler describes having an LLM draft a domain glossary from internal docs, having experts review it, and keeping it versioned so agents (and generated code) use the right words.",
       "tryThis": "Point Claude Code at one of your batch-job repos plus its docs and ask it to draft a GLOSSARY.md of agency/domain terms; have a senior dev correct it, commit it, and reference it from CLAUDE.md so juniors and agents both use it.",
       "pickReason": "Kept short and practical after repeated 'long' ratings; AI-engineering is the biggest slice and hadn't come up since Thursday.",
-      "createdAt": "2026-12-15T10:25:59Z"
+      "createdAt": "2026-12-15T10:25:59Z",
+      "somedayAt": "2026-12-18T10:25:56Z"
     },
     {
       "id": "2026-12-16",
@@ -311,7 +312,20 @@
       "tryThis": "Pick one small batch job or utility that pulls in Jackson only to read a few config or API fields, and sketch what it would look like with Json.parse(...).get(...) plus a switch over JsonValue types — a good 'modern Java' example to walk a junior dev through, too.",
       "pickReason": "Java has been landing well and was due; kept it short (~4 min) with concrete code, since 8+ min reads have felt long.",
       "createdAt": "2026-12-17T10:21:12Z"
+    },
+    {
+      "id": "2026-12-18",
+      "date": "2026-12-18",
+      "title": "Migrating our Messages API to Rust",
+      "url": "https://www.anthropic.com/research/migrating-api-to-rust",
+      "source": "Anthropic Engineering",
+      "minutes": 20,
+      "topic": "ai-eng",
+      "why": "Claude wrote the first Rust version of a core production API in about a week; the real work was proving it behaved exactly like the old one. This is the most concrete write-up yet of how to verify agent-written code at scale: the old system as the test oracle, shadowed traffic, and bugs grouped by fingerprint. It maps directly onto rewriting or modernizing batch code.",
+      "tryThis": "Pick one small batch job you'd like to modernize and sketch its 'oracle' harness first: run old and new on the same input file, diff the outputs, and count mismatches by type. That's the guardrail before letting an agent touch the rewrite.",
+      "pickReason": "Friday weekend-length read (two sittings is fine); breaks the usual 5–7 min target because it's a primary source on verification, the work-useful angle that lands best.",
+      "createdAt": "2026-12-18T10:25:56Z"
     }
   ],
-  "updatedAt": "2026-12-17T10:21:12Z"
+  "updatedAt": "2026-12-18T10:25:56Z"
 }
