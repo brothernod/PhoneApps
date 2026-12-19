@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-18T09:30:00Z",
+  "checked": "2026-12-19T09:20:00Z",
   "items": {
     "heater": {
       "best": {
@@ -7,20 +7,20 @@
         "store": "P.C. Richard & Son",
         "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
         "optionId": "heater-hp10",
-        "note": "HP10 clearance $429.97 (was $579.99), limited quantities, in stock. HP1 $449.99 at Best Buy (save $210 off $659.99, no end date); Target HP1 $529.99; Walmart HP1 is Dyson marketplace listing"
+        "note": "HP10 clearance $429.97 (was $579.99), limited quantities, in stock. HP1 $449.99 at Best Buy (save $210 off $659.99, no end date shown)"
       },
       "options": {
         "heater-hp1": {
           "price": 449.99,
           "store": "Best Buy",
           "url": "https://www.bestbuy.com/product/dyson-purifier-hot-cool-hp1-white/J3ZCSY28JF",
-          "seen": "2026-12-17"
+          "seen": "2026-12-19"
         },
         "heater-hp10": {
           "price": 429.97,
           "store": "P.C. Richard & Son",
           "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
-          "seen": "2026-12-18"
+          "seen": "2026-12-19"
         }
       }
     },
@@ -37,7 +37,7 @@
           "price": 799.0,
           "store": "Bambu Lab",
           "url": "https://bambuhub.net/articles/bambu-christmas-new-year-sale-2026",
-          "seen": "2026-12-18"
+          "seen": "2026-12-19"
         }
       }
     },
@@ -45,16 +45,16 @@
       "best": {
         "price": 79.0,
         "store": "Amazon",
-        "url": "https://www.koupon.ai/articles/deal-news/airtag-deals-december-11-2026",
+        "url": "https://www.macrumors.com/2026/12/16/best-apple-deals-for-christmas/",
         "optionId": "airtags-2",
-        "note": "Amazon 4-pack $79 (20% off $99; roundup updated Dec 14), no end date. Walmart ~$80, Best Buy $85, Target $90 (Dec 6 tracker)"
+        "note": "Amazon 4-pack $79 ($20 off, MacRumors Dec 16 roundup), no end date. Walmart ~$80, Best Buy $85, Target $90 (Dec 6 tracker)"
       },
       "options": {
         "airtags-2": {
           "price": 79.0,
           "store": "Amazon",
-          "url": "https://www.koupon.ai/articles/deal-news/airtag-deals-december-11-2026",
-          "seen": "2026-12-17"
+          "url": "https://www.macrumors.com/2026/12/16/best-apple-deals-for-christmas/",
+          "seen": "2026-12-19"
         }
       }
     },
@@ -64,14 +64,14 @@
         "store": "Newegg",
         "url": "https://www.newegg.com/p/2FT-0008-004B9",
         "optionId": "ups-cp1500",
-        "note": "Sold and shipped by Newegg $359.95 plus $15 promo gift card (limited offer). Same $359.95 at CDW (was $399.95) and Best Buy; Walmart $359.95 is a CyberPower marketplace listing"
+        "note": "Sold and shipped by Newegg $359.95 plus $15 promo gift card (limited offer). Same $359.95 at CDW (was $399.95)"
       },
       "options": {
         "ups-cp1500": {
           "price": 359.95,
           "store": "Newegg",
           "url": "https://www.newegg.com/p/2FT-0008-004B9",
-          "seen": "2026-12-18"
+          "seen": "2026-12-19"
         }
       }
     },
@@ -88,7 +88,7 @@
           "price": 999.0,
           "store": "Article",
           "url": "https://havenly.com/products/groups/article-cooperbed-9341",
-          "seen": "2026-12-17"
+          "seen": "2026-12-19"
         }
       }
     }
