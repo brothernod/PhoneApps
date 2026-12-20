@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-19T09:20:00Z",
+  "checked": "2026-12-20T09:11:23Z",
   "items": {
     "heater": {
       "best": {
@@ -7,7 +7,7 @@
         "store": "P.C. Richard & Son",
         "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
         "optionId": "heater-hp10",
-        "note": "HP10 clearance $429.97 (was $579.99), limited quantities, in stock. HP1 $449.99 at Best Buy (save $210 off $659.99, no end date shown)"
+        "note": "HP10 clearance $429.97 (seen Dec 19, limited quantities). Dyson.com and Walmart HP10 $529.99, out of stock. HP1 $449.99 at Best Buy (was $659.99), Target HP1 $529.99"
       },
       "options": {
         "heater-hp1": {
@@ -30,14 +30,14 @@
         "store": "Bambu Lab",
         "url": "https://bambuhub.net/articles/bambu-christmas-new-year-sale-2026",
         "optionId": "printer-x2d",
-        "note": "Bambu US store Christmas & New Year sale: X2D AMS Combo $799 (reg $899), Dec 1 to Jan 5 (per BambuHub). Best Buy $899.99"
+        "note": "Bambu US store Christmas & New Year sale: X2D AMS Combo $799 (reg $899), through Jan 5 (per BambuHub). Best Buy $899.99"
       },
       "options": {
         "printer-x2d": {
           "price": 799.0,
           "store": "Bambu Lab",
           "url": "https://bambuhub.net/articles/bambu-christmas-new-year-sale-2026",
-          "seen": "2026-12-19"
+          "seen": "2026-12-20"
         }
       }
     },
@@ -47,7 +47,7 @@
         "store": "Amazon",
         "url": "https://www.macrumors.com/2026/12/16/best-apple-deals-for-christmas/",
         "optionId": "airtags-2",
-        "note": "Amazon 4-pack $79 ($20 off, MacRumors Dec 16 roundup), no end date. Walmart ~$80, Best Buy $85, Target $90 (Dec 6 tracker)"
+        "note": "Amazon 4-pack $79 to $79.99 ($20 off; MacRumors Dec 16, AppleInsider Dec 10), no end date. Walmart ~$80, Best Buy $85"
       },
       "options": {
         "airtags-2": {
@@ -64,14 +64,14 @@
         "store": "Newegg",
         "url": "https://www.newegg.com/p/2FT-0008-004B9",
         "optionId": "ups-cp1500",
-        "note": "Sold and shipped by Newegg $359.95 plus $15 promo gift card (limited offer). Same $359.95 at CDW (was $399.95)"
+        "note": "Sold and shipped by Newegg $359.95 plus $15 promo gift card (limited offer). Same $359.95 at CDW (was $399.95) and Adorama"
       },
       "options": {
         "ups-cp1500": {
           "price": 359.95,
           "store": "Newegg",
           "url": "https://www.newegg.com/p/2FT-0008-004B9",
-          "seen": "2026-12-19"
+          "seen": "2026-12-20"
         }
       }
     },
