@@ -631,6 +631,10 @@
   .wtb.s-done b{color:#1E8A55}
   .wtb.s-lock b{font-size:16px}
   .wtb.s-future{opacity:.5}
+  .wtb.s-catch{background:#fff;box-shadow:inset 0 0 0 2.5px var(--tc),0 3px 0 rgba(91,42,110,.12)} /* v1.70: a race to catch up on */
+  .wtb.s-catch b{color:var(--tc)}
+  .wtb.s-catch small{color:var(--ink);font-weight:900}
+  .wtb.s-catch:active{transform:translateY(2px)}
   .wday.later .wdl{opacity:.55}
   /* Wild play: map chips and the swap bar above the board */
   .wtop{width:min(94vw,58vh,520px);display:flex;align-items:center;gap:8px;margin:-4px 0 8px}
@@ -882,6 +886,10 @@
   .zct.s-done{background:#DDF8EA;color:#1E7A4C;box-shadow:inset 0 0 0 2px #3FD98B}
   .zct.s-closed,.zct.s-missed{opacity:.55}
   .zlate{margin-top:7px;padding:5px 10px;border-radius:12px;background:#FFF1C9;font-weight:900;font-size:13.5px}
+  /* the grace period (v1.70): races to catch up on, and when the final comes */
+  .zlate.zcatch{box-shadow:inset 0 0 0 2px #FFB443}
+  .zcchip{padding:4px 9px;border-radius:12px;background:#FFF1C9;box-shadow:inset 0 0 0 2px #FFB443;font-weight:900;font-size:13.5px;white-space:nowrap}
+  .zlate.zwait{background:#E5FAEF;color:#1E5F3F;font-size:13px;line-height:1.3}
   .zser{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:7px;font-weight:800;font-size:13px;color:var(--ink-soft)}
   .zser span{white-space:nowrap}
   /* the Zoomies screen */
@@ -895,6 +903,10 @@
   .zpz .zhs{color:#8A5A00}
   .zprize .cta{display:block;width:100%;margin-top:8px;padding:11px;border-radius:16px;font-weight:900;font-size:16px;color:#fff;background:linear-gradient(90deg,var(--pink),var(--purple))}
   .zprize .cta.alt{background:#F3EAF6;color:var(--ink)}
+  .zprize .zcatchbox{margin:8px 0 2px;padding:8px 12px;border-radius:16px;background:#FFF1C9;text-align:left;box-shadow:inset 0 0 0 2px #FFB443}
+  .zprize .zcatchbox b{display:block;font-weight:900;font-size:15.5px}
+  .zprize .zcatchbox small{display:block;font-weight:800;font-size:12.5px;line-height:1.3;color:var(--ink-soft)}
+  .zprize .zfinal{color:#8A5A00;font-weight:800}
   /* the takeover */
   .zibg{background:radial-gradient(circle at 50% 42%,#FFF6FB 0,#FFE7A8 30%,#FF9F45 70%,#2B1830 100%)}
   .zibg .wburst{background:repeating-conic-gradient(from 0deg,rgba(43,24,48,.28) 0 10deg,rgba(255,255,255,.35) 10deg 20deg)}
@@ -909,6 +921,7 @@
   .zintro .wikick{color:#2B1830}
   .zrules{margin:2px 0 8px 18px;text-align:left;font-weight:700;color:var(--ink-soft);line-height:1.35;font-size:14.5px}
   .zrules li{margin:3px 0}.zrules b{color:var(--ink)}
+  .zicatch{margin:0 0 8px;padding:6px 10px;border-radius:12px;background:#FFF1C9;font-weight:800;font-size:15px;box-shadow:inset 0 0 0 2px #FFB443}
   .zpawt{display:grid!important;place-items:center;background:#FFE7A8!important}
   .zpawt svg{position:static!important;width:62%;height:62%}
   .wintro.still .zflagd{animation:none}
@@ -954,6 +967,18 @@
   .zsizes span{display:flex;flex-direction:column;padding:6px 12px;border-radius:14px;background:#F3EAF6;font-weight:800;font-size:12px;color:var(--ink-soft)}
   .zsizes b{font-size:18px;color:var(--ink)}
   .zbalnote{background:#FFF1C9;border-radius:14px;padding:8px 10px}
+  /* catch-ups (v1.70): the tag, the start sheet's note, the pop-up */
+  .zcu{display:inline-block;vertical-align:2px;margin-left:2px;padding:1px 8px 2px;border-radius:999px;background:#FF9F45;color:#fff;font-size:12px;font-weight:900;letter-spacing:.2px}
+  .zcunote{background:#FFF6E0;border-radius:14px;padding:8px 10px;box-shadow:inset 0 0 0 2px #FFD58A}
+  .zcunote .ic{height:1em;width:1em;vertical-align:-.15em}
+  .zcgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}
+  .zcd{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:54px;padding:5px 6px;border-radius:14px;background:#F3EAF6}
+  .zcd b{font-weight:900;font-size:13px}
+  .zcd i{display:flex;gap:2px;font-style:normal}
+  .zcd em{font-style:normal;font-size:15px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px var(--tc)}
+  .zcpot{font-weight:900;color:#8A5A00;background:#FFF4D1;border-radius:14px;padding:7px 10px}
+  .zcpot .ic{height:1.05em;width:1.05em;vertical-align:-.18em}
+  .sheet p.zcfin,.sheet p.zprov{font-size:13.5px;font-weight:800;color:#8A5A00}
   .ztime{font-size:46px;font-weight:900;letter-spacing:-1px;line-height:1.05;margin:4px 0;font-variant-numeric:tabular-nums}
   .zsplits{display:flex;gap:6px;justify-content:center;margin:4px 0 6px}
   .zsplits span{flex:1;display:flex;flex-direction:column;padding:6px 4px;border-radius:14px;background:#F3EAF6;min-width:0}
@@ -972,6 +997,15 @@
   .zpd.me{box-shadow:inset 0 0 0 2px var(--pink)}
   .zplain{text-align:left;margin:8px 0}
   .zplain .crow{animation:none}
+  /* results since v1.70: catch-ups, coin fixes, results that can still change */
+  .crow small.zculine{color:#B5530C}
+  .crow small.zfix{color:#A3214D}
+  .crow small.zprov{color:#8A5A00}
+  .zres.zneg .ctop span{color:#D14B4B}
+  .zback{margin:4px 0 2px;text-align:center}
+  .zback b{display:block;font-size:30px;font-weight:900;color:#D14B4B;line-height:1.1}
+  .zback b .ic{height:.85em;width:.85em;vertical-align:-.1em}
+  .zback small{display:block;font-weight:800;font-size:13px;color:var(--ink-soft)}
   /* the final's champions podium (v1.65) */
   .zchamps{display:flex;flex-direction:column;gap:10px;margin:4px 0 8px}
   .zchamp{position:relative;border-radius:20px;padding:10px 12px 10px;background:linear-gradient(180deg,#FFF6D8,#FFE7A8);box-shadow:inset 0 0 0 3px var(--tc),0 4px 0 rgba(43,24,48,.12);text-align:center;overflow:hidden}
@@ -1066,9 +1100,11 @@
   .zfh span{text-transform:none;letter-spacing:0;color:#B5530C}
   .zfday{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid #F1E6F7;font-weight:800;font-size:14px}
   .zfday>b{width:34px;flex:none}
-  .zfday .rhead{width:32px;height:32px}
+  .zfday .rhead{width:32px;height:32px;flex:none} /* v1.70: flex:none, or .zfday span stretched the head (it is a span too) */
   .zfday span{flex:1;min-width:0}
   .zfser{margin-top:8px;padding:8px 10px;border-radius:14px;background:#FFF4D9;font-weight:800;font-size:14px}
+  .zfday.zhid{color:var(--ink-soft)} /* v1.70: a day to catch up on: who finished, no time */
+  .zfprov{font-style:normal;font-size:12px;font-weight:900;color:#8A5A00;background:#FFF1C9;border-radius:999px;padding:1px 7px;white-space:nowrap}
   .zpawbig{width:110px;height:110px;margin:0 auto;border-radius:24px;background:#FFE7A8;position:relative}
   .zpawbig svg{position:absolute;left:15%;top:15%;width:70%;height:70%}
 

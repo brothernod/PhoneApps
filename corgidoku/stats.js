@@ -98,7 +98,8 @@ export const fitOf = (worn = {}) => Object.fromEntries(FIT.filter((s) => worn[s]
 // autoPaws, relaxed, worn, v, flips, flipsEst, partial, zoom }. Unknown fields are left out.
 // A Zoomies run (v1.65, k 'zoom') is one entry for its 3 laps: t = total seconds, n = the last lap's size,
 // st = the 3 laps' steps added up, and g.zoom = { tt (total, tenths), sp (each lap, tenths), sh (spin-outs;
-// m = sh), ns (the 3 sizes), bal (ballast tenths sat out, 0 when off) }.
+// m = sh), ns (the 3 sizes), bal (ballast tenths sat out, 0 when off), cu (v1.70: a catch-up, raced after its
+// own day; only set when true) }.
 export function solveEntry(g) {
   const ct = newCounts(g.ct), e = { id: g.pid, k: kindOfPid(g.pid, g.solvedAt), md: modeOfPid(g.pid) };
   const d = dateOf(g.pid); if (d) e.d = d;
@@ -113,7 +114,7 @@ export function solveEntry(g) {
   e.v = g.v;
   if (g.flips != null) { e.fl = g.flips; if (g.flipsEst) e.fe = 1; }
   if (g.partial) e.ps = 1; // started before v1.53: the counters missed the moves made before the update
-  if (g.zoom) { const z = g.zoom; e.tt = z.tt; e.sp = z.sp; e.sh = z.sh; e.m = z.sh; e.ns = z.ns; e.bal = z.bal || 0; }
+  if (g.zoom) { const z = g.zoom; e.tt = z.tt; e.sp = z.sp; e.sh = z.sh; e.m = z.sh; e.ns = z.ns; e.bal = z.bal || 0; if (z.cu) e.cu = 1; }
   return e;
 }
 

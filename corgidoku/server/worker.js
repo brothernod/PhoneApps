@@ -22,9 +22,12 @@
 //   POST /admin/rename { pid, name } / /admin/remove { pid }   Bearer ADMIN
 //   GET  /admin/zoom / POST /admin/zoom { from }   Bearer ADMIN   Zoomies ballast: on from a date, or off (null)
 //
-// Zoomies Week (v1.65): runs (z:, hz:, xz: ids) post like any solve. While the asker's today is Dec 14-27,
-// /boards adds `zoom` (board.js zoomBoard): each day's race per mode, blind until you finish or 3 am, the
+// Zoomies Week (v1.65): runs (z:, hz:, xz: ids) post like any solve. While the asker's today is Dec 14 to
+// Jan 1 (Dec 27 before v1.70), /boards adds `zoom` (board.js zoomBoard): each day's race per mode, the
 // best-of-7 series, and the asker's ballast for today. One extra query for the week's 21 run ids.
+// The grace period (v1.70): a missed run can be raced until Fri Dec 25 (finished by 3 am Dec 26) and counts for
+// its own date. A day you haven't raced stays blind until you do or the week is over; the week is over once
+// everyone who raced has run all 21, or at 3 am Dec 26.
 import { assemble, summarize, cleanEntry, cleanFit, cleanName, cleanClimbs, zoomBoard, zoomIds, zoomShown, BOARD_MODES, DAILY_PRE } from './board.js';
 
 const MAX_PLAYERS = 30;
@@ -148,8 +151,9 @@ async function boards(url, env, h, me) {
     // The asker's local time decides what's final (3 am); without it, midday on their today.
     const nq = url.searchParams.get('now') || '', now = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(nq) && nq.slice(0, 10) === today ? nq.slice(0, 16) : `${today}T12:00`;
     const ids = zoomIds();
-    const runs = (await env.DB.prepare(`SELECT uid, e FROM solves WHERE id IN (${ids.map(() => '?').join(', ')}) AND pass = 1`).bind(...ids).all()).results;
-    out.zoom = zoomBoard(runs.filter((r) => byUid.has(r.uid)).map((r) => ({ p: byUid.get(r.uid), e: parse(r.e) })), me.pid, now, await setting(env, 'zoom_ballast_from'));
+    // v1.70: in the order the board got them (posted), for the grace period's early end.
+    const runs = (await env.DB.prepare(`SELECT uid, e, posted FROM solves WHERE id IN (${ids.map(() => '?').join(', ')}) AND pass = 1 ORDER BY posted, rowid`).bind(...ids).all()).results;
+    out.zoom = zoomBoard(runs.filter((r) => byUid.has(r.uid)).map((r) => ({ p: byUid.get(r.uid), e: parse(r.e), posted: r.posted })), me.pid, now, await setting(env, 'zoom_ballast_from'));
   }
   return json(h, 200, out);
 }

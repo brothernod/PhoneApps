@@ -36,7 +36,8 @@ const browser = await chromium.launch({ executablePath: arg('chrome', '/usr/bin/
 const errors = [];
 // seenZoom and thanks: Zoomies Week (Dec 14-20) and Halina's special delivery (v1.67; a blank name is Halina) would
 // open their takeovers over the test's taps. tools/zoom.pw.mjs and tools/thanks.pw.mjs cover those.
-const base = (extra = {}) => ({ weekHi: '9999-12-31', seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, seenZoom: true, thanks: { 'cord-2026': '2026-12-14' }, shopV: 3, coins: 500, settings: { mode: 'cozy', timer: true }, progress: {}, paid: {}, summits: {}, uid: '0123456789abcdef', ...extra });
+// zoomCatchHi (v1.70): the once-a-day Zoomies catch-up pop-up, which would open over the first tap until Dec 25.
+const base = (extra = {}) => ({ weekHi: '9999-12-31', zoomCatchHi: '9999-12-31', seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, seenZoom: true, thanks: { 'cord-2026': '2026-12-14' }, shopV: 3, coins: 500, settings: { mode: 'cozy', timer: true }, progress: {}, paid: {}, summits: {}, uid: '0123456789abcdef', ...extra });
 const E = (id, k, o) => ({ id, k, md: 'cozy', n: 6, st: 14, t: 150, m: 0, sl: 0, sa: 0, tp: 30, cp: 6, pw: 14, pwb: 2, un: 1, pwx: 2, pxb: 1, pwr: 2, ap: 1, rx: 0, fit: { head: 'pirate' }, v: '1.58', ...o });
 // Jonathan's log: 3 solves that post, a backfilled one and a Wild one that don't.
 const JLOG = [

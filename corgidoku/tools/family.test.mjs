@@ -213,9 +213,9 @@ await ok('the stored summaries give the same boards as working them out from eve
   const got = (await call(`/boards?today=${TODAY}`, { key: hal.key })).j.boards;
   assert.deepEqual(got, JSON.parse(JSON.stringify(want)));
 });
-await ok('Zoomies: runs post (bad ones refused), and /boards adds the race while today is Dec 14-27', async () => {
+await ok('Zoomies: runs post (bad ones refused), and /boards adds the race while today is Dec 14 to Jan 1', async () => {
   const good = [RUN('hard', '2026-12-14', 6012), RUN('cozy', '2026-12-14', 2500, { sh: 1 }), RUN('hard', '2026-12-15', 5000)];
-  const bad = [RUN('hard', '2026-12-16', 6012, { sp: [1, 2, 3] }), RUN('hard', '2026-12-16', 6012, { at: '2026-12-20T09:00:00Z' }), RUN('hard', '2026-12-21', 6012)];
+  const bad = [RUN('hard', '2026-12-16', 6012, { sp: [1, 2, 3] }), RUN('hard', '2026-12-16', 6012, { at: '2026-12-27T09:00:00Z' }), RUN('hard', '2026-12-21', 6012)];
   const r = await call('/sync', { key: hal.key, body: { entries: [...good, ...bad] } });
   assert.deepEqual([r.j.added, r.j.skipped], [3, 3]);
   // v1.65: the refused ones come back as the app's sent keys (id#pass), so the phone keeps them queued.
@@ -240,8 +240,9 @@ await ok('Zoomies: runs post (bad ones refused), and /boards adds the race while
   assert.equal(wed.ballast.hard, 0, 'ballast is off');
   // A clock string from another day is ignored (midday on the asker's today instead).
   assert.equal((await call('/boards?today=2026-12-16&now=2026-12-30T08:00', { key: hal.key })).j.zoom.days[1].final, 1);
-  // Dec 28: the Family card's over.
-  assert.equal((await call('/boards?today=2026-12-28', { key: hal.key })).j.zoom, undefined);
+  // Jan 2 (Dec 28 before v1.70): the Family card's over.
+  assert.ok((await call('/boards?today=2026-12-28', { key: hal.key })).j.zoom, 'v1.70: still shown after Dec 27');
+  assert.equal((await call('/boards?today=2027-01-02', { key: hal.key })).j.zoom, undefined);
 });
 await ok('Zoomies: the admin ballast switch (needs the token), and the asker\'s ballast', async () => {
   assert.equal((await call('/admin/zoom', { key: hal.key, body: { from: '2026-12-16' } })).status, 401);
@@ -254,6 +255,41 @@ await ok('Zoomies: the admin ballast switch (needs the token), and the asker\'s 
   assert.equal((await call('/boards?today=2026-12-16&now=2026-12-16T08:00', { key: jon.key })).j.zoom.ballast.hard, 0);
   assert.equal((await call('/admin/zoom', { key: 'admin-test-token', body: { from: null } })).j.from, null);
   assert.equal((await call('/boards?today=2026-12-16&now=2026-12-16T08:00', { key: hal.key })).j.zoom.ballast.hard, 0, 'off again');
+});
+await ok('Zoomies grace (v1.70): a catch-up days later counts for its date, hidden until you race it; the early end', async () => {
+  // Dec 22: Jonathan never ran Monday's Cozy (Halina won it alone). It's hidden from him; then he catches up.
+  let b = (await call('/boards?today=2026-12-22&now=2026-12-22T09:00', { key: jon.key })).j.zoom;
+  assert.ok(!b.over && !b.early);
+  assert.deepEqual(b.grace, { until: '2026-12-25', close: '2026-12-26T03:00' });
+  const c0 = b.days[0].modes.cozy;
+  assert.ok(c0.rows.length === 1 && c0.rows.every((x) => x.hid && x.t === undefined), 'hidden from Jonathan: he can still catch up');
+  assert.deepEqual([c0.final, c0.closed, c0.fixed], [0, 1, 0]);
+  assert.equal((await call('/sync', { key: jon.key, body: { entries: [RUN('cozy', '2026-12-14', 2600, { at: '2026-12-22T15:00:00.000Z', cu: 1 })] } })).j.added, 1);
+  b = (await call('/boards?today=2026-12-22&now=2026-12-22T10:00', { key: jon.key })).j.zoom;
+  const c = b.days[0].modes.cozy;
+  assert.deepEqual(c.rows.map((x) => [x.p, x.t, x.cu | 0]), [[hal.pid, 2500, 0], [jon.pid, 2600, 1]], 'his catch-up, marked, behind hers');
+  assert.deepEqual([c.final, c.fixed, c.winners], [1, 1, [hal.pid]]);
+  assert.deepEqual(b.racers.map((x) => [x.p, x.n]).sort(), [[hal.pid, 3], [jon.pid, 3]].sort());
+  // A run finished after the grace is refused.
+  assert.deepEqual((await call('/sync', { key: jon.key, body: { entries: [RUN('cozy', '2026-12-15', 2600, { at: '2026-12-26T16:00:00.000Z' })] } })).j.refused, ['z:2026-12-15#1']);
+  // Both run the rest (18 each): the week ends early, on Dec 23.
+  const ran = ['hard:2026-12-14', 'cozy:2026-12-14', 'hard:2026-12-15'];
+  const rest = (tt) => zoomDays().flatMap((d) => ['cozy', 'hard', 'extreme'].map((md) => [d, md])).filter(([d, md]) => !ran.includes(`${md}:${d}`)).map(([d, md]) => RUN(md, d, tt, { at: '2026-12-23T14:00:00.000Z', cu: 1 }));
+  assert.equal((await call('/sync', { key: hal.key, body: { entries: rest(9000) } })).j.added, 18);
+  b = (await call('/boards?today=2026-12-23&now=2026-12-23T09:30', { key: hal.key })).j.zoom;
+  assert.ok(!b.over, 'Jonathan still has 18 to go');
+  assert.equal((await call('/sync', { key: jon.key, body: { entries: rest(8000) } })).j.added, 18);
+  b = (await call('/boards?today=2026-12-23&now=2026-12-23T10:00', { key: hal.key })).j.zoom;
+  assert.ok(b.over && b.early, 'both done: over');
+  assert.deepEqual(b.series.extreme.champions, [jon.pid]);
+  assert.ok(b.series.extreme.rows[0].total > 0, 'totals once it\'s over');
+  // Someone new posting after that doesn't reopen it.
+  const marc = (await call('/join', { body: { code: 'cheddar-test-code', uid: uid(5), name: 'Marc' } })).j;
+  assert.equal((await call('/sync', { key: marc.key, body: { entries: [RUN('cozy', '2026-12-20', 3000, { at: '2026-12-23T15:00:00.000Z', cu: 1 })] } })).j.added, 1);
+  b = (await call('/boards?today=2026-12-23&now=2026-12-23T11:00', { key: marc.key })).j.zoom;
+  assert.ok(b.over && b.early);
+  assert.ok(!b.days[6].modes.cozy.rows.some((x) => x.p === marc.pid), 'his run is left out');
+  assert.equal((await call('/admin/remove', { key: 'admin-test-token', body: { pid: marc.pid } })).j.removed, 'Marc');
 });
 await ok('climbs (v1.64): stored per player, replaced whole, bad Climbs dropped, shown on /boards', async () => {
   const xc = { n: 3, d0: '2026-12-01', d: [0, null, 2], p: 1, h: 3 };
@@ -282,7 +318,7 @@ await ok('rename: follows Your name, unique', async () => {
 await ok('admin: needs the token; lists, renames and removes', async () => {
   assert.equal((await call('/admin/players', { key: hal.key })).status, 401);
   const l = await call('/admin/players', { key: 'admin-test-token' });
-  assert.deepEqual(l.j.players.map((p) => [p.name, p.solves]), [['Halina', HAL.length + 1 + 3 + 1], ['JON', JON.length + 2]]); // + the re-climb, 3 runs and the climbs test's hold
+  assert.deepEqual(l.j.players.map((p) => [p.name, p.solves]), [['Halina', HAL.length + 1 + 21 + 1], ['JON', JON.length + 21]]); // + the re-climb, 21 runs (v1.70's grace test runs the rest) and the climbs test's hold
   assert.equal((await call('/admin/rename', { key: 'admin-test-token', body: { pid: jon.pid, name: 'Jonathan' } })).j.name, 'Jonathan');
   assert.equal((await call('/admin/remove', { key: 'admin-test-token', body: { pid: jon.pid } })).j.removed, 'Jonathan');
   assert.equal((await call('/boards', { key: jon.key })).status, 401, 'a removed key stops working');

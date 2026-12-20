@@ -23,7 +23,8 @@ const errors = [];
 const solved = (m = 0) => ({ solved: true, solvedAt: '2026-12-01', mistakes: m, cells: '', best: 60 });
 // seenZoom and thanks: Zoomies Week (Dec 14-20) and Halina's special delivery (v1.67; a blank name is Halina) would
 // open their takeovers over the test's taps. tools/zoom.pw.mjs and tools/thanks.pw.mjs cover those.
-const base = (extra = {}) => ({ weekHi: '9999-12-31', seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, seenZoom: true, thanks: { 'cord-2026': '2026-12-14' }, shopV: 3, coins: 500, scenes: ['lawn', 'beach', 'ocean', 'autumn', 'lava', 'snowy', 'night', 'aurora', 'canyon', 'clouds', 'space'], frames: [], settings: { mode: 'extreme', timer: false }, progress: {}, paid: {}, summits: {}, ...extra });
+// zoomCatchHi (v1.70): the once-a-day Zoomies catch-up pop-up, which would open over the first tap until Dec 25.
+const base = (extra = {}) => ({ weekHi: '9999-12-31', zoomCatchHi: '9999-12-31', seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, seenZoom: true, thanks: { 'cord-2026': '2026-12-14' }, shopV: 3, coins: 500, scenes: ['lawn', 'beach', 'ocean', 'autumn', 'lava', 'snowy', 'night', 'aurora', 'canyon', 'clouds', 'space'], frames: [], settings: { mode: 'extreme', timer: false }, progress: {}, paid: {}, summits: {}, ...extra });
 
 async function open(store, player = null) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });

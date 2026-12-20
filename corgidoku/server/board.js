@@ -10,7 +10,11 @@ import { modeOfPid, kindOfPid } from '../stats.js';
 
 export const BOARD_MODES = ['cozy', 'hard', 'extreme'];
 // Zoomies Week (v1.65): the week, the run ids and when the Family view shows it.
-export const ZOOM_START = '2026-12-14', ZOOM_END = '2026-12-20', ZOOM_SHOW_END = '2026-12-27';
+// The grace period (v1.70, Jonathan, 2026-12-20, with Halina out of town): any run of the week can still be
+// raced until Fri Dec 25 (finished by 3 am Dec 26) and counts for its own date; results and payouts update as
+// catch-ups come in. The week ends once everyone who raced has run all 21, or when the grace runs out. The
+// board shows the race 5 days longer too (to Jan 1, was Dec 27).
+export const ZOOM_START = '2026-12-14', ZOOM_END = '2026-12-20', ZOOM_GRACE = '2026-12-25', ZOOM_SHOW_END = '2027-01-01';
 export const ZOOM_PRE = { cozy: 'z', hard: 'hz', extreme: 'xz' };
 const nextDay = (iso) => new Date(Date.parse(iso + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
 export const zoomDays = () => { const out = []; for (let d = ZOOM_START; d <= ZOOM_END; d = nextDay(d)) out.push(d); return out; };
@@ -63,19 +67,21 @@ export function cleanEntry(x) {
 
 // A Zoomies Week run (v1.65): k 'zoom', one entry for its 3 laps. t = total seconds, tt = total tenths,
 // sp = each lap in tenths (they add up to tt), sh = spin-outs (m = sh), ns = the laps' sizes, bal = ballast
-// tenths the phone sat out (in tt). It must have finished between the run's date and 3 am the next morning,
-// local time: in UTC that's from D-1 10:00 (UTC+14) to D+1 15:00 (UTC-12).
+// tenths the phone sat out (in tt), cu = a catch-up (v1.70: started after its day, or finished after its
+// 3 am). It must have finished between the run's date and 3 am after the last catch-up day (v1.70; it was 3 am
+// the next morning), local time: in UTC that's from D-1 10:00 (UTC+14) to Dec 26 15:00 (UTC-12).
 const tenths = (x) => int(x, 0, 8640000);
 export function cleanRun(x, id, md, key) {
   if (!DATE_RE.test(key) || key < ZOOM_START || key > ZOOM_END || x.k !== 'zoom' || x.pass !== 1) return null;
   if (typeof x.at !== 'string' || x.at.length < 10 || x.at.length > 30 || Number.isNaN(Date.parse(x.at))) return null;
-  const at = Date.parse(x.at), day = Date.parse(key + 'T00:00:00Z');
-  if (at < day - 14 * 36e5 || at > day + (24 + 3 + 12) * 36e5) return null;
+  const at = Date.parse(x.at), day = Date.parse(key + 'T00:00:00Z'), last = Date.parse(ZOOM_GRACE + 'T00:00:00Z');
+  if (at < day - 14 * 36e5 || at > last + (24 + 3 + 12) * 36e5) return null;
   if (!tenths(x.tt) || !int(x.t, 0, 864000) || Math.abs(x.t * 10 - x.tt) > 10) return null;
   if (!Array.isArray(x.sp) || x.sp.length !== 3 || !x.sp.every(tenths) || Math.abs(x.sp.reduce((a, b) => a + b, 0) - x.tt) > 3) return null;
   if (!Array.isArray(x.ns) || x.ns.length !== 3 || !x.ns.every((n) => int(n, 4, 10)) || x.n !== x.ns[2]) return null;
   if (!int(x.sh, 0, 9999) || (x.bal != null && !int(x.bal, 0, x.tt))) return null;
   const e = { id, k: 'zoom', md, d: key, at: x.at, n: x.n, t: x.t, tt: x.tt, sp: x.sp, sh: x.sh, m: x.sh, ns: x.ns, bal: x.bal | 0, pass: 1 };
+  if (x.cu) e.cu = 1;
   if (int(x.st, 0, 9999)) e.st = x.st;
   e.fit = cleanFit(x.fit);
   if (typeof x.v === 'string' && x.v.length <= 10) e.v = x.v;
@@ -166,22 +172,45 @@ export function buildBoards(logs, me, today) {
 }
 
 // ---------- Zoomies Week (v1.65, claude/corgidoku-zoomies-week.md) ----------
-// The race board for one asker. runs: [{ p, e }], every posted run of the week (first passes); me = the asker's
-// pid; now = the asker's local time 'YYYY-MM-DDTHH:MM' (a day's results are final at 3 am the next morning);
+// The race board for one asker. runs: [{ p, e, posted }], every posted run of the week (first passes; posted =
+// when the board got it, v1.70); me = the asker's pid; now = the asker's local time 'YYYY-MM-DDTHH:MM';
 // ballastFrom = the first date ballast applies ('YYYY-MM-DD'), or null when it's off.
 //   - A day's race per mode: the lowest time wins (tenths; an exact tie is a shared win; a lone finisher wins).
 //     Times are raw time (tt minus the ballast the phone sat out) plus the ballast that day's racer owed, so a
 //     phone that started offline without its ballast still pays it.
-//   - Blind: rows show who finished, but no times, until the asker has finished that run or it's final.
+//   - A day's results come out at 3 am the next morning (closed: the phones pay then). With the grace period
+//     (v1.70) they can still change after that, since a catch-up run counts for its own date. A day's race is
+//     fixed once everyone who has raced this week has run it (two racers at least), or the week is over.
+//   - Over: everyone who has raced has run all 21 (two racers at least; Jonathan, 2026-12-20: "The event ends
+//     when both Halina and I are done with all the races"), or it's 3 am after the last catch-up day. Runs the
+//     board got after an early end are left out, so a late arrival can't reopen a finished week.
+//   - Blind: rows show who finished, but no times, until the asker has finished that run or the week is over
+//     (v1.70: a day you haven't raced stays hidden after its 3 am too, since you can still catch up on it).
 //   - Ballast (when on): yesterday's lone winner in a mode carries half their winning margin, on raw times,
 //     as a delay split over the 3 laps (the app fades each board in over its share).
-//   - The series per mode: daily wins over final days; the champion has the most wins, then the lower total
-//     time over the days all of them finished, else they share it. Champions once Sunday's results are final.
+//   - The series per mode: daily wins over closed days; the champion has the most wins, then the lower total
+//     time over the days all of them finished, else they share it. Champions once the week is over.
+// Phones on v1.65-v1.69 read `final` as "the results are out" and pay once: it keeps that meaning on a day the
+// asker can see, and is 0 on a hidden one (they'd draw it as a result otherwise).
 export const zoomDeadline = (date) => `${nextDay(date)}T03:00`;
+export const ZOOM_CLOSE = zoomDeadline(ZOOM_GRACE); // '2026-12-26T03:00': the last catch-up must be finished by then
 export function zoomBoard(runs, me, now, ballastFrom = null) {
   now = String(now || '');
-  const today = now.slice(0, 10), days = zoomDays(), byDay = {};
-  for (const { p, e } of runs || []) if (e && e.k === 'zoom' && days.includes(e.d) && BOARD_MODES.includes(e.md)) ((byDay[`${e.d}:${e.md}`] ||= []).push({ p, e }));
+  const today = now.slice(0, 10), days = zoomDays(), total = days.length * BOARD_MODES.length;
+  // The week's runs in the order the board got them (then by finish time), up to the early end if there is one.
+  const list = (runs || []).filter((x) => x?.e && x.e.k === 'zoom' && days.includes(x.e.d) && BOARD_MODES.includes(x.e.md))
+    .map((x, i) => ({ p: x.p, e: x.e, o: String(x.posted || x.e.at || ''), i })).sort((a, b) => (a.o < b.o ? -1 : a.o > b.o ? 1 : a.i - b.i));
+  const have = {}, byDay = {};
+  let early = null;
+  for (const x of list) {
+    (have[x.p] ||= new Set()).add(`${x.e.d}:${x.e.md}`);
+    (byDay[`${x.e.d}:${x.e.md}`] ||= []).push({ p: x.p, e: x.e });
+    const ps = Object.keys(have);
+    if (ps.length >= 2 && ps.every((p) => have[p].size >= total)) { early = x.o; break; }
+  }
+  const racers = Object.keys(have).map(Number).sort((a, b) => a - b);
+  const over = now >= ZOOM_CLOSE || early != null;
+  const closedOn = (d) => over || now >= zoomDeadline(d);
   const memo = {};
   // One day's race in one mode, with ballast owed from the day before (recursive, memoized).
   const race = (d, md) => {
@@ -191,7 +220,7 @@ export function zoomBoard(runs, me, now, ballastFrom = null) {
     const owe = ballastFrom && prev && d >= ballastFrom ? race(prev, md).carry : {};
     const rows = (byDay[k] || []).map(({ p, e }) => {
       const raw = Math.max(0, (e.tt | 0) - (e.bal | 0)), need = owe[p] || 0;
-      return { p, t: raw + need, raw, bal: need, sh: e.sh | 0, sp: e.sp, at: e.at, fit: e.fit || {} };
+      return { p, t: raw + need, raw, bal: need, sh: e.sh | 0, sp: e.sp, at: e.at, fit: e.fit || {}, ...(e.cu ? { cu: 1 } : {}) };
     }).sort((a, b) => a.t - b.t || String(a.at).localeCompare(String(b.at)) || a.p - b.p);
     ranked(rows, (x) => x.t);
     const winners = rows.filter((x) => x.r === 1).map((x) => x.p), second = rows.find((x) => x.r > 1);
@@ -201,27 +230,33 @@ export function zoomBoard(runs, me, now, ballastFrom = null) {
     if (winners.length === 1 && second) carry[winners[0]] = Math.round(Math.max(0, second.raw - rows[0].raw) / 2);
     return (memo[k] = { rows, winners, margin, carry });
   };
-  const out = { days: [], series: {}, ballast: {}, ballastOn: ballastFrom || null, over: now >= zoomDeadline(ZOOM_END) };
+  // grace (v1.70): the last catch-up day and when everything closes; early: the week ended because every racer
+  // had run all 21; racers: who has raced, with how many of the 21 runs each has done (no times).
+  const out = { days: [], series: {}, ballast: {}, ballastOn: ballastFrom || null, over, early: early != null ? 1 : 0,
+    grace: { until: ZOOM_GRACE, close: ZOOM_CLOSE }, runs: total, racers: racers.map((p) => ({ p, n: have[p].size })) };
   for (const d of days) {
-    const final = now >= zoomDeadline(d), modes = {};
+    const closed = closedOn(d), modes = {};
     for (const md of BOARD_MODES) {
-      const r = race(d, md), mine = r.rows.some((x) => x.p === me);
-      if (final || mine) modes[md] = { final: final ? 1 : 0, mine: mine ? 1 : 0, rows: r.rows.map(({ at, ...x }) => x), winners: final ? r.winners : null, margin: final ? r.margin : null };
-      else modes[md] = { final: 0, mine: 0, rows: [...r.rows].sort((a, b) => a.p - b.p).map(({ p, fit }) => ({ p, fit, hid: 1 })) }; // no order that hints at times
+      const r = race(d, md), k = `${d}:${md}`, mine = r.rows.some((x) => x.p === me);
+      const fixed = over || (racers.length >= 2 && racers.every((p) => have[p].has(k)));
+      const flags = { closed: closed ? 1 : 0, fixed: fixed ? 1 : 0 };
+      if (mine || over) modes[md] = { final: closed ? 1 : 0, ...flags, mine: mine ? 1 : 0, rows: r.rows.map(({ at, ...x }) => x), winners: closed ? r.winners : null, margin: closed ? r.margin : null };
+      else modes[md] = { final: 0, ...flags, mine: 0, rows: [...r.rows].sort((a, b) => a.p - b.p).map(({ p, fit }) => ({ p, fit, hid: 1 })) }; // no order that hints at times
     }
-    out.days.push({ date: d, final: final ? 1 : 0, modes });
+    out.days.push({ date: d, final: closed ? 1 : 0, modes });
   }
   for (const md of BOARD_MODES) {
     const st = {};
     for (const d of days) {
-      if (now < zoomDeadline(d)) continue;
+      if (!closedOn(d)) continue;
       const r = race(d, md);
       for (const x of r.rows) { const s = (st[x.p] ||= { p: x.p, wins: 0, days: 0, total: 0, on: {} }); s.days++; s.total += x.t; s.on[d] = x.t; }
       for (const p of r.winners) st[p].wins++;
     }
-    const rows = Object.values(st).sort((a, b) => b.wins - a.wins || a.total - b.total || a.p - b.p);
+    // (Ties on wins sort by total time only once the week is over: the order would give it away before that.)
+    const rows = Object.values(st).sort((a, b) => b.wins - a.wins || (over ? a.total - b.total : 0) || a.p - b.p);
     let champions = null;
-    if (out.over && rows.length) {
+    if (over && rows.length) {
       const top = rows.filter((x) => x.wins === rows[0].wins);
       // Tiebreak: total time over the days every tied racer finished.
       const both = days.filter((d) => top.every((x) => x.on[d] != null));
@@ -229,7 +264,9 @@ export function zoomBoard(runs, me, now, ballastFrom = null) {
       const best = both.length ? Math.min(...top.map(tot)) : null;
       champions = (both.length ? top.filter((x) => tot(x) === best) : top).map((x) => x.p);
     }
-    out.series[md] = { rows: rows.map(({ on, ...x }) => x), champions };
+    // Total times only once the week is over (v1.70): before that they'd give away a time on a day the asker
+    // can still catch up on.
+    out.series[md] = { rows: rows.map(({ on, total: tt, ...x }) => (over ? { ...x, total: tt } : x)), champions };
     out.ballast[md] = ballastFrom && today >= ballastFrom && days.includes(today) && today > ZOOM_START ? race(days[days.indexOf(today) - 1], md).carry[me] || 0 : 0;
   }
   return out;

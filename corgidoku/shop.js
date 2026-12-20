@@ -145,10 +145,16 @@ export function wildCount(db, tier) {
 // ---------- Zoomies Week (v1.65, claude/corgidoku-zoomies-week.md) ----------
 // Mon 2026-12-14 to Sun 2026-12-20, grown-ups only. Each day has three runs (Cozy, Hard, Extreme): 3 boards
 // (laps) on one clock, the same boards for everyone, raced on the family board. Ids z:<date>, hz:<date>,
-// xz:<date>. A run starts only on its own date (the phone's local date); one started before midnight can
-// be finished until 3 am and counts for its date; each day's results are final at 3 am. No catch-up.
+// xz:<date>. Each day's results come out at 3 am the next morning.
+// The grace period (v1.70, Jonathan, 2026-12-20, with Halina out of town): "Let's add a 5 day grace period to
+// the race week. Halina can go back and race any event she missed and it will refactor the results and
+// payouts. I'm okay with you taking coins from my bank. The event ends when both Halina and I are done with
+// all the races." So a run that wasn't finished on its day can still be started (or finished) until Fri Dec 25,
+// 11:59 pm (finished by 3 am Dec 26), and counts for its own date; the payouts are redone as catch-ups come in,
+// which can take coins back (zoomSettle). Before v1.70 a run had to start on its date. The week ends when
+// everyone who raced has run all 21 (the family board says so), or at 3 am Dec 26.
 // "now" below is the phone's local time as 'YYYY-MM-DDTHH:MM[:SS]'.
-export const ZOOM = { start: '2026-12-14', end: '2026-12-20', final: '2026-12-21', cardEnd: '2026-12-27', ends: 'Sun Dec 20, 11:59 pm', endsShort: 'Sun Dec 20', graceH: 3 };
+export const ZOOM = { start: '2026-12-14', end: '2026-12-20', grace: '2026-12-25', cardEnd: '2027-01-01', ends: 'Sun Dec 20, 11:59 pm', endsShort: 'Sun Dec 20', graceEnds: 'Fri Dec 25, 11:59 pm', graceShort: 'Fri Dec 25', graceH: 3 };
 export const ZOOM_MODES = [
   { id: 'cozy', pre: 'z', name: 'Cozy', label: '🌈 Cozy', color: '#FF5FA8', paw: 'zoomcozy', helm: 'zhelm-cozy' },
   { id: 'hard', pre: 'hz', name: 'Hard', label: '🔥 Hard', color: '#FF9F45', paw: 'zoomhard', helm: 'zhelm-hard' },
@@ -161,32 +167,46 @@ const nextDay = (iso) => new Date(Date.parse(iso + 'T00:00:00Z') + 864e5).toISOS
 export const zoomMode = (id) => ZOOM_MODES.find((m) => m.id === id || m.pre === id) || null;
 export const zoomPid = (md, date) => `${zoomMode(md).pre}:${date}`;
 export const zoomDates = () => { const out = []; for (let d = ZOOM.start; d <= ZOOM.end; d = nextDay(d)) out.push(d); return out; };
-// A run for `date` can be finished until this local time (3 am the next morning); its results are final then.
+// A day's results come out at this local time (3 am the next morning): the phones pay then. Before v1.70 it
+// was also the last moment a run of that day could be finished.
 export const zoomDeadline = (date) => `${nextDay(date)}T0${ZOOM.graceH}:00`;
 export const zoomFinal = (date, now) => String(now) >= zoomDeadline(date);
-// The week is on (a run can be started today) / live (a run can still be played: until Mon Dec 21, 3 am).
+// The end of the grace period (v1.70): every run must be finished by 3 am after the last catch-up day.
+export const zoomClose = () => zoomDeadline(ZOOM.grace);
+// The week is on (today's runs can be started) / live (some run can still be played: until 3 am Dec 26, v1.70;
+// it was 3 am Dec 21) / the catch-up days (after the week, still live).
 export const zoomOn = (today) => today >= ZOOM.start && today <= ZOOM.end;
-export const zoomLive = (now) => String(now).slice(0, 10) >= ZOOM.start && String(now) < zoomDeadline(ZOOM.end);
-// A run's state for this player right now: done (finished), open (can start now), resume (started, can be
-// finished), closed (started, not finished by 3 am), missed (never started on its day), future.
+export const zoomLive = (now) => String(now).slice(0, 10) >= ZOOM.start && String(now) < zoomClose();
+export const zoomGrace = (now) => String(now).slice(0, 10) > ZOOM.end && String(now) < zoomClose();
+// A run's state for this player right now: done (finished), open (today's, can start now), catch (an earlier
+// day's, never started: a catch-up, v1.70), resume (started, can be finished), closed (started, not finished
+// when the grace ran out), missed (never started, and too late to start), future.
 const runDone = (p) => !!(p?.solved || p?.best != null);
 export function zoomState(db, pid, now) {
   const date = String(pid).split(':')[1], p = db.progress?.[pid], today = String(now).slice(0, 10);
   if (date < ZOOM.start || date > ZOOM.end) return 'missed';
   if (runDone(p)) return 'done';
   if (date > today) return 'future';
-  if (p) return String(now) < zoomDeadline(date) ? 'resume' : 'closed';
-  return date === today ? 'open' : 'missed';
+  if (String(now) >= zoomClose()) return p ? 'closed' : 'missed';
+  if (p) return 'resume';
+  if (today > ZOOM.grace) return 'missed'; // after the last catch-up day, until 3 am: only runs already started
+  return date === today ? 'open' : 'catch';
 }
-// Can this run be played right now (started, or resumed before 3 am)? Grown-ups only (the caller checks).
-export const zoomPlayable = (db, pid, now) => ['open', 'resume'].includes(zoomState(db, pid, now));
-// Runs of a mode finished this week (each can only finish inside its own window).
+// Can this run be played right now (started, resumed or caught up on)? Grown-ups only (the caller checks).
+export const zoomPlayable = (db, pid, now) => ['open', 'resume', 'catch'].includes(zoomState(db, pid, now));
+// Runs of an earlier day that can still be raced (never started, or started and not finished), oldest first.
+export const zoomCatchList = (db, now) => {
+  const t = String(now).slice(0, 10);
+  return zoomDates().filter((d) => d < t).flatMap((d) => ZOOM_MODES.filter((m) => ['catch', 'resume'].includes(zoomState(db, `${m.pre}:${d}`, now))).map((m) => ({ date: d, md: m.id, pid: `${m.pre}:${d}` })));
+};
+// Runs of a mode finished (a catch-up counts for its own date too).
 export function zoomCount(db, md) { const m = zoomMode(md); return zoomDates().filter((d) => runDone(db.progress?.[`${m.pre}:${d}`])).length; }
-// Racing goggles: any of Monday's runs finished (one finished after midnight counts).
+// Racing goggles: any of Monday's runs finished (one finished after midnight counts, and a catch-up).
 export const zoomGoggles = (db) => ZOOM_MODES.some((m) => runDone(db.progress?.[`${m.pre}:${ZOOM.start}`]));
 // The coin ladder: place 1 = a win (a shared win too), anything else = another finisher.
 export function zoomLadder(date, place) { const l = ZOOM_LADDER[date]; return l ? (place === 1 ? l[0] : l[1]) : 0; }
 // Pay one day's race in one mode, once ever (db.paid['zr:<date>:<md>']). Returns the coins paid (0 if paid before).
+// (v1.65's rule; the app pays with zoomSettle since v1.70.)
 export function zoomPay(db, date, md, place) {
   shopDefaults(db);
   const key = `zr:${date}:${md}`;
@@ -195,6 +215,19 @@ export function zoomPay(db, date, md, place) {
   db.paid[key] = c;
   db.coins += c;
   return c;
+}
+// Pay one day's race in one mode, or redo what was paid when a catch-up changed the result (v1.70). db.paid
+// keeps what's been paid for it ('zr:<date>:<md>'), so this only ever moves the difference. Returns that change
+// in coins: negative when a catch-up beat me (Jonathan: "I'm okay with you taking coins from my bank"; the
+// balance can dip below 0 until more coins come in).
+export function zoomSettle(db, date, md, place) {
+  shopDefaults(db);
+  const key = `zr:${date}:${md}`, was = db.paid[key], c = zoomLadder(date, place);
+  if (was === c) return 0;
+  db.paid[key] = c;
+  const delta = c - (Number(was) || 0);
+  db.coins += delta;
+  return delta;
 }
 export const zoomPaid = (db, date, md) => db.paid?.[`zr:${date}:${md}`] != null;
 // The champion helmet of a mode, from the server's best-of-7 result at the final. Returns the item if new.
@@ -208,8 +241,9 @@ export function zoomHelmet(db, md) {
 
 // The Closet's locked Zoomies tiles (v1.65): what's left to do for a prize not yet earned, or null when the
 // tile shouldn't show (not the week yet, the week's over, owned, or it can't be earned any more). Shown from
-// Mon Dec 14 until the final (Mon Dec 21, 3 am). score = the player's series line for a helmet ("you 2–1"),
-// from the family board, if known.
+// Mon Dec 14 until the week ends (3 am Dec 26 at the latest since v1.70; the app also hides them once the
+// family board says the week is over). score = the player's series line for a helmet ("you 2–1"), from the
+// family board, if known.
 export function zoomGoal(db, id, now, score = '') {
   const it = item(id);
   if (!it || it.event !== 'zoom' || db.owned?.includes(id) || !zoomLive(now)) return null;
@@ -217,7 +251,8 @@ export function zoomGoal(db, id, now, score = '') {
   const m = ZOOM_MODES.find((x) => x.helm === id || `paw:${x.paw}` === id || x.paw === it.look);
   if (!m) return null;
   if (m.helm === id) return { text: `Win the ${m.name} best of 7${score ? ` · ${score}` : ''}`, short: `Win the ${m.name} series${score ? `<br>${score}` : ''}` };
-  // A paw: every run of the mode, so one missed or closed day ends it.
+  // A paw: every run of the mode, so one run that can't be finished any more ends it (since v1.70 that only
+  // happens once the grace runs out).
   if (zoomDates().some((d) => ['missed', 'closed'].includes(zoomState(db, `${m.pre}:${d}`, now)))) return null;
   const c = zoomCount(db, m.id);
   return { text: `Finish all 7 ${m.name} runs · ${c} of 7`, short: `All 7 ${m.name} runs<br>${c} of 7` };

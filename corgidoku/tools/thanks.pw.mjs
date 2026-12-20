@@ -42,7 +42,8 @@ assert.equal((await post('/sync', { entries: [RUN], fit: { head: 'tiara' } }, HA
 
 const browser = await chromium.launch({ executablePath: arg('chrome', '/usr/bin/google-chrome') });
 const errors = [];
-const base = (extra = {}) => ({ weekHi: '9999-12-31', seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, seenZoom: true, shopV: 3, coins: 500, settings: { mode: 'cozy', timer: true }, progress: {}, paid: {}, summits: {}, log: [], owned: ['tiara', 'heartglasses', 'zgoggles'], worn: { head: 'tiara', face: 'heartglasses' }, ...extra });
+// zoomCatchHi (v1.70): the once-a-day Zoomies catch-up pop-up, which would open over the first tap until Dec 25.
+const base = (extra = {}) => ({ weekHi: '9999-12-31', zoomCatchHi: '9999-12-31', seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, seenZoom: true, shopV: 3, coins: 500, settings: { mode: 'cozy', timer: true }, progress: {}, paid: {}, summits: {}, log: [], owned: ['tiara', 'heartglasses', 'zgoggles'], worn: { head: 'tiara', face: 'heartglasses' }, ...extra });
 // Halina's phone: her Monday run done, on the board. name = what's in Settings ('' = the default, Halina).
 const halSave = (name, extra = {}) => base({ uid: 'aa00000000000001', settings: { mode: 'cozy', timer: true, name }, progress: { [`z:${MON}`]: { cells: '0'.repeat(r0[2].n ** 2), solved: true, best: TT / 10, ze: TT, solvedAt: MON, zl: 2, zsp: [A, A + B, TT], zsh: 0, zt: 0, zf: 0, zb: 0, zbw: 0, zw: 0, lg: 1 } }, ...extra });
 const halFam = (name) => ({ api: API, key: HAL.key, pid: HAL.pid, name: HAL.name, mine: name.trim() || 'Halina', sent: [] });

@@ -60,7 +60,7 @@ export function pending(log, sent = []) {
     if (e.bf || !BOARD_MODES.includes(e.md) || !BOARD_KINDS.includes(e.k) || !(e.t >= 0) || !e.n || !e.at) continue;
     const x = { id: e.id, k: e.k, md: e.md, at: e.at, n: e.n, t: e.t, m: e.m | 0, sl: e.sl | 0, sa: e.sa | 0, rx: e.rx ? 1 : 0, fit: e.fit || {}, v: e.v, pass };
     if (e.st != null) x.st = e.st;
-    if (e.k === 'zoom') Object.assign(x, { tt: e.tt, sp: e.sp, sh: e.sh | 0, ns: e.ns, bal: e.bal | 0 });
+    if (e.k === 'zoom') { Object.assign(x, { tt: e.tt, sp: e.sp, sh: e.sh | 0, ns: e.ns, bal: e.bal | 0 }); if (e.cu) x.cu = 1; } // cu: a catch-up (v1.70)
     if (!done.has(sentKey(x))) out.push(x);
   }
   return out;

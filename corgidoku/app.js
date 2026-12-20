@@ -2,7 +2,7 @@ import { decodeRegions, decodeSolution, transformBoard, sniff, rng, grade } from
 import { logDefaults, backfillLog, fillLog, logSolve, newCounts, pawDiff, tapOffGrace, notePaws, undoPaws, fitOf } from './stats.js';
 import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still, kartSvg, vanSvg, giftBoxSvg, parcelSvg } from './art.js';
 import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, weekPlan, raiseReplay, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount,
-  ZOOM, ZOOM_MODES, zoomMode, zoomDates, zoomDeadline, zoomFinal, zoomOn, zoomLive, zoomState, zoomCount, zoomLadder, zoomPay, zoomPaid, zoomHelmet, zoomGoal } from './shop.js';
+  ZOOM, ZOOM_MODES, zoomMode, zoomDates, zoomDeadline, zoomFinal, zoomClose, zoomOn, zoomLive, zoomState, zoomCatchList, zoomCount, zoomLadder, zoomSettle, zoomPaid, zoomHelmet, zoomGoal } from './shop.js';
 import { recordsFor, ghostLap, paceOf, CLIMB_OF } from './records.js';
 import { FAM_KEY, BATCH, famState, parseInvite, boardName, pending, sentKey, famError, NAME_MAX } from './family.js';
 import { RACE, RACE_HOLDS, climbsOf, raceFor, rivalOf, catchUp, isoOf } from './race.js';
@@ -12,7 +12,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.69'; // bump with CACHE in sw.js on every release
+const VERSION = '1.70'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = 'https://corgidoku-board.brothernod.workers.dev';
@@ -177,14 +177,26 @@ const pips = (k) => `<span class="pips">${[...Array(7)].map((_, i) => `<i class=
 // Mon 2026-12-14 to Sun 2026-12-20, grown-ups only. Each day: a Cozy, Hard and Extreme run, each 3 boards (laps)
 // on one clock, the same boards for everyone, raced on the family board. A wrong corgi spins the board out:
 // everything flies off, the board turns and its colors reshuffle, and the lap starts again (the clock keeps
-// running). Start a run on its date; one started before midnight can be finished until 3 am. zoomies.json
-// holds the boards; shop.js the dates, states, coins and prizes; server/board.js zoomBoard the race.
+// running). zoomies.json holds the boards; shop.js the dates, states, coins and prizes; server/board.js
+// zoomBoard the race.
+// The grace period (v1.70, Jonathan, 2026-12-20, with Halina out of town): any run not finished on its day can
+// be raced until Fri Dec 25 (finished by 3 am Dec 26) and counts for its own date. Times on a day you haven't
+// raced stay hidden; results and coins are redone as catch-ups land (coins can go back: "I'm okay with you
+// taking coins from my bank"); a once-a-day pop-up tells you what's left to catch up on; and the final waits
+// until everyone who raced has run all 21 ("The event ends when both Halina and I are done"), or Dec 26.
 let ZDATA = null;
 // The phone's local time, 'YYYY-MM-DDTHH:MM:SS' (one Date, so the date and time always agree).
 const nowLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 const zoomRun = (date, md) => ZDATA?.days?.find((d) => d.date === date)?.[md] || null;
-// The home card and the Zoomies screen: while a run can still be played (Mon Dec 14 to Mon Dec 21, 3 am).
-const showZoom = () => !isKid() && !!ZDATA && zoomLive(nowLocal());
+// The family board's word on the week (v1.70): a board that knows the grace period (zoom.grace) says when the
+// week is over, early (everyone who raced has run all 21) or at 3 am Dec 26. An older board can't, and its
+// `over` (Dec 21) means nothing now, so without a board that knows, the week is over when the grace runs out.
+const zoomKnows = () => !!zb()?.grace;
+const zoomOverNow = (now = nowLocal()) => (zoomKnows() ? !!zb().over : String(now) >= zoomClose());
+const zoomEnded = () => zoomKnows() && !!zb().over; // over by the board's word (incl. an early end)
+// The home card and the Zoomies screen: while a run can still be played (Mon Dec 14 until the week is over:
+// 3 am Dec 26 at the latest since v1.70).
+const showZoom = () => !isKid() && !!ZDATA && zoomLive(nowLocal()) && !zoomEnded();
 // The spin-out, in game-clock seconds: the red flash, the shake while everything flies off, the turn.
 const SPIN = { flash: 0.6, fly: 3.0, turn: 0.6 }, SPIN_T = SPIN.flash + SPIN.fly + SPIN.turn;
 const LAP_GAP = 1.5; // seconds the clock pauses between laps while the next board slides in
@@ -194,7 +206,7 @@ const tclock = (tenths) => { const t = Math.max(0, Math.round(tenths)); return `
 const zmName = (md) => zoomMode(md).name;
 // The board's view of Zoomies, if it's loaded (famBoard.zoom from /boards), and names by pid.
 const zb = () => (famIn() && famBoard?.zoom) || null;
-// The Family view's Zoomies card: Dec 14 to Dec 27.
+// The Family view's Zoomies card: Dec 14 to Jan 1 (Dec 27 before v1.70).
 const zoomShownNow = () => !!ZDATA && todayISO() >= ZOOM.start && todayISO() <= ZOOM.cardEnd;
 const famName = (p) => esc(famBoard?.players?.find((x) => x.p === p)?.name || '?');
 const famFit = (p) => famBoard?.players?.find((x) => x.p === p)?.fit || {};
@@ -451,6 +463,10 @@ function renderHome() {
   else if (showWild() && !db.seenWild) wildIntro();
   else if (showZoom() && !db.seenZoom) zoomIntro();
   else if (!isKid() && zoomResultsDue()) zoomResults();
+  // v1.70: during the week, the board's first answer comes before the rest (its results and the catch-up
+  // pop-up first, then the daily welcome); zoomFetch draws home again once it's in, or once it fails.
+  else if (!isKid() && showZoom() && famIn() && famLoading && !zb()) {}
+  else if (zoomCatchDue(t)) zoomCatchSheet(); // v1.70: races from earlier days still to run, once a day
   else if (!db.seenPaws && !pawNewsShown) pawNews();
   else if (!isKid() && (db.weekHi || '') < t) weekHi(t);
 }
@@ -599,14 +615,15 @@ function wildIntro() {
 }
 
 // ---------- Zoomies Week: home card, screen, takeover, start sheet, results ----------
-// The pill: "Ends Sun Dec 20, 11:59 pm", "2 days left" on Saturday, "Last day!" on Sunday, and from 11:30 pm
-// "Start by midnight!" while a run of today is still unstarted. Between midnight and 3 am on Monday Dec 21,
-// only last night's runs are left: "Finish by 3 am".
+// The pill: "Ends Sun Dec 20, 11:59 pm", "2 days left" on Saturday, "Last day!" on Sunday. The catch-up days
+// (v1.70): "Catch up by Fri Dec 25", "2 days left" on Thursday, "Last day to catch up!" on Friday. Between
+// midnight and 3 am on Dec 26 only runs already started are left: "Finish by 3 am". (v1.65's "Start by
+// midnight!" went with the grace: a run not started today can still be caught up on.)
 function zoomPill(now = nowLocal()) {
   const t = now.slice(0, 10);
-  if (!zoomOn(t)) return '<b>Finish by 3 am</b>';
-  if (now.slice(11, 16) >= '23:30' && ZOOM_MODES.some((m) => zoomState(db, `${m.pre}:${t}`, now) === 'open')) return '<b>Start by midnight!</b>';
-  if (t === ZOOM.end) return '<b>Last day!</b> · ends 11:59 pm';
+  if (t > ZOOM.grace) return '<b>Finish by 3 am</b>';
+  if (!zoomOn(t)) return t === ZOOM.grace ? '<b>Last day to catch up!</b>' : t === addDays(ZOOM.grace, -1) ? 'Catch up · <b>2 days left</b>' : `Catch up by ${ZOOM.graceShort}`;
+  if (t === ZOOM.end) return '<b>Last day!</b> · catch up till Fri';
   if (t === addDays(ZOOM.end, -1)) return 'Limited time · <b>2 days left</b>';
   return `Ends ${ZOOM.ends}`;
 }
@@ -623,6 +640,7 @@ function seriesLine(z, md, mine0 = false) {
 }
 // A locked Zoomies prize's goal for the Closet (v1.65), with my series score for a helmet ("you 2–1").
 function zoomGoalOf(id) {
+  if (zoomEnded()) return null; // v1.70: the week ended early (everyone who raced has run all 21)
   const md = ZOOM_MODES.find((m) => m.helm === id)?.id, rows = md ? zb()?.series?.[md]?.rows || [] : [], me = famBoard?.me;
   let score = '';
   if (rows.some((x) => x.p === me)) {
@@ -633,18 +651,32 @@ function zoomGoalOf(id) {
 }
 // My time on a finished run, in tenths (ze), else the saved best.
 const runTenths = (p) => (p?.ze != null && p.solved ? p.ze : Math.round((p?.best || 0) * 10));
-// The first run I can play right now: today's (tab order), else one from last night still open until 3 am.
+// The first run I can play right now: today's (tab order), else the oldest one to catch up on (v1.70).
 function zoomNext(now = nowLocal(), except = null) {
-  const t = now.slice(0, 10);
-  for (const d of [t, addDays(t, -1)]) for (const m of ZOOM_MODES) { const pid = `${m.pre}:${d}`; if (pid !== except && zoomRun(d, m.id) && ['open', 'resume'].includes(zoomState(db, pid, now))) return pid; }
-  return null;
+  if (zoomEnded()) return null;
+  const t = now.slice(0, 10), ok = (pid) => pid !== except && !!zoomRun(pid.split(':')[1], zoomMode(pid.split(':')[0]).id);
+  for (const m of ZOOM_MODES) { const pid = `${m.pre}:${t}`; if (ok(pid) && ['open', 'resume'].includes(zoomState(db, pid, now))) return pid; }
+  return zoomCatchList(db, now).map((x) => x.pid).find(ok) || null;
 }
-// Keep the race board fresh (home, the Zoomies screen): at most once a minute, during the week and until
-// the last results are paid. Nothing here writes the save; the results sheet pays.
+// What's left to catch up on (v1.70): earlier days' runs that can still be raced, unless the week is over.
+const zoomCatch = (now = nowLocal()) => (isKid() || !ZDATA || zoomEnded() ? [] : zoomCatchList(db, now).filter((x) => zoomRun(x.date, x.md)));
+// When the final comes (v1.70), from the board's racers (who has raced, and how many of the 21 runs each has
+// posted): "Final as soon as Halina (9 to go) has raced them all, or after Fri Dec 25."
+function zoomFinalLine() {
+  const z = zb(), me = famBoard?.me, runs = z?.runs || 21;
+  if (!z?.racers) return `The final comes once everyone has raced all ${runs}, or after ${ZOOM.graceShort}.`;
+  // My count from my own save too (a run may not have posted yet).
+  const myN = Math.max(z.racers.find((x) => x.p === me)?.n || 0, ZOOM_MODES.reduce((a, m) => a + zoomCount(db, m.id), 0)), meLeft = myN < runs;
+  const parts = [...(meLeft ? [`you (${runs - myN} to go)`] : []), ...z.racers.filter((x) => x.p !== me && x.n < runs).map((x) => `${famName(x.p)} (${runs - x.n} to go)`)];
+  if (!parts.length) return `The final comes after ${ZOOM.graceShort}.`;
+  return `Final as soon as ${parts.join(' and ')} ${parts.length > 1 || meLeft ? 'have' : 'has'} raced them all, or after ${ZOOM.graceShort}.`;
+}
+// Keep the race board fresh (home, the Zoomies screen): at most once a minute, while a run can be played and
+// until the final has been shown. Nothing here writes the save; the results sheet pays.
 function zoomFetch() {
   if (isKid() || !ZDATA || !famIn() || famLoading) return;
   const now = nowLocal();
-  if (now.slice(0, 10) > ZOOM.cardEnd || (!zoomLive(now) && !zoomUnpaid(now).length && !zoomFinalDue(now))) return; // the board drops the race after Dec 27
+  if (now.slice(0, 10) > ZOOM.cardEnd || (!zoomLive(now) && !zoomUnpaid(now).length && !zoomFinalDue(now))) return; // the board drops the race after Jan 1
   if (famBoard?.zoom && Date.now() - famAt < 120000) return;
   if (Date.now() - famTried < 60000) return;
   famLoad().then(() => {
@@ -653,31 +685,41 @@ function zoomFetch() {
   });
 }
 
-// The home card (grown-ups, Mon Dec 14 to Mon Dec 21, 3 am): today's three runs, the series per mode, the
-// pill, and between midnight and 3 am last night's unfinished runs.
+// The home card (grown-ups, Mon Dec 14 until the week is over): today's three runs, the series per mode, the
+// pill, and (v1.70) how many earlier races are left to catch up on; once all are run during the catch-up days,
+// when the final comes.
 function zoomCard() {
-  const now = nowLocal(), t = now.slice(0, 10), z = zb();
+  const now = nowLocal(), t = now.slice(0, 10), z = zb(), on = zoomOn(t);
   const tile = (m) => {
     const pid = `${m.pre}:${t}`, st = zoomState(db, pid, now), p = prog(pid), e = m.label.split(' ')[0];
     const txt = st === 'done' ? `✓ ${clock(runTenths(p) / 10)}` : st === 'open' ? '▶' : st === 'resume' ? `▶ lap ${(p?.zl ?? 0) + 1}` : st === 'closed' ? 'closed' : '–';
     return `<span class="wct zct s-${st}" style="--tc:${m.color}">${e} ${txt}</span>`;
   };
-  const left = zoomOn(t) ? ZOOM_MODES.filter((m) => ['open', 'resume'].includes(zoomState(db, `${m.pre}:${t}`, now))).length : 0;
-  const late = ZOOM_MODES.filter((m) => zoomState(db, `${m.pre}:${addDays(t, -1)}`, now) === 'resume');
+  const left = on ? ZOOM_MODES.filter((m) => ['open', 'resume'].includes(zoomState(db, `${m.pre}:${t}`, now))).length : 0;
+  const cl = zoomCatch(now);
   const ser = z ? ZOOM_MODES.map((m) => [m, seriesLine(z, m.id, true)]).filter(([, l]) => l).map(([m, l]) => `<span>${m.name}: ${l}</span>`).join('') : '';
+  const raced = ZOOM_MODES.some((m) => zoomCount(db, m.id) > 0);
+  // Catch-ups show for a racer or someone on the family board (like the pop-up): during the week as a chip next
+  // to today's runs (the card keeps its height, so home's buttons stay on screen), after it as a line.
+  const nc = (famIn() || raced) ? cl.length : 0;
+  const chip = on && nc ? `<span class="zcchip">⏪ ${nc} to catch up</span>` : '';
+  const extra = !on && nc ? `<div class="zlate zcatch">⏪ ${nc} earlier race${nc === 1 ? '' : 's'} to catch up on ›</div>`
+    : !on && raced ? `<div class="zlate zwait">✓ All raced! ${zoomFinalLine()}</div>` : '';
   return `<button class="wildcard zoomcard" id="go-zoom" aria-label="Zoomies Week">
-    <div class="wch"><b>🏁 Zoomies Week</b>${zoomOn(t) ? `<small class="zleft">${left ? `${left} to go` : 'All raced!'} ›</small>` : ''}<span class="wpill">${zoomPill(now)}</span></div>
-    ${zoomOn(t) ? `<div class="wcrow"><span class="wctiers">${ZOOM_MODES.map(tile).join('')}</span></div>` : ''}
-    ${late.map((m) => `<div class="zlate">⏰ Finish ${dayShort(addDays(t, -1))}'s ${m.label} run by 3 am ›</div>`).join('')}
+    <div class="wch"><b>🏁 Zoomies Week</b>${on ? `<small class="zleft">${left ? `${left} to go` : 'All raced!'} ›</small>` : ''}<span class="wpill">${zoomPill(now)}</span></div>
+    ${on ? `<div class="wcrow"><span class="wctiers">${ZOOM_MODES.map(tile).join('')}</span>${chip}</div>` : ''}
+    ${extra}
     ${ser ? `<div class="zser">${ser}</div>` : famOn() && !famIn() ? '<div class="zser"><span>👪 Join the family board to race</span></div>' : ''}</button>`;
 }
 
-// The Zoomies screen: the prizes with progress, then Monday to Sunday with a button per run.
+// The Zoomies screen: the prizes with progress, then Monday to Sunday with a button per run. During the grace
+// (v1.70) an earlier day's run you haven't finished is a ⏪ Catch up button (or ▶ Resume, if started), and a
+// line says when the final comes.
 function renderZoom() {
   const now = nowLocal(), t = now.slice(0, 10), z = zb(), me = famBoard?.me;
   if (isKid() || !ZDATA) return renderHome();
   stopClock();
-  const gog = db.owned.includes('zgoggles');
+  const gog = db.owned.includes('zgoggles'), cl = zoomCatch(now);
   const prizes = ZOOM_MODES.map((m) => {
     const c = zoomCount(db, m.id), paw = db.owned.includes(`paw:${m.paw}`), helm = db.owned.includes(m.helm), ser = seriesLine(z, m.id);
     return `<div class="wpz zpz${paw || helm ? ' own' : ''}"><span class="shead" style="background:${m.color}33">${cheddarHead({ head: item(m.helm).art })}</span>
@@ -685,23 +727,27 @@ function renderZoom() {
       <small class="zhs">${helm ? 'Champion! 🏆' : ser ? `🏆 ${ser}` : 'Win the best of 7'}</small></div>`;
   }).join('');
   const btn = (d, m) => {
-    const pid = `${m.pre}:${d}`, st = zoomState(db, pid, now), p = prog(pid), run = zoomRun(d, m.id), e = m.label.split(' ')[0];
-    const won = zoomDay(z, d, m.id)?.winners?.includes(me);
+    const pid = `${m.pre}:${d}`, st = zoomEnded() && zoomState(db, pid, now) !== 'done' ? 'missed' : zoomState(db, pid, now), p = prog(pid), run = zoomRun(d, m.id), e = m.label.split(' ')[0];
+    const r = zoomDay(z, d, m.id), won = r?.winners?.includes(me), prov = won && zoomKnows() && !r.fixed;
     if (st === 'future') return `<button class="wtb s-future" disabled aria-label="${m.name} run, opens ${dayShort(d)}"><b>${e}</b><small>Opens ${dayShort(d)}</small></button>`;
-    if (st === 'done') return `<button class="wtb s-done" data-pid="${pid}" style="--tc:${m.color}"><b>✓ ${clock(runTenths(p) / 10)}${won ? ' 🏆' : ''}</b><small>${m.name}</small></button>`;
+    if (st === 'done') return `<button class="wtb s-done" data-pid="${pid}" style="--tc:${m.color}"><b>✓ ${clock(runTenths(p) / 10)}${won ? ' 🏆' : ''}</b><small>${prov ? `${m.name} · so far` : m.name}</small></button>`;
     if (st === 'open') return `<button class="wtb s-open" data-pid="${pid}" style="--tc:${m.color}"><b>${e} ${m.name}</b><small>${run.map((b) => b.n).join(' · ')}</small></button>`;
-    if (st === 'resume') return `<button class="wtb s-open" data-pid="${pid}" style="--tc:${m.color}"><b>▶ Resume</b><small>${d === t ? `Lap ${(p?.zl ?? 0) + 1} of 3` : 'Finish by 3 am'}</small></button>`;
+    if (st === 'catch') return `<button class="wtb s-catch" data-pid="${pid}" style="--tc:${m.color}"><b>⏪ ${m.name}</b><small>Catch up</small></button>`;
+    if (st === 'resume') return `<button class="wtb s-open" data-pid="${pid}" style="--tc:${m.color}"><b>▶ Resume</b><small>${d === t ? `Lap ${(p?.zl ?? 0) + 1} of 3` : `Catch-up · lap ${(p?.zl ?? 0) + 1}`}</small></button>`;
     return `<button class="wtb s-lock" data-pid="${pid}"><b>${st === 'closed' ? 'closed' : 'missed'}</b><small>${m.name}</small></button>`;
   };
   const rows = zoomDates().map((d) => `<div class="wday${d === t ? ' today' : ''}${d > t ? ' later' : ''}"><div class="wdl"><b>${d === t ? 'Today' : dayShort(d)}</b><small>${dayMonth(d)}</small></div>${ZOOM_MODES.map((m) => btn(d, m)).join('')}</div>`).join('');
+  const grace = !zoomOn(t);
   $('zoom').innerHTML = `
     <div class="bar"><button class="back">‹</button><h2>🏁 Zoomies Week</h2><span class="ghost"></span></div>
     <div class="wprize zprize"><span class="wpill">${zoomPill(now)}</span>
+      ${cl.length ? `<div class="zcatchbox"><b>⏪ ${cl.length} race${cl.length === 1 ? '' : 's'} to catch up on</b><small>Every run still counts for its own day until ${ZOOM.graceEnds}. Times stay hidden until you race it.</small></div>` : ''}
       <div class="zgog${gog ? ' own' : ''}"><span class="shead">${cheddarHead({ ...headLook(), face: item('zgoggles').art })}</span><div><b>Racing goggles</b><small>${gog ? 'Earned ✓ Yours forever.' : 'Finish any of Monday\'s runs'}</small></div></div>
       <div class="wpzs">${prizes}</div>
-      <p>Paws for all 7 runs of a mode, helmets for winning its best of 7. Prizes can't be bought, and they're gone after ${ZOOM.ends}.</p>
+      <p>Paws for all 7 runs of a mode, helmets for winning its best of 7. Prizes can't be bought, and they're gone after ${ZOOM.graceShort}.</p>
+      <p class="zfinal">🏆 ${zoomFinalLine()}</p>
       ${famOn() && !famIn() ? '<button class="cta" id="z-join">👪 Join the family board to race</button>' : famIn() ? '<button class="cta alt" id="z-race">👪 See the race</button>' : ''}</div>
-    <p class="wrules">3 boards on one clock · a wrong corgi spins the board out · same boards for everyone · start on its day, finish by 3 am · results and coins at 3 am</p>
+    <p class="wrules">3 boards on one clock · a wrong corgi spins the board out · same boards for everyone · ${grace ? '' : 'one run per mode each day · '}missed one? catch up until ${ZOOM.graceShort} · results and coins each morning, redone when a catch-up comes in</p>
     <div class="wdays">${rows}</div>`;
   $('zoom').querySelector('.back').onclick = renderHome;
   $('zoom').querySelectorAll('.wtb[data-pid]').forEach((b) => (b.onclick = () => play(b.dataset.pid)));
@@ -718,7 +764,11 @@ function renderZoom() {
 // the prizes, Let's go / Later. Reduced motion: it just fades in.
 const FLAG = '<svg viewBox="0 0 120 96" aria-hidden="true"><rect x="6" y="4" width="6" height="90" rx="3" fill="#7A4A22"/><defs><pattern id="zchk" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><rect width="8" height="8" fill="#2B1830"/><rect x="8" y="8" width="8" height="8" fill="#2B1830"/></pattern></defs><path d="M12 8 C40 0 60 18 90 8 C100 5 108 6 116 9 L116 55 C108 52 100 51 90 54 C60 64 40 46 12 54 Z" fill="url(#zchk)" stroke="#2B1830" stroke-width="3" stroke-linejoin="round"/></svg>';
 function zoomIntro() {
-  db.seenZoom = true; save();
+  db.seenZoom = true;
+  // v1.70: a first launch with races to catch up on says so here, and the catch-up pop-up waits until tomorrow.
+  const cl = zoomCatch(), t = todayISO();
+  if (cl.length) db.zoomCatchHi = t;
+  save();
   const rm = reduceMotion(), home = $('home'), pic = $('scene');
   const letters = (w, d0) => [...w].map((c, i) => `<i style="--ld:${d0 + i * 70}ms">${c}</i>`).join('');
   let bg = null;
@@ -744,9 +794,10 @@ function zoomIntro() {
           <li>Every day: a <b>Cozy, Hard and Extreme run</b>, each 3 boards on one clock.</li>
           <li>A wrong corgi <b>spins the board out</b>: it turns, and the lap starts over.</li>
           <li><b>Same boards for everyone.</b> Times stay hidden until you finish.</li>
-          <li>Start each run on its day. <b>Results and coins at 3 am.</b></li></ol>
+          <li>Missed a day? <b>Catch up until ${ZOOM.graceShort}.</b> Results and coins at 3 am.</li></ol>
+        ${cl.length ? `<p class="zicatch">⏪ You have <b>${cl.length} race${cl.length === 1 ? '' : 's'}</b> to catch up on!</p>` : ''}
         <span class="wpill">${zoomPill()}</span>
-        <button class="cta" id="zi-go">Let's go 🏁</button><button class="cta alt" id="zi-later">Later</button>
+        <button class="cta" id="zi-go">${cl.length ? 'Catch up 🏁' : 'Let\'s go 🏁'}</button><button class="cta alt" id="zi-later">Later</button>
       </div>
     </div>`;
   document.body.appendChild(el);
@@ -857,13 +908,16 @@ function deliveryIntro(replay = false) { // TEMP: special-delivery replay, remov
 // player won yesterday, the sheet says so; the board's number arrives while the sheet is open.
 function zoomStartSheet(pid) {
   const [pre, date] = pid.split(':'), m = zoomMode(pre), laps = zoomRun(date, m.id);
+  const late = date < todayISO(); // a catch-up (v1.70)
   const balOf = () => { const z = zb(); return z && famBoard.today === date ? z.ballast?.[m.id] | 0 : 0; };
+  const [win, fin] = ZOOM_LADDER_OF(date);
   const draw = () => {
     const b = balOf();
-    sheet(`<div class="zflag">${FLAG}</div><h3>${m.label} run · ${dayShort(date)}</h3>
+    sheet(`<div class="zflag">${FLAG}</div><h3>${late ? '⏪ ' : ''}${m.label} run · ${dayShort(date)}${late ? ' <span class="zcu">catch-up</span>' : ''}</h3>
       <div class="zsizes">${laps.map((x, k) => `<span>Lap ${k + 1}<b>${x.n}×${x.n}</b></span>`).join('')}</div>
+      ${late ? `<p class="zcunote">This is <b>${pretty(date)}</b>'s race. It counts for that day, against the same boards everyone raced: ${coin(win)} to the winner${fin ? `, ${coin(fin)} to every other finisher` : ''}. Times stay hidden until you finish.</p>` : ''}
       <p>3 boards on one clock. <b>A wrong corgi spins the board out</b>: everything flies off, the board turns, and that lap starts again while the clock keeps going.</p>
-      <p>No Sniff, no Start over. You can leave and come back; finish by 3 am.</p>
+      <p>No Sniff, no Start over. You can leave and come back; finish by ${ZOOM.graceShort}.</p>
       ${b ? `<p class="zbalnote">🎒 <b>Ballast ${clock(b / 10)}</b>: you won yesterday's ${m.name} race, so each board fades in over a third of it. You can look, but not tap.</p>` : ''}
       <button class="cta" id="zs-go">Go! 🏁</button><button class="cta alt" id="zs-no">Not yet</button>`);
     $('zs-go').onclick = () => { closeSheet(); play(pid, { go: true, bal: balOf() }); };
@@ -875,39 +929,70 @@ function zoomStartSheet(pid) {
 // A run that can't be played now: why not.
 function zoomLockedSheet(pid, st) {
   const [pre, date] = pid.split(':'), m = zoomMode(pre);
-  const body = st === 'future' ? `This run opens on ${pretty(date)}.`
-    : st === 'closed' ? 'This run closed at 3 am. A run started before midnight can be finished until 3 am the next morning.'
-    : st === 'missed' ? `This was ${pretty(date)}'s run. Each run can only be started on its own day.`
+  const body = zoomEnded() && st !== 'future' ? 'Zoomies Week is over: everyone who raced has run all 21. The results and the final are in!'
+    : st === 'future' ? `This run opens on ${pretty(date)}.`
+    : st === 'closed' ? `This run closed when the catch-up days ended (${ZOOM.graceEnds}, finished by 3 am).`
+    : st === 'missed' ? `This was ${pretty(date)}'s run. The catch-up days ended ${ZOOM.graceEnds}.`
     : 'This run isn\'t here.';
   sheet(`<h3>${st === 'closed' ? 'Run closed' : st === 'future' ? 'Not yet!' : m ? `${m.label} run` : 'Zoomies Week'}</h3><p>${body}</p><button class="cta" id="okz">OK</button>`);
   $('okz').onclick = () => { closeSheet(); if (!showZoom()) renderHome(); };
 }
-// A finished run: your time and laps, and the race once it's on the board.
+// A finished run: your time and laps, and the race once it's on the board. Since v1.70 a result can still
+// change until everyone has raced that day (a catch-up), so it says so.
 function zoomDoneSheet(pid) {
   const [pre, date] = pid.split(':'), m = zoomMode(pre), p = prog(pid), z = zb(), r = zoomDay(z, date, m.id), me = famBoard?.me;
   const sp = (p.zsp || []).map((c, k, a) => c - (a[k - 1] || 0));
-  const mine = r?.rows?.find((x) => x.p === me);
-  const res = !r ? (famIn() ? '' : 'Join the family board to see the race.') : r.final ? (r.winners?.includes(me) ? '🏆 You won this one!' : mine ? `You were #${mine.r} of ${r.rows.length}.` : '') : 'Results at 3 am.';
-  sheet(`<h3>${m.label} run · ${dayShort(date)}</h3>
+  const mine = r?.mine ? r.rows?.find((x) => x.p === me) : null;
+  const prov = mine && zoomKnows() && !r.fixed && !zoomOverNow() ? `<p class="zprov">⏳ So far: ${zoomProvWho(r)} can still race it until ${ZOOM.graceShort}.</p>` : '';
+  const res = !r ? (famIn() ? '' : 'Join the family board to see the race.') : !mine ? (famIn() ? 'Waiting to send to the family board: it goes by itself (if not now, the next time the app opens).' : '') : r.final ? (r.winners?.includes(me) ? '🏆 You won this one!' : `You were #${mine.r} of ${r.rows.length}.`) : 'Results at 3 am.';
+  sheet(`<h3>${m.label} run · ${dayShort(date)}${p.zlt ? ' <span class="zcu">catch-up</span>' : ''}</h3>
     <div class="ztime">${tclock(runTenths(p))}</div>
     <div class="zsplits">${sp.map((t, k) => `<span><small>Lap ${k + 1}</small><b>${tclock(t)}</b></span>`).join('')}</div>
     <p>${p.zsh ? `💥 ${p.zsh} spin-out${p.zsh === 1 ? '' : 's'}` : '✨ Clean run'}${p.zb ? ` · 🎒 ${clock(p.zb / 10)} ballast` : ''}</p>
-    ${res ? `<p><b>${res}</b></p>` : ''}
+    ${res ? `<p><b>${res}</b></p>` : ''}${r?.final ? prov : ''}
     ${famIn() ? '<button class="cta" id="zd-race">👪 See the race</button>' : ''}<button class="cta${famIn() ? ' alt' : ''}" id="zd-ok">OK</button>`);
   if ($('zd-race')) $('zd-race').onclick = () => { closeSheet(); famView = 'fam'; renderRecords(m.id); };
   $('zd-ok').onclick = closeSheet;
 }
 
-// ---------- Zoomies results (each morning after 3 am) and the final (Mon Dec 21) ----------
-// My finished runs whose day is final but not paid yet. They pay once the board has the result with me in it
-// (offline, or not posted yet: they wait).
+// ---------- Zoomies results (each morning after 3 am), catch-up updates (v1.70) and the final ----------
+// My finished runs whose day's results are out (3 am) but that were never paid. They pay once the board has the
+// result with me in it (offline, or not posted yet: they wait).
 const zoomUnpaid = (now = nowLocal()) => (isKid() || !ZDATA ? [] : zoomDates().flatMap((d) => ZOOM_MODES.filter((m) => zoomState(db, `${m.pre}:${d}`, now) === 'done' && zoomFinal(d, now) && !zoomPaid(db, d, m.id)).map((m) => ({ date: d, md: m.id }))));
-const zoomFinalDue = (now = nowLocal()) => !isKid() && !!ZDATA && zoomFinal(ZOOM.end, now) && !db.zoomFinal && ZOOM_MODES.some((m) => zoomCount(db, m.id) > 0);
+// The final is due once the week is over: since v1.70 that's when everyone who raced has run all 21 (the board
+// says so), or 3 am Dec 26. db.zoomFinal 2 = shown by v1.70+; a 1 (a v1.65-v1.69 phone showing it on Dec 21 by
+// the old rules) doesn't count, so the real final still comes.
+const zoomFinalDue = (now = nowLocal()) => !isKid() && !!ZDATA && db.zoomFinal !== 2 && (zoomFinal(ZOOM.end, now) || zoomEnded()) && ZOOM_MODES.some((m) => zoomCount(db, m.id) > 0);
+const zoomFinalNow = (z = zb(), now = nowLocal()) => !!z && zoomFinalDue(now) && zoomOverNow(now) && !!z.over;
+// What the results sheet has to settle (v1.70): each of my finished runs whose day's results are out and that
+// the board has with me in it, when it was never paid, when it's now worth something else (a catch-up beat me:
+// the coins go back; db.paid keeps what was paid), or when someone's catch-up on it hasn't been shown to me yet
+// (db.zoomSeen: 'date:mode:pid').
+function zoomDue(z, now = nowLocal()) {
+  if (!z || isKid() || !ZDATA) return [];
+  const me = famBoard?.me, seen = new Set(db.zoomSeen || []), out = [];
+  for (const d of zoomDates()) for (const m of ZOOM_MODES) {
+    if (zoomState(db, `${m.pre}:${d}`, now) !== 'done') continue;
+    const r = zoomDay(z, d, m.id);
+    if (!r?.final || !r.mine || !Array.isArray(r.winners) || !r.winners.length || !r.rows?.some((x) => x.p === me)) continue;
+    const place = r.winners.includes(me) ? 1 : 2, owed = zoomLadder(d, place), was = db.paid?.[`zr:${d}:${m.id}`];
+    const news = r.rows.filter((x) => x.cu && x.p !== me && !seen.has(`${d}:${m.id}:${x.p}`));
+    if (was == null || was !== owed || news.length) out.push({ date: d, md: m.id, r, place, owed, was: was ?? null, news });
+  }
+  return out;
+}
 function zoomResultsDue() {
   const z = zb();
   if (!z) return false;
   const now = nowLocal();
-  return zoomUnpaid(now).some(({ date, md }) => zoomDay(z, date, md)?.final && zoomDay(z, date, md).mine) || (zoomFinalDue(now) && z.over);
+  return zoomDue(z, now).length > 0 || zoomFinalNow(z, now);
+}
+// Who could still change a day's result (v1.70): the racers who haven't run it yet ("others" if nobody else
+// has raced at all).
+function zoomProvWho(r) {
+  const done = new Set((r?.rows || []).map((x) => x.p)), me = famBoard?.me;
+  const left = (zb()?.racers || []).filter((x) => x.p !== me && !done.has(x.p)).map((x) => famName(x.p));
+  return left.length ? left.join(' and ') : 'others';
 }
 // A podium: 2nd, 1st, 3rd, with heads, names and times.
 function podium(r) {
@@ -915,23 +1000,36 @@ function podium(r) {
   const spot = (x, k) => (x ? `<div class="zpd p${k}${x.p === me ? ' me' : ''}">${fitHead(x.fit || famFit(x.p))}<b>${x.p === me ? 'You' : famName(x.p)}</b><small>${tclock(x.t)}</small><i>${x.r}</i></div>` : '<div class="zpd"></div>');
   return `<div class="zpod">${spot(top[1], 2)}${spot(top[0], 1)}${spot(top[2], 3)}</div>`;
 }
+// The results sheet: new results (each morning, or as soon as a catch-up of mine is on the board), fixes when a
+// catch-up changed what a result is worth (v1.70: coins can go back), others' catch-ups on races I ran, and
+// the final once the week is over. A coin party when it adds up to more coins; a plain sheet otherwise.
 function zoomResults() {
-  const z = zb(), now = nowLocal(), me = famBoard.me;
-  const due = zoomUnpaid(now).filter(({ date, md }) => zoomDay(z, date, md)?.final && zoomDay(z, date, md).mine);
-  const fin = zoomFinalDue(now) && z.over;
+  const z = zb(), now = nowLocal(), me = famBoard.me, t = now.slice(0, 10);
+  const due = zoomDue(z, now);
+  const fin = zoomFinalNow(z, now);
+  const seen = new Set(db.zoomSeen || []);
   let total = 0;
-  const rows = due.map(({ date, md }) => {
-    const m = zoomMode(md), r = zoomDay(z, date, md), win = r.winners?.includes(me), c = zoomPay(db, date, md, win ? 1 : 2);
+  const rows = due.map(({ date, md, r, place, owed, was, news }) => {
+    const m = zoomMode(md), win = place === 1, c = zoomSettle(db, date, md, place);
     total += c;
+    news.forEach((x) => seen.add(`${date}:${md}:${x.p}`));
     const mine = r.rows.find((x) => x.p === me), others = r.rows.length - 1;
     const how = win ? (r.winners.length > 1 ? 'A shared win! 🏆' : others ? `You won by ${tclock(r.margin)}! 🏆` : 'You won (the only finisher) 🏆') : `${famName(r.winners[0])} won by ${tclock(r.margin)} · you #${mine.r}`;
-    return `<div class="crow zres"><div class="ctop"><b>${m.label} · ${dayShort(date)}</b><span>${c ? `+${c}` : '+0'}</span></div>${podium(r)}
-      <small>${how}${mine.sh ? ` · 💥 ${mine.sh}` : ' · ✨ clean'}</small>${seriesLine(z, md) ? `<small>Series: ${seriesLine(z, md)}</small>` : ''}</div>`;
+    // v1.70: what changed. Someone's catch-up, a coin fix (what was paid → what it's worth now), still open.
+    const who = news.map((x) => famName(x.p)).join(' and ');
+    const fix = was != null && was !== owed ? `<small class="zfix">${c < 0 ? '🪙 Back to the bank' : '🪙 Topped up'}: you'd been paid ${was}, it's worth ${owed} now</small>` : '';
+    const cu = news.length ? `<small class="zculine">⏪ ${who} caught up on this race${!fix && win ? ', and you held on!' : ''}</small>` : '';
+    const prov = zoomKnows() && !r.fixed && !fin ? `<small class="zprov">⏳ So far: ${zoomProvWho(r)} can still race it until ${ZOOM.graceShort}</small>` : '';
+    const amt = c > 0 ? `+${c}` : c < 0 ? `−${-c}` : was == null ? '+0' : `✓ ${owed}`;
+    return { date, news: news.length > 0, fresh: was == null, html: `<div class="crow zres${c < 0 ? ' zneg' : ''}"><div class="ctop"><b>${m.label} · ${dayShort(date)}${mine?.cu ? ' ⏪' : ''}</b><span>${amt}</span></div>${podium(r)}
+      <small>${how}${mine.sh ? ` · 💥 ${mine.sh}` : ' · ✨ clean'}</small>${cu}${fix}${prov}${seriesLine(z, md) ? `<small>Series: ${seriesLine(z, md)}</small>` : ''}</div>` };
   });
+  db.zoomSeen = [...seen];
   let helmets = [];
   const champs = [];
+  const html = rows.map((x) => x.html);
   if (fin) {
-    db.zoomFinal = 1;
+    db.zoomFinal = 2;
     // The champions podium (v1.65): a trophy card per mode raced, the champion's Cheddar in that mode's helmet
     // and racing goggles, the series score; then Sunday's results with the coins.
     for (const m of ZOOM_MODES) {
@@ -943,15 +1041,20 @@ function zoomResults() {
         <div class="zchsc">${seriesLine(z, m.id)}</div><div class="zchw">${ch.length > 1 ? `Shared title: ${ch.map((p) => (p === me ? 'you' : famName(p))).join(' and ')}!` : mine ? 'You\'re the champion!' : `${famName(ch[0])} takes the helmet`}</div></div>`);
       if (mine) { const it = zoomHelmet(db, m.id); if (it) helmets.push(it); }
     }
-    if (champs.length) rows.unshift(`<div class="zchamps">${champs.join('')}</div>${rows.length ? '<div class="zchsun">Sunday\'s race</div>' : ''}`);
+    if (champs.length) html.unshift(`<div class="zchamps">${champs.join('')}</div>${rows.length ? `<div class="zchsun">${rows.every((x) => x.date === ZOOM.end) ? 'Sunday\'s race' : 'The last results'}</div>` : ''}`);
   }
   save();
-  const y = addDays(now.slice(0, 10), -1);
+  const y = addDays(t, -1);
+  // Others' catch-ups (no new results of mine): "Halina caught up!" when it's one person.
+  const catchers = [...new Set(due.flatMap((x) => x.news.map((n) => n.p)))];
+  const onlyNews = rows.length && rows.every((x) => !x.fresh);
   // (No emoji in the party's title: its gradient text would turn one into a silhouette.)
-  const title = fin ? 'Zoomies Week final' : due.every((x) => x.date === y) ? 'Yesterday\'s Zoomies' : 'Zoomies results';
+  const title = fin ? 'Zoomies Week final' : onlyNews ? (catchers.length === 1 ? `${famName(catchers[0])} caught up!` : 'Zoomies update')
+    : rows.every((x) => x.date === y) ? 'Yesterday\'s Zoomies' : rows.every((x) => x.date < y) ? 'Catch-up results' : 'Zoomies results';
   const after = () => (helmets.length ? helmetSheet(helmets, renderHome) : renderHome());
-  if (total > 0) return coinParty({ title, total, sub: fin ? 'Sunday\'s race, and the week is done!' : 'from the race ladder', cls: 'zcp', rows: `<div class="crows">${rows.join('')}</div>`, buttons: [['zr-ok', 'Woohoo! 🎉', false, after]] });
-  sheet(`<div class="zflag">${FLAG}</div><h3>${title}${fin ? ' 🏆' : ''}</h3><div class="crows zplain">${rows.join('')}</div><button class="cta" id="zr-ok">OK</button>`);
+  if (total > 0) return coinParty({ title, total, sub: fin ? 'and the week is done!' : 'from the race ladder', cls: 'zcp', rows: `<div class="crows">${html.join('')}</div>`, buttons: [['zr-ok', 'Woohoo! 🎉', false, after]] });
+  const back = total < 0 ? `<p class="zback"><b>−${fmtN(-total)} ${coinIcon(true)}</b><small>back to the bank: a catch-up counts for its own day${db.coins < 0 ? `, so you're at ${fmtN(db.coins)} until more coins come in` : ''}</small></p>` : '';
+  sheet(`<div class="zflag">${FLAG}</div><h3>${title}${fin ? ' 🏆' : onlyNews ? ' ⏪' : ''}</h3>${back}<div class="crows zplain">${html.join('')}</div><button class="cta" id="zr-ok">OK</button>`);
   $('zr-ok').onclick = () => { closeSheet(); after(); };
 }
 // "Champion helmet!": Wear it / Later, one sheet per helmet.
@@ -975,6 +1078,34 @@ function zprizeSheet(list, done) {
     <button class="cta" id="zp-use">${isPaw ? `Try it in the Closet ${closetIcon()}` : 'Wear them'}</button><button class="cta alt" id="zp-later">Later</button>`);
   $('zp-use').onclick = () => { if (isPaw) { closeSheet(); closetPick = it.id; renderCloset('paws', it.id); } else { db.worn.face = it.id; save(); next(); } };
   $('zp-later').onclick = next;
+}
+
+// ---------- the catch-up pop-up (v1.70) ----------
+// Jonathan, 2026-12-20: "Might need a pop up on her screen notifying her that she has missed races to run from
+// before the current day. Tell her to catch up." Once a day (db.zoomCatchHi), for a grown-up on the family board
+// (or who has raced) with races from earlier days still to run: how many, which, what's up for grabs, and until
+// when. Catch up opens the Zoomies screen; Later waits until tomorrow.
+function zoomCatchDue(t = todayISO()) {
+  if (isKid() || !showZoom() || (db.zoomCatchHi || '') >= t) return false;
+  if (!famIn() && !ZOOM_MODES.some((m) => zoomCount(db, m.id) > 0)) return false;
+  if (famIn() && famLoading && !zb()) return false; // the board's first answer comes first (results to settle, who's done)
+  return zoomCatch().length > 0;
+}
+function zoomCatchSheet() {
+  const t = todayISO(), cl = zoomCatch();
+  db.zoomCatchHi = t; save();
+  const grid = zoomDates().filter((d) => cl.some((x) => x.date === d)).map((d) => `<span class="zcd"><b>${dayShort(d)}</b><i>${ZOOM_MODES.filter((m) => cl.some((x) => x.date === d && x.md === m.id)).map((m) => `<em style="--tc:${m.color}" aria-label="${m.name}">${m.label.split(' ')[0]}</em>`).join('')}</i></span>`).join('');
+  const pot = cl.reduce((a, x) => a + zoomLadder(x.date, 1), 0);
+  const raced = ZOOM_MODES.some((m) => zoomCount(db, m.id) > 0);
+  sheet(`<div class="zflag">${FLAG}</div><h3>Catch up, ${esc(nm())}! ⏪</h3>
+    <p>${raced ? 'You' : 'Zoomies Week isn\'t over for you! You'} have <b>${cl.length} race${cl.length === 1 ? '' : 's'}</b> from earlier days still to run. Cheddar saved your spot on the track: each one counts for its own day.</p>
+    <div class="zcgrid">${grid}</div>
+    <p class="zcpot"><b>${coin(fmtN(pot))}</b> up for grabs, plus the champion helmets</p>
+    <p>${t > ZOOM.grace ? '<b>Finish by 3 am</b>: the catch-up days are over' : t === ZOOM.grace ? '<b>Today is the last day</b> to catch up' : `Race them by <b>${ZOOM.graceEnds}</b>`}. Times stay hidden until you finish each one, and the results and coins update as you go.</p>
+    <p class="zcfin">🏆 ${zoomFinalLine()}</p>
+    <button class="cta" id="zc-go">Catch up now 🏁</button><button class="cta alt" id="zc-later">Later</button>`);
+  $('zc-go').onclick = () => { closeSheet(); renderZoom(); };
+  $('zc-later').onclick = closeSheet;
 }
 
 // ---------- past days ----------
@@ -1601,12 +1732,14 @@ function play(pid, opts = {}) {
     const t = wildTier(wpre);
     if (!t || isKid() || !wildSet(wkey, t.id) || !wildOpen(db, wkey, t.id, todayISO())) return wildLockedSheet(wkey, t);
   }
-  // Zoomies Week: grown-ups only; start on its date (after the start sheet), resume until 3 am the next morning.
+  // Zoomies Week: grown-ups only; start today's or (v1.70) catch up on an earlier day's after the start sheet,
+  // resume a started one, all until the grace runs out (3 am Dec 26) or the week is over.
   if (kindOf(wpre) === 'z') {
     const m = zoomMode(wpre), st = m && !isKid() && zoomRun(wkey, m.id) ? zoomState(db, pid, nowLocal()) : 'none';
     if (st === 'done') return zoomDoneSheet(pid);
-    if (st === 'open' && !opts.go) return zoomStartSheet(pid);
-    if (st !== 'open' && st !== 'resume') return zoomLockedSheet(pid, st);
+    if (zoomEnded()) return zoomLockedSheet(pid, st);
+    if ((st === 'open' || st === 'catch') && !opts.go) return zoomStartSheet(pid);
+    if (!['open', 'catch', 'resume'].includes(st)) return zoomLockedSheet(pid, st);
   }
   db.settings.pawColor = 0; save();
   const P = load(pid);
@@ -1937,7 +2070,9 @@ function wildEndedSheet() {
 function zoomInit(P, saved, opts) {
   const Z = { md: P.md, laps: P.laps, lap: Math.min(saved?.zl ?? 0, 2), splits: Array.isArray(saved?.zsp) ? [...saved.zsp] : [], sh: saved?.zsh ?? 0,
     turn: saved?.zt ?? 0, shift: saved?.zf ?? 0, bal: saved ? saved.zb | 0 : Math.max(0, opts.bal | 0), wait: Math.max(0, saved?.zw || 0), gap: 0, anim: false,
-    started: saved?.zst || new Date().toISOString() };
+    started: saved?.zst || new Date().toISOString(),
+    // A catch-up (v1.70, saved as zlt): started after its own day (or finished after its 3 am, set by logWin).
+    late: saved ? !!saved.zlt : P.key < todayISO() };
   Z.stage = Z.wait > 0 ? 2 : 3; // a spin-out caught by a reload: the board is already turned, just wait it out
   Z.bw = saved?.zbw != null ? Math.max(0, saved.zbw) : lapShare(Z.bal, Z.lap);
   return Z;
@@ -1967,7 +2102,7 @@ function zoomTick(dt) {
     drawBallast();
     if (Z.bw <= 0) { persist(); say(`Lap ${Z.lap + 1} of 3. Go! 🏁`); }
   }
-  if (nowLocal() >= zoomDeadline(G.key)) zoomClosed();
+  if (nowLocal() >= zoomClose()) zoomClosed(); // v1.70: the end of the grace (it was 3 am after the run's day)
 }
 // The lap pills (✓ 2:41.2 for laps done, the current one ringed) and the spin-out count.
 function drawLaps() {
@@ -1991,7 +2126,7 @@ function zoomRules() {
       <li>3 boards (laps) on one clock. The clock waits a moment between laps.</li>
       <li>A wrong corgi <b>spins the board out</b>: everything flies off, the board turns and its colors change, and that lap starts again. The clock keeps going.</li>
       <li>No Sniff and no Start over. Undo and Auto paws work as usual.</li>
-      <li>Times stay hidden until you finish. Results and coins come at 3 am.</li></ol>
+      <li>Times stay hidden until you finish. Results and coins come at 3 am; a catch-up's as soon as it's on the family board.</li></ol>
     <p>The clock keeps running while this is open.</p><button class="cta" id="zr-ok2">Back to the race</button>`);
   $('zr-ok2').onclick = closeSheet;
 }
@@ -2087,13 +2222,12 @@ function zoomSlideIn() {
   drawLaps(); drawBallast();
   say(Z.bw > 0 ? `Lap ${Z.lap + 1}: 🎒 ballast first. Look, but no taps yet.` : `Lap ${Z.lap + 1} of 3. Go! 🏁`);
 }
-// 3 am passed with the run unfinished: it closes and posts nothing.
+// The grace ran out (3 am Dec 26, v1.70) with the run unfinished: it closes and posts nothing.
 function zoomClosed() {
   stopClock();
-  const md = G.zoom.md;
   G.zoom.closed = true;
   sheet(`<div style="width:110px;margin:0 auto">${cheddarLoaf(dressed())}</div><h3>This run closed at 3 am</h3>
-    <p>A run started before midnight can be finished until 3 am. This one ran out of night. There's a new ${zmName(md)} run today!</p><button class="cta" id="okzc">OK</button>`);
+    <p>The catch-up days ended ${ZOOM.graceEnds}, and runs had until 3 am to finish. This one ran out of night. Thanks for racing!</p><button class="cta" id="okzc">OK</button>`);
   $('okzc').onclick = () => { closeSheet(); renderZoom(); };
 }
 
@@ -2156,7 +2290,7 @@ function persist() {
   const Z = G.zoom;
   db.progress[G.pid] = { cells: G.cells.join(''), treats: G.treats, elapsed: Math.round(G.elapsed), solved: G.solved, best: G.best, mistakes: G.mistakes, hints: G.hints, rating: G.rating, solvedAt: G.solvedAt, ct: G.ct, ...(G.lg ? { lg: 1 } : {}), ...(G.ps ? { ps: 1 } : {}), ...(G.sn ? { sn: G.sn } : {}), ...(G.kind === 'b' ? { bk: G.r } : {}), ...(G.wild ? { wm: G.wild.cur, wl: Math.round(G.wild.left * 10) / 10, fl: G.wild.flips, ...(G.wild.fe ? { fe: 1 } : {}) } : {}),
     // Zoomies run: time in tenths, lap, splits, spin-outs, turn and shift, ballast, what's left of a fade-in or a spin-out, start time.
-    ...(Z ? { ze: Math.round(G.elapsed * 10), zl: Z.lap, zsp: Z.splits, zsh: Z.sh, zt: Z.turn, zf: Z.shift, zb: Z.bal, zbw: Math.round(Z.bw * 10) / 10, zw: Math.round(Z.wait * 10) / 10, zst: Z.started } : {}) };
+    ...(Z ? { ze: Math.round(G.elapsed * 10), zl: Z.lap, zsp: Z.splits, zsh: Z.sh, zt: Z.turn, zf: Z.shift, zb: Z.bal, zbw: Math.round(Z.bw * 10) / 10, zw: Math.round(Z.wait * 10) / 10, zst: Z.started, ...(Z.late ? { zlt: 1 } : {}) } : {}) };
   save();
 }
 function snapshot() { G.history.push({ cells: G.cells.slice(), treats: G.treats }); if (G.history.length > 200) G.history.shift(); }
@@ -2560,8 +2694,11 @@ function logWin() {
   const info = puzzleInfo(G.pid);
   let st = info?.st;
   if (st == null && !G.wild && !G.zoom) { try { st = grade(G.n, G.reg).steps; } catch {} }
-  // A Zoomies run logs once for its 3 laps (stats.js): total tenths, each lap, spin-outs, sizes, ballast.
-  const Z = G.zoom, zoom = Z ? { tt: Math.round(G.elapsed * 10), sp: Z.splits.map((c, k) => c - (Z.splits[k - 1] || 0)), sh: Z.sh, ns: Z.laps.map((b) => b.n), bal: Z.bal } : null;
+  // A Zoomies run logs once for its 3 laps (stats.js): total tenths, each lap, spin-outs, sizes, ballast, and
+  // (v1.70) cu for a catch-up: started after its day, or finished after its 3 am.
+  const Z = G.zoom;
+  if (Z && nowLocal() >= zoomDeadline(G.key)) Z.late = true;
+  const zoom = Z ? { tt: Math.round(G.elapsed * 10), sp: Z.splits.map((c, k) => c - (Z.splits[k - 1] || 0)), sh: Z.sh, ns: Z.laps.map((b) => b.n), bal: Z.bal, cu: Z.late } : null;
   const p = { lg: 0 };
   G.logged = logSolve(db, p, { pid: G.pid, solvedAt: G.solvedAt, at: new Date().toISOString(), n: G.n, st, elapsed: G.elapsed, mistakes: G.mistakes, hints: G.hints, ct: G.ct,
     autoPaws: db.settings.autoPaws, relaxed: Z ? false : db.settings.relaxed, worn: db.worn, v: VERSION, flips: G.wild ? G.wild.flips : null, flipsEst: G.wild?.fe, partial: G.ps, zoom });
@@ -2857,6 +2994,7 @@ function zoomWin(got) {
   kartLap(pid, rm, () => {
     if (G?.pid !== pid || !$('play').classList.contains('on')) { if (prizes.length) zprizeSheet(prizes); return; }
     const [win, fin] = ZOOM_LADDER_OF(date), c = zoomCount(db, m.id), z = zb(), ser = seriesLine(z, m.id);
+    const lateRun = zoomFinal(date, nowLocal()); // a catch-up (v1.70): its day's results are already out, so it pays once it posts
     const look = { ...dressed(), face: item('zgoggles').art };
     const el = document.createElement('div');
     el.id = 'wparty';
@@ -2870,11 +3008,11 @@ function zoomWin(got) {
         <div class="ztime">${tclock(tt)}</div>
         <div class="zsplits">${sp.map((t, k) => `<span><small>Lap ${k + 1} · ${Z.laps[k].n}×${Z.laps[k].n}</small><b>${tclock(t)}</b></span>`).join('')}</div>
         <div class="zclean${Z.sh ? ' hit' : ''}">${Z.sh ? `💥 ${Z.sh} spin-out${Z.sh === 1 ? '' : 's'}` : '✨ Clean run!'}${Z.bal ? ` · 🎒 ${clock(Z.bal / 10)} ballast` : ''}</div>
-        <div class="wcoins zladder"><b>${coinIcon(true)} ${win}${fin ? ` <span>/ ${fin}</span>` : ''}</b><small>${fin ? `Today's race: ${win} to the winner, ${fin} to every other finisher.` : `Today's race: ${win} to the winner.`} Paid with the results after 3 am.</small></div>
+        <div class="wcoins zladder"><b>${coinIcon(true)} ${win}${fin ? ` <span>/ ${fin}</span>` : ''}</b><small>${lateRun ? `${dayShort(date)}'s race` : 'Today\'s race'}: ${win} to the winner${fin ? `, ${fin} to every other finisher` : ''}. ${lateRun ? 'Paid as soon as it\'s on the family board.' : 'Paid with the results after 3 am.'}</small></div>
         <div class="wprog zprog"><span class="shead zpawt">${pawSvg(m.paw)}</span><div><b>${item(`paw:${m.paw}`).name}: ${Math.min(7, c)} of 7</b>${pips(c)}<small>${db.owned.includes(`paw:${m.paw}`) ? 'Earned! It\'s yours forever. 🎉' : `Finish all 7 ${m.name} runs`}</small>
           ${date === ZOOM.start && db.owned.includes('zgoggles') ? '<small>🥽 Racing goggles: earned!</small>' : ''}<small>🏆 Best of 7${ser ? `: ${ser}` : ': results each morning'}</small></div></div>
         ${next ? `<button class="cta" id="zw-next">▶ ${zoomMode(next.split(':')[0]).label} run${next.split(':')[1] !== nowLocal().slice(0, 10) ? ` (${dayShort(next.split(':')[1])})` : ''}</button>` : ''}
-        <button class="cta alt" id="zw-race">👪 See today's race</button><button class="cta ${next ? 'alt' : ''}" id="zw-home">Home</button>
+        <button class="cta alt" id="zw-race">👪 ${lateRun ? 'See the race' : 'See today\'s race'}</button><button class="cta ${next ? 'alt' : ''}" id="zw-home">Home</button>
       </div>`;
     document.body.appendChild(el);
     if (!rm) zoomPieces();
@@ -2938,34 +3076,48 @@ function zoomPieces() {
   box.innerHTML = html;
 }
 
-// ---------- the Family view's Zoomies card (Dec 14-27, each mode tab) ----------
-// Today's run (hidden until you finish it, with Start today's run), last night's runs until 3 am, past days
-// (the winner, times, the margin), and the series.
+// ---------- the Family view's Zoomies card (Dec 14 to Jan 1, each mode tab) ----------
+// Today's run (hidden until you finish it, with Start today's run), what's left to catch up on (v1.70: who has
+// finished those, but no times), the results (the winner, time, margin; "so far" while a catch-up could still
+// change one), and the series.
 function zoomFamCard(md) {
   const z = famBoard?.zoom;
   if (!z) return '';
-  const me = famBoard.me, now = nowLocal(), t = now.slice(0, 10), m = zoomMode(md);
+  const me = famBoard.me, now = nowLocal(), t = now.slice(0, 10), m = zoomMode(md), over = zoomOverNow(now);
+  // A day's times show once I've raced it, or the week is over (v1.70). A board older than v1.70 sends them after
+  // 3 am, so the app holds them back itself while I can still catch up on that day.
+  const seeIt = (r) => !!r?.mine || over;
   const row = (x, sub = '') => famRow(famBoard, x, x.hid ? '✓' : tclock(x.t), x.hid ? 'finished, time hidden' : sub || (x.sh ? `💥 ${x.sh} spin-out${x.sh === 1 ? '' : 's'}` : '✨ clean'), x.hid ? '<i class="rold">time hidden</i>' : x.bal ? `<i class="rold">🎒 ${clock(x.bal / 10)}</i>` : '', x.fit || famFit(x.p));
   let h = `<div class="rcard fcard zfcard" style="--tc:${m.color}"><h4>🏁 Zoomies · ${m.name}</h4>`;
-  // Runs still open: today's, and last night's until 3 am.
-  for (const d of [t, addDays(t, -1)]) {
-    const r = zoomDay(z, d, md);
-    if (!r || r.final || (d !== t && zoomState(db, `${m.pre}:${d}`, now) !== 'resume' && !r.mine)) continue;
-    const st = zoomState(db, `${m.pre}:${d}`, now);
-    h += `<div class="zfh">${d === t ? 'Today' : dayShort(d)} · ${dayMonth(d)}${r.mine ? ' · <span>final at 3 am</span>' : ''}</div>`;
-    if (!r.mine) h += '<p class="fhide">🙈 Times stay hidden until you finish your run.</p>';
-    if (['open', 'resume'].includes(st)) h += `<button class="cta fplay" data-zgo="${m.pre}:${d}">${st === 'open' ? 'Start today\'s run 🏁' : 'Finish your run 🏁'}</button>`;
-    h += r.rows.length ? r.rows.map((x) => row(x)).join('') : '<p class="rnone">Nobody has finished yet. Be first!</p>';
+  // Today's run, during the week.
+  const r0 = zoomOn(t) ? zoomDay(z, t, md) : null;
+  if (r0 && !r0.final) {
+    const st = zoomState(db, `${m.pre}:${t}`, now);
+    h += `<div class="zfh">Today · ${dayMonth(t)}${r0.mine ? ' · <span>results at 3 am</span>' : ''}</div>`;
+    if (!r0.mine) h += '<p class="fhide">🙈 Times stay hidden until you finish your run.</p>';
+    if (['open', 'resume'].includes(st) && !zoomEnded()) h += `<button class="cta fplay" data-zgo="${m.pre}:${t}">${st === 'open' ? 'Start today\'s run 🏁' : 'Finish your run 🏁'}</button>`;
+    h += r0.rows.length ? r0.rows.map((x) => row(seeIt(r0) ? x : { p: x.p, fit: x.fit, hid: 1 })).join('') : '<p class="rnone">Nobody has finished yet. Be first!</p>';
   }
-  // Final days, newest first.
-  const past = zoomDates().filter((d) => zoomDay(z, d, md)?.final && zoomDay(z, d, md).rows.length).reverse();
+  // v1.70: the races of earlier days still to catch up on in this mode, oldest first.
+  const cl = zoomCatch(now).filter((x) => x.md === md);
+  if (cl.length) {
+    h += `<div class="zfh">Catch up · <span>until ${ZOOM.graceShort}</span></div>
+      <p class="fhide">⏪ ${cl.length === 1 ? 'One race' : `${cl.length} races`} to catch up on: ${cl.map((x) => dayShort(x.date)).join(', ')}. It counts for its own day, and times stay hidden until you race it.</p>`;
+    for (const x of cl) {
+      const others = (zoomDay(z, x.date, md)?.rows || []).filter((y) => y.p !== me);
+      if (others.length) h += `<div class="zfday zhid"><b>${dayShort(x.date)}</b><span>🙈 ${others.map((y) => famName(y.p)).join(' & ')} finished · time hidden</span></div>`;
+    }
+    h += `<button class="cta fplay" data-zgo="${cl[0].pid}">Catch up: ${dayShort(cl[0].date)}'s run 🏁</button>`;
+  }
+  // Results, newest first: days whose results are out and that I can see.
+  const past = zoomDates().filter((d) => { const r = zoomDay(z, d, md); return r?.final && seeIt(r) && r.rows?.length && r.winners?.length; }).reverse();
   if (past.length) h += `<div class="zfh">Results</div>${past.map((d) => {
-    const r = zoomDay(z, d, md), w = r.rows[0], second = r.rows[1];
-    return `<div class="zfday"><b>${dayShort(d)}</b>${fitHead(w.fit || famFit(w.p))}<span>🏆 ${r.winners.map((p) => (p === me ? 'You' : famName(p))).join(' & ')} <b>${tclock(w.t)}</b>${second && r.winners.length === 1 ? ` · by ${tclock(r.margin)}` : ''}</span></div>`;
+    const r = zoomDay(z, d, md), w = r.rows[0], second = r.rows[1], prov = zoomKnows() && !r.fixed && !over;
+    return `<div class="zfday"><b>${dayShort(d)}</b>${fitHead(w.fit || famFit(w.p))}<span>🏆 ${r.winners.map((p) => (p === me ? 'You' : famName(p))).join(' & ')} <b>${tclock(w.t)}</b>${second && r.winners.length === 1 ? ` · by ${tclock(r.margin)}` : ''}${w.cu ? ' ⏪' : ''}${prov ? ' <i class="zfprov">so far</i>' : ''}</span></div>`;
   }).join('')}`;
-  const s = z.series?.[md];
-  if (s?.rows?.length) h += `<div class="zfser">🏆 Best of 7: <b>${seriesLine(z, md)}</b>${s.champions ? ` · Champion: <b>${s.champions.map((p) => (p === me ? 'you' : famName(p))).join(' & ')}</b>` : ''}</div>`;
-  h += `<small>3 boards on one clock, the same for everyone. Lowest time wins each day; most wins takes the week.${z.ballastOn ? ' 🎒 Ballast is on: yesterday\'s winner sits out half the margin.' : ''}</small></div>`;
+  const s = z.series?.[md], champs = over ? s?.champions : null;
+  if (s?.rows?.length) h += `<div class="zfser">🏆 Best of 7: <b>${seriesLine(z, md)}</b>${champs ? ` · Champion: <b>${champs.map((p) => (p === me ? 'you' : famName(p))).join(' & ')}</b>` : !over ? ' <i class="zfprov">so far</i>' : ''}</div>`;
+  h += `<small>3 boards on one clock, the same for everyone. Lowest time wins each day; most wins takes the week. Missed one? Catch up until ${ZOOM.graceShort}: it counts for its own day.${t >= ZOOM.end ? ` ${zoomFinalLine()}` : ''}${z.ballastOn ? ' 🎒 Ballast is on: yesterday\'s winner sits out half the margin.' : ''}</small></div>`;
   return h;
 }
 

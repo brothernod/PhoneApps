@@ -62,7 +62,7 @@ A removed player sees "Join again?" in the Family view, and rejoining posts thei
 
 ## Zoomies Week (v1.65)
 
-Runs post like any solve; while the asker's date is Dec 14–27, `/boards` adds the race (`zoomBoard` in `board.js`). Since v1.65 `/sync` also returns `refused`: the `id#pass` of each entry it didn't store, so the app keeps those queued. **After updating to v1.65, add the new table, then redeploy** (from `PhoneApps\corgidoku\server`; the same commands work in a Mac's Terminal from `PhoneApps/corgidoku/server`):
+Runs post like any solve; while the asker's date is Dec 14 to Jan 1 (Dec 27 before v1.70), `/boards` adds the race (`zoomBoard` in `board.js`). Since v1.65 `/sync` also returns `refused`: the `id#pass` of each entry it didn't store, so the app keeps those queued. **After updating to v1.65, add the new table, then redeploy** (from `PhoneApps\corgidoku\server`; the same commands work in a Mac's Terminal from `PhoneApps/corgidoku/server`):
 
 ```powershell
 npx wrangler d1 execute corgidoku-board --remote --file schema.sql
@@ -80,6 +80,16 @@ node admin.mjs zoom-ballast
 ```
 
 With it on, yesterday's lone winner in each mode carries half their winning margin (raw times) as a delay over the 3 laps, and the board adds it to the time of anyone who started without knowing it.
+
+### The grace period (v1.70)
+
+A missed run can be raced until Fri Dec 25 (finished by 3 am Dec 26) and counts for its own date. `cleanEntry` takes a run finished up to Dec 26 15:00 UTC (3 am at UTC-12); `/boards` keeps a day hidden from anyone who hasn't raced it until the week is over, which is when everyone who has raced has run all 21 (two racers at least), or 3 am Dec 26. It shows the race until Jan 1 (was Dec 27). **No schema change: just redeploy** (from `PhoneApps/corgidoku/server`):
+
+```sh
+npx wrangler deploy
+```
+
+Until it's redeployed, a v1.70 phone's catch-up runs are refused and stay queued (each launch tries again), and the old board's Dec 21 "over" is ignored, so nothing is lost. Ballast stays off; it isn't meant for catch-ups.
 
 ## Local testing
 
