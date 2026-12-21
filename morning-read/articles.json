@@ -298,7 +298,8 @@
       "why": "Laycock argues that with agents doing more of the typing, a developer's attention, not their hours, is now the scarce resource, and that the best people are shifting from long solo coding stretches to conducting several streams at once. She draws on her own CTO life of managing energy and constant context switches. It's short, and it speaks to how you work and how you set up your juniors.",
       "tryThis": "Pick one day this week and block your agent work into two fixed 'conducting' windows, with plain solo focus time between them. Note which one left you with more energy, and share the result with your team.",
       "pickReason": "Focus hadn't come up in a week; kept it short and practical, from an author whose last piece was rated 'good'.",
-      "createdAt": "2026-12-16T10:15:12Z"
+      "createdAt": "2026-12-16T10:15:12Z",
+      "somedayAt": "2026-12-21T10:15:46Z"
     },
     {
       "id": "2026-12-17",
@@ -325,7 +326,20 @@
       "tryThis": "Pick one small batch job you'd like to modernize and sketch its 'oracle' harness first: run old and new on the same input file, diff the outputs, and count mismatches by type. That's the guardrail before letting an agent touch the rewrite.",
       "pickReason": "Friday weekend-length read (two sittings is fine); breaks the usual 5–7 min target because it's a primary source on verification, the work-useful angle that lands best.",
       "createdAt": "2026-12-18T10:25:56Z"
+    },
+    {
+      "id": "2026-12-21",
+      "date": "2026-12-21",
+      "title": "Ahead-of-Time Cache in Java",
+      "url": "https://www.baeldung.com/java-ahead-of-time-cache",
+      "source": "Baeldung",
+      "minutes": 7,
+      "topic": "java",
+      "why": "Batch jobs pay JVM startup and warm-up cost on every run, and the AOT cache (JDK 24–26) cuts that with a training run instead of a GraalVM native-image rewrite. This is a hands-on walkthrough of the record/create/run flags, the one-step shortcut, and the gotchas that silently disable the cache.",
+      "tryThis": "Pick one short-lived batch job, do a training run with -XX:AOTCacheOutput=app.aot on JDK 25+, then time a normal run vs. -XX:AOTCache=app.aot -XX:AOTMode=on — if it helps, add cache generation as a build step in the GitHub Actions workflow.",
+      "pickReason": "Java was loved with a 'more' vote; kept to ~7 min with concrete flags so it's practical rather than big-picture.",
+      "createdAt": "2026-12-21T10:15:46Z"
     }
   ],
-  "updatedAt": "2026-12-18T10:25:56Z"
+  "updatedAt": "2026-12-21T10:15:46Z"
 }
