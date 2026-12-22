@@ -2,7 +2,7 @@
 // The loadout only changes how each slot LOOKS. Slot 0 stays No corgi (cell value PAW) whatever is in it, so nothing here touches cells or Sniff; these check the shop rules: owning, buying, the swap
 // rule, outlines, motion, Reset to starters, repairing bad saved data, and the catalog's art.
 import assert from 'node:assert/strict';
-import { PAWS, pawSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from '../pawart.js';
+import { PAWS, pawSvg, shadowSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from '../pawart.js';
 import { paw } from '../art.js';
 import { shopDefaults, item, buy, priceFor, setPaw, setEdge, setMotion, resetPaws, pawsPay, ownsPaw, PAW_STARTERS, PAW_NAMES, PAW_LOOKS, PAW_TIERS, pawColors } from '../shop.js';
 
@@ -73,6 +73,18 @@ assert.deepEqual(db.paws, ['plum', 'blue']);
 assert.deepEqual(db.pawEdge, [null, null]);
 assert.ok(db.owned.includes('paw:gold') && db.owned.includes('edge:white'));
 assert.equal(db.pawMotion, 'spiral');
+
+// Auto paws (v1.72): every look has a faded copy of itself, with nothing extra moving or sticking out: the effects
+// are marked .fx and hidden, any part that moves is stopped, and the paw's own art is all there.
+for (const l of PAW_LOOKS) {
+  const s = shadowSvg(l), p = PAWS[l];
+  if (p.starter) { assert.match(s, /class="paw(?: tinted)? auto|class="paw auto/, l); continue; }
+  assert.match(s, /class="paw pk pshadow(?: soft)?"/, l);
+  assert.ok(s.includes(pawArt(l)), `the same art: ${l}`);
+}
+for (const [l, k] of [['fireworks', 1], ['ripple', 1], ['holo', 1], ['shine', 1], ['zoomcozy', 3], ['zoomhard', 3], ['zoomext', 4]]) assert.equal((shadowSvg(l).match(/class="pa fx /g) || []).length, k, `effects marked: ${l}`);
+assert.match(pawCss(), /\.pshadow \.fx\{display:none\}/);
+assert.match(pawCss(), /\.pshadow \.pa\{animation:none!important\}/);
 
 // Kids pay half.
 assert.equal(priceFor(item('paw:fireworks'), true), 1000);

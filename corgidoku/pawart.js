@@ -74,6 +74,7 @@ const BASE_DEFS = `<path id="pw-d" d="${PAW_D}"/>
 const BASE_CSS = `
 .pw .pa{transform-box:fill-box;transform-origin:center}
 .pstill .pw .pa,.pshadow .pa{animation:none!important}
+.pshadow .fx{display:none}
 body.sheeted .screen .pw .pa,html.hid .pw .pa{animation-play-state:paused!important}
 @media (prefers-reduced-motion: reduce){.pw .pa{animation:none!important}}`;
 // One hidden svg with every def, added to the page once (not display:none: some browsers won't paint
@@ -275,7 +276,7 @@ export function addPaws(list) { for (const [id, p] of Object.entries(list)) add(
       defs: '<linearGradient id="pw-shine-g" x1="0" y1="0" x2="1" y2="1">'
         + '<stop offset="0" stop-color="#FFF1A8"/><stop offset=".5" stop-color="#F2C230"/><stop offset="1" stop-color="#B8820E"/></linearGradient>',
       fill: '<use href="#pw-d" fill="url(#pw-shine-g)" stroke="#8A5A08" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/>'
-        + '<g clip-path="url(#pw-clip)"><polygon class="pa pw-shine-bar" points="9,36 15,36 26,6 20,6" fill="#fff" opacity=".4"/></g>',
+        + '<g clip-path="url(#pw-clip)"><polygon class="pa fx pw-shine-bar" points="9,36 15,36 26,6 20,6" fill="#fff" opacity=".4"/></g>',
       css: `
   @keyframes pwShineSweep{0%{transform:translateX(-22px);opacity:0}5%{opacity:.6}32%{opacity:.6}37.5%{transform:translateX(28px);opacity:0}100%{transform:translateX(28px);opacity:0}}
   .pw-shine .pw-shine-bar{animation:pwShineSweep 2.4s ease-in-out infinite;animation-delay:var(--pd,0s)}`,
@@ -323,13 +324,13 @@ export function addPaws(list) { for (const [id, p] of Object.entries(list)) add(
   addPaws({
     fireworks: {
       name: 'Fireworks', word: 'fireworks', dot: '#7B2CBF', anim: true, over: true,
-      fill: `<g class="pa pw-fireworks-burst" fill="none" opacity=".75" stroke-width="3" stroke-linecap="round">${sparks}</g>${edged('#7B2CBF', '#FFFFFF')}`,
+      fill: `<g class="pa fx pw-fireworks-burst" fill="none" opacity=".75" stroke-width="3" stroke-linecap="round">${sparks}</g>${edged('#7B2CBF', '#FFFFFF')}`,
       css: `.pw-fireworks .pw-fireworks-burst{transform-box:view-box;transform-origin:20px 22px;animation:pwFireworksBurst 2.4s cubic-bezier(.2,.7,.3,1) infinite;animation-delay:var(--pd,0s)}
   @keyframes pwFireworksBurst{0%{transform:scale(.3);opacity:0}15%{opacity:.85}35%{opacity:.85}75%{transform:scale(1.5);opacity:0}100%{transform:scale(1.5);opacity:0}}`,
     },
     ripple: {
       name: 'Ripple', word: 'ripple', dot: '#9B6BFF', anim: true, over: true,
-      fill: `<circle class="pa pw-ripple-ring" cx="20" cy="22" r="17" fill="none" stroke="#9B6BFF" stroke-width="2.5" opacity=".4"/>${edged(PLUM, '#FFFFFF')}`,
+      fill: `<circle class="pa fx pw-ripple-ring" cx="20" cy="22" r="17" fill="none" stroke="#9B6BFF" stroke-width="2.5" opacity=".4"/>${edged(PLUM, '#FFFFFF')}`,
       css: `.pw-ripple .pw-ripple-ring{transform-box:view-box;transform-origin:20px 22px;animation:pwRippleRing 2.4s ease-out infinite;animation-delay:var(--pd,0s)}
   @keyframes pwRippleRing{0%{transform:scale(.9);opacity:0}8%{opacity:.9}85%{transform:scale(1.9);opacity:0}100%{transform:scale(1.9);opacity:0}}`,
     },
@@ -338,7 +339,7 @@ export function addPaws(list) { for (const [id, p] of Object.entries(list)) add(
       defs: `<linearGradient id="pw-holo-foil" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="15" y2="15" spreadMethod="repeat">${HOLO_STOPS.map(([c, o]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>
   <linearGradient id="pw-holo-glint" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`,
       fill: `${edged('#8A4BFF', PLUM, 2)}<g clip-path="url(#pw-clip)"><rect class="pa pw-holo-band" x="-30" y="4" width="70" height="32" fill="url(#pw-holo-foil)"/>`
-        + `<polygon class="pa pw-holo-glint" points="14,4 22,4 16,36 8,36" fill="url(#pw-holo-glint)" opacity=".55"/></g>`,
+        + `<polygon class="pa fx pw-holo-glint" points="14,4 22,4 16,36 8,36" fill="url(#pw-holo-glint)" opacity=".55"/></g>`,
       css: `.pw-holo .pw-holo-band{animation:pwHoloBand 3.6s linear infinite;animation-delay:var(--pd,0s)}
   .pw-holo .pw-holo-glint{animation:pwHoloGlint 4.8s ease-in-out infinite;animation-delay:var(--pd,0s)}
   @keyframes pwHoloBand{from{transform:translateX(0)}to{transform:translateX(30px)}}
@@ -433,7 +434,7 @@ export function addPaws(list) { for (const [id, p] of Object.entries(list)) add(
   @keyframes pwZoomiesSpark{0%,100%{transform:scale(.55) rotate(0deg);opacity:.5}30%{transform:scale(1.15) rotate(45deg);opacity:1}60%{transform:scale(.8) rotate(90deg);opacity:.85}}`;
   const streak = (id, i, fill) => {
     const [y, x1, x2] = STREAKS[i], r = H / 2;
-    return `<path class="pa pw-${id}-s${i + 1}" d="M${x2} ${f(y - r)}A${r} ${r} 0 0 1 ${x2} ${f(y + r)}L${x1} ${y}Z" fill="${fill}"/>`;
+    return `<path class="pa fx pw-${id}-s${i + 1}" d="M${x2} ${f(y - r)}A${r} ${r} 0 0 1 ${x2} ${f(y + r)}L${x1} ${y}Z" fill="${fill}"/>`;
   };
   const SPARK = 'M34 2.6L35.1 5.9L38.4 7L35.1 8.1L34 11.4L32.9 8.1L29.6 7L32.9 5.9Z';
   const MODES = [
@@ -446,7 +447,7 @@ export function addPaws(list) { for (const [id, p] of Object.entries(list)) add(
     add(id, { name, word: name.toLowerCase(), dot: c, prize: true, anim: true,
       fill: `<g stroke="${PLUM}" stroke-width="1.1" stroke-linejoin="round" paint-order="stroke">${s(0)}${s(1)}${s(2)}</g>`
         + use(`class="pa pw-${id}-p" fill="${c}" stroke="${PLUM}" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"`)
-        + (spark ? `<path class="pa pw-${id}-k" d="${SPARK}" fill="#FFE14D" stroke="${PLUM}" stroke-width="1.1" stroke-linejoin="round" paint-order="stroke"/>` : ''),
+        + (spark ? `<path class="pa fx pw-${id}-k" d="${SPARK}" fill="#FFE14D" stroke="${PLUM}" stroke-width="1.1" stroke-linejoin="round" paint-order="stroke"/>` : ''),
       // The keyframes are shared, so only the first paw carries them.
       css: (m === 0 ? SHARED_CSS : '') + `
   .pw-${id} .pw-${id}-s1,.pw-${id} .pw-${id}-s2,.pw-${id} .pw-${id}-s3{transform-origin:right center}
@@ -471,13 +472,16 @@ export function pawSvg(id, { edge = null, pd = 0 } = {}) {
   return `<svg viewBox="0 0 40 40" class="paw pk" aria-label="${p.name} paw mark"${style}>${edge ? edgeEl(edge, p.starter) : ''}${pawArt(p.id)}</svg>`;
 }
 // A shadow paw (an Auto paw, v1.66): the No corgi paw's look, faded and still. A plain starter stays
-// today's Auto paw in its own color (plum exactly as before); any other look is drawn whole and the
-// .pshadow class fades it and stops its motion, so a board of shadows stays calm.
+// today's Auto paw in its own color (plum exactly as before); any other look is drawn whole, and the .pshadow
+// class fades it to .35 and stops its motion, so a board of shadows stays calm. v1.72: just the paw itself. The
+// parts marked .fx (sparks, ring, speed streaks, glints) are left out: frozen, they made an auto paw busier than a
+// placed one. And the looks in SOFT, which all but vanished on a yard of their own color, fade to .45 instead.
+const SOFT = new Set(['gold', 'shine', 'polka', 'puffy:pink', 'jelly:pink', 'clay', 'clay:pink', 'clay:blue', 'clay:green', 'glow:pink', 'glow:mint']);
 export function shadowSvg(id, edge = null) {
   const p = PAWS[id] || PAWS.plum;
   if (!EDGES[edge]) edge = null;
   if (p.starter && !edge) return paw(true, p.id === 'plum' ? null : p.color);
-  return `<svg viewBox="0 0 40 40" class="paw pk pshadow" aria-label="${p.name} shadow paw">${edge ? edgeEl(edge, p.starter) : ''}${pawArt(p.id)}</svg>`;
+  return `<svg viewBox="0 0 40 40" class="paw pk pshadow${SOFT.has(p.id) ? ' soft' : ''}" aria-label="${p.name} shadow paw">${edge ? edgeEl(edge, p.starter) : ''}${pawArt(p.id)}</svg>`;
 }
 // The swatch under the board: starters keep today's swatch (full color), others as on the board.
 export function pawSwatch(id, edge = null) {
