@@ -1,6 +1,7 @@
 // Zoomies Week tests (v1.65, claude/corgidoku-zoomies-week.md): node tools/zoom.test.mjs
 // The pure parts: run states and the 3 am grace, turned boards keeping one answer, the race (ladder, ties,
 // forfeits), the best of 7, ballast, prizes and coins paid once, what the server accepts, and the solve log.
+import { flierData, flierText } from '../flier.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -272,6 +273,32 @@ ok('best of 7: a tie on wins goes to the lower total over days both finished; st
   z = zoomBoard(tie, JON, '2026-12-26T09:00');
   // Jon 3000 + 3150 = 6150; Hal 3300 + 850 + 2000 = 6150: shared.
   assert.deepEqual(z.series.cozy.champions.sort(), [JON, HAL].sort());
+});
+ok('the closing flier (v1.73): wins, champions and awards from the board, only what everyone may see', () => {
+  const N = { 1: 'Jonathan', 2: 'Halina', 3: 'Marc' }, name = (p) => N[p], fit = () => ({}), all = [], days = shop.zoomDates();
+  for (const [i, d] of days.entries()) for (const md of ['cozy', 'hard', 'extreme']) {
+    const base = { cozy: 3000, hard: 6000, extreme: 9000 }[md], jon = md === 'hard' ? i < 3 : i < 5; // Jonathan: Cozy 5-2, Hard 3-4, Extreme 5-2
+    all.push({ p: JON, e: R(md, d, base + (jon ? 0 : 50), { sh: i === 0 ? 1 : 0, sp: [base - 900, 400, 500] }) }, { p: HAL, e: R(md, d, base + (jon ? 70 : 0), { sh: 1, sp: [base - 900, 450, 500] }) });
+  }
+  all.find((x) => x.p === HAL && x.e.d === days[6] && x.e.md === 'hard').e.tt = 6042; // Sunday's Hard by 0.8 s
+  const z = zoomBoard(all, JON, '2026-12-22T19:00'), d = flierData(z, name, fit);
+  assert.ok(z.over && z.early, 'both have run all 21');
+  assert.deepEqual(d.racers.map((r) => [r.name, r.wins]), [['Jonathan', 13], ['Halina', 8]]);
+  assert.deepEqual(d.champs.map((c) => [c.md, c.names, c.score]), [['cozy', ['Jonathan'], 'won it 5–2'], ['hard', ['Halina'], 'won it 4–3'], ['extreme', ['Jonathan'], 'won it 5–2']]);
+  assert.deepEqual(d.awards, [['📸', 'Photo finish', 'Hard, Sun: Halina by 0.8 s'], ['✨', 'Cleanest driver', 'Jonathan, 3 spin-outs'], ['⚡', 'Fastest lap', 'Jonathan, 0:40.0 (Cozy, Mon)']]);
+  assert.deepEqual(flierData(zoomBoard(all, HAL, '2026-12-22T19:00'), name, fit), d, 'the same on both phones');
+  assert.match(flierText(d), /^Zoomies Week, that’s a wrap! Daily wins: Jonathan 13, Halina 8\. Cozy champion: Jonathan, won it 5–2\./);
+  // A dead heat, a tie broken on time, a shared title, three racers, a mode nobody raced, one racer, nobody.
+  const few = (rows, now = '2026-12-26T09:00') => flierData(zoomBoard(rows, JON, now), name, fit);
+  let f = few([{ p: JON, e: R('cozy', days[0], 1000) }, { p: HAL, e: R('cozy', days[0], 1000) }]);
+  assert.deepEqual([f.champs.length, f.champs[0].names, f.champs[0].score, f.awards[0][2]], [1, ['Jonathan', 'Halina'], 'shared it 1–1', 'Cozy, Mon: a dead heat!']);
+  f = few([{ p: JON, e: R('cozy', days[0], 1000) }, { p: HAL, e: R('cozy', days[0], 1300) }, { p: JON, e: R('cozy', days[1], 1100) }, { p: HAL, e: R('cozy', days[1], 1000) }]);
+  assert.deepEqual([f.champs[0].names, f.champs[0].score], [['Jonathan'], '1–1, faster overall']);
+  f = few([{ p: JON, e: R('hard', days[0], 1000) }, { p: HAL, e: R('hard', days[0], 1300) }, { p: MARC, e: R('hard', days[0], 1400) }]);
+  assert.deepEqual([f.racers.length, f.champs.map((c) => c.md), f.champs[0].score], [3, ['hard'], 'won it 1–0–0']);
+  f = few([{ p: JON, e: R('hard', days[0], 1000) }]);
+  assert.deepEqual([f.champs[0].score, f.awards.map((a) => a[1])], ['the only racer', ['Fastest lap']]);
+  assert.equal(few([]), null); assert.equal(flierData(null, name, fit), null);
 });
 ok('ballast: half the raw winning margin, only from its start date', () => {
   const runs = [{ p: JON, e: R('hard', '2026-12-15', 6000) }, { p: HAL, e: R('hard', '2026-12-15', 4800) }];

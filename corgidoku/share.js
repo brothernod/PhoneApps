@@ -10,7 +10,7 @@ export const W = 1080, H = 1350;
 const RB = ['#FF5FA8', '#FF9F45', '#FFD23C', '#3FD98B', '#46B3FF', '#9B6BFF'];
 const INK = '#3A2350', SOFT = '#8A6FA6', FOOT = '#9A86B0', BRAND = '#7A4A9E', PALE = '#E8DDF3';
 const FONT = 'ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif';
-const f = (px, w = 800) => `${w} ${px}px ${FONT}`;
+export const f = (px, w = 800) => `${w} ${px}px ${FONT}`;
 const NUM = ['zero', 'one', 'two', 'three', 'four'];
 const EMO = { cozy: '🌈', hard: '🔥', extreme: '⚡' };
 
@@ -70,7 +70,7 @@ export function weekText(week, today) {
 const DEFS = (artDefs.match(/<defs>([\s\S]*)<\/defs>/) || [])[1] || '';
 const GREY = '<filter id="cdk-grey" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/></filter>';
 // A Cheddar drawing as a standalone, still SVG Image at w x h pixels.
-function svgImage(svg, w, h, grey = false) {
+export function svgImage(svg, w, h, grey = false) {
   let s = still(svg).replace(/^<svg\b/, `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`);
   s = s.replace(/^(<svg\b[^>]*>)/, `$1<defs>${DEFS}${grey ? GREY : ''}</defs>${grey ? '<g filter="url(#cdk-grey)">' : ''}`);
   if (grey) s = s.replace(/<\/svg>\s*$/, '</g></svg>');
@@ -81,13 +81,13 @@ function svgImage(svg, w, h, grey = false) {
   img.src = url;
   return (img.decode ? img.decode() : new Promise((ok, no) => { img.onload = ok; img.onerror = no; })).then(() => { done(); return img; }, (e) => { done(); throw e; });
 }
-function rr(ctx, x, y, w, h, r) {
+export function rr(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 // Centered text with manual letter spacing (canvas letterSpacing isn't in every Safari).
-function spaced(ctx, text, cx, y, sp) {
+export function spaced(ctx, text, cx, y, sp) {
   const ch = [...text], ws = ch.map((c) => ctx.measureText(c).width), tot = ws.reduce((a, b) => a + b, 0) + sp * (ch.length - 1);
   let x = cx - tot / 2;
   ctx.textAlign = 'left';
@@ -167,7 +167,7 @@ function pips(ctx, x, y, k) {
 function footer(ctx, text) {
   ctx.font = f(26, 700); ctx.fillStyle = FOOT; ctx.textAlign = 'center'; ctx.fillText(text, W / 2, H - 42);
 }
-const toBlob = (c) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('no image'))), 'image/png'));
+export const toBlob = (c) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('no image'))), 'image/png'));
 function canvas() {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;

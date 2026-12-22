@@ -28,6 +28,7 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `tools/generate.mjs` | Builds `puzzles.json`; also hunts big boards on a strong PC |
 | `tools/verify.mjs` | Independent checker, written separately from the generator |
 | `tools/sniff.test.mjs` | Tests that every Sniff hint is a valid step and the lowest level available, on every board of all 8 files |
+| `flier.js` | The Zoomies Week closing flier (v1.73) |
 | `twopaws.js` | The No corgi / Maybe switch and its 1-minute lesson (v1.72; see Paws) |
 | `tricks.js` | Cheddar's tricks: the lessons page, Show it / Watch it, practice play, Skip and resume, More practice, coins (see Cheddar's tricks) |
 | `lessons.json` | Cheddar's tricks boards: 10 per lesson, boards 9–10 per track, spare pools, the Show it boards (fetched on launch, saved offline) |
@@ -463,13 +464,22 @@ Jonathan, 2026-12-20, with Halina out of town: "Let's add a 5 day grace period t
 - **Order of deploys:** the app works with an older board too (catch-ups are refused and stay queued until the board takes them; times stay hidden; the final waits for the grace end). The board needs `npx wrangler deploy` from `server/` (no schema change).
 - **Tests:** `zoom.test.mjs` (run states, the catch-up list, `zoomSettle`, the board's grace rules: a catch-up taking a win, fixed days, the early end, nothing leaking a hidden time, `cu`), `family.test.mjs` (the real Worker: a catch-up days later, hidden until raced, a run after the grace refused, the early end, a post after it left out, shown until Jan 1), `zoom.pw.mjs` sections 7 and 8 (Halina's pop-up, the blind Family card, a catch-up run and its results, Jonathan's coins going back, the early final on both phones; then an old board).
 
+
+### The closing flier (v1.73)
+
+The board ends the week the moment everyone who raced has run all 21 (or at 3 am Dec 26). Each racer's phone then opens home on one full-screen picture: **ZOOMIES WEEK · That's a wrap!**, everyone's daily wins, the three champions in their helmets, and three awards (photo finish, or "closest race" from 10 s; cleanest driver = fewest spin-outs per run; fastest lap). **Collect my winnings** goes on to the last results, the coins and the helmets. It's the same picture and words on every phone.
+
+- `flier.js`: `flierData()` (pure, from the board's `zoom` block), `flierText()` (the picture's alt text) and `drawFlier()` (a 1080×1620 canvas, with `share.js`'s helpers).
+- Held until it's closed (`db.zoomFlier`), and it also shows if the final was already seen on an older version. If the picture can't be drawn, the results sheet comes as before. The Family tab's Zoomies card has **See the flier** while the board still sends the race (until Jan 1).
+- **No waiting:** a posted race makes the phone ask the board again at once (`famStale`), and so does coming back to the app on home. The other racer sees the flier the next time they open the app.
+
 ## Climb race (v1.64)
 
 Records has a third view for grown-ups on the family board: 🏆 Me · 👪 Family · 🧗 **Climbs** (`renderRace()` in `app.js`, `race.js`). Every grown-up Climb as a race: Extreme is a night climb to the Moon with each player on their own rope, a head-to-head, pace-based catch-up dates and a day-by-day chart; Hard and Cozy get summit medals and a small chart. Each phone posts its own Climb progress with `/sync` (`climbsOf`: the first ascent with each hold's date, plus the current pass); the Worker keeps it in `players.climbs` (`cleanClimbs`) and `/boards` returns it per player. Tests: `node tools/race.test.mjs`.
 
-## Special delivery (v1.67)
+## Special delivery (v1.67, removed in v1.73)
 
-Halina's thank-you gift (she drove a power cord out to Jonathan when he was stuck at the mechanic). Only for the Default player named Halina (`isHalina()`, the birthday-banner gate; a blank name counts), never kids. The first launch after the update opens a takeover before every other home sheet except a family invite (`deliveryIntro()` in `app.js`): Cheddar's brown delivery van drives in from the left, brakes and honks (a big "beep beep!" pop; no sound, and `navigator.vibrate` only buzzes on Android), a gift box tagged "FOR Halina" hops out, then Jonathan's card with **Wear it 📦** / **Later**. Web Animations, transform and opacity only; Reduce Motion shows it still, with the card after 0.7 s. It's held until seen: the **Delivery cap** (head) and **Delivery uniform** (neck, name tag HALINA) go into `owned` as soon as it shows, and `db.thanks['cord-2026']` is set only by a button, so closing the app mid-van shows it again (the items are never added twice). The items are prizes (`event: 'thanks'` in `shop.js`): never for sale, no colors, and the Closet lists them only once owned, tagged "Thank-you gift · Dec 2026". Art: `OUTFIT.dcap`, `OUTFIT.duniform`, `vanSvg()`, `giftBoxSvg()`, `parcelSvg()` in `art.js`. **Temporary:** Settings → 📦 Replay the special delivery (after she's seen it, until Dec 22; a replay writes nothing except `worn` on Wear it). Every replay line is marked `// TEMP: special-delivery replay, remove after 2026-12-22`. Tests: `node tools/thanks.pw.mjs`; the gift's node checks are in `tools/coins.test.mjs`.
+Halina's thank-you gift (she drove a power cord out to Jonathan when he was stuck at the mechanic) came with a full-screen delivery-van takeover. She's seen it, so the takeover, its replay and their art are gone. What stays: the **Delivery cap** (`dcap`) and **Delivery uniform** (`duniform`) she owns, which the Closet shows only to a player who has them, tagged "Thank-you gift · Dec 2026".
 
 ## Weekly bonus welcome (v1.58)
 

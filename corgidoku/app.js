@@ -1,11 +1,12 @@
 import { decodeRegions, decodeSolution, transformBoard, sniff, rng, grade } from './engine.js';
 import { logDefaults, backfillLog, fillLog, logSolve, newCounts, pawDiff, tapOffGrace, notePaws, undoPaws, fitOf } from './stats.js';
-import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still, kartSvg, vanSvg, giftBoxSvg, parcelSvg } from './art.js';
+import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still, kartSvg } from './art.js';
 import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, weekPlan, raiseReplay, PAW_TIERS, PAW_STARTERS, PAW_NAMES, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount,
   ZOOM, ZOOM_MODES, zoomMode, zoomDates, zoomDeadline, zoomFinal, zoomClose, zoomOn, zoomLive, zoomState, zoomCatchList, zoomCount, zoomLadder, zoomSettle, zoomPaid, zoomHelmet, zoomGoal } from './shop.js';
 import { recordsFor, ghostLap, paceOf, CLIMB_OF } from './records.js';
 import { FAM_KEY, BATCH, famState, parseInvite, boardName, pending, sentKey, famError, NAME_MAX } from './family.js';
 import { RACE, RACE_HOLDS, climbsOf, raceFor, rivalOf, catchUp, isoOf } from './race.js';
+import { flierData, flierText, drawFlier } from './flier.js';
 import { pawSwitch, pickHalf, initTwoPaws, openPaws, pawsOffer, pawsOfferText, pawsAsked, pawsDone } from './twopaws.js';
 import { PAWS, EDGES, MOTIONS, pawSvg, shadowSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
 import { winStats, weekStats, winText, weekText, drawWinCard, drawWeekCard } from './share.js';
@@ -13,7 +14,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.72'; // bump with CACHE in sw.js on every release
+const VERSION = '1.73'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = 'https://corgidoku-board.brothernod.workers.dev';
@@ -457,12 +458,12 @@ function renderHome() {
   if (partyStop) return; // a coin party is up (home redrew under it): the next sheet waits for its Later
   if (document.querySelector('.wintro')) return; // a takeover is up
   if (famInvite) famInviteSheet();
-  else if (thanksDue()) deliveryIntro(); // Halina's thank-you (v1.67): first thing, before the Zoomies sheets
   else if (welcome) welcomeSheet();
   else if (db.raiseDue) raiseParty();
   else if (unlocked.length) { const u = unlocked; unlocked = []; unlockSheet(u); }
   else if (showWild() && !db.seenWild) wildIntro();
   else if (showZoom() && !db.seenZoom) zoomIntro();
+  else if (zoomFlierDue()) zoomFlier(); // v1.73: the week is over: the flier, then the last coins and helmets
   else if (!isKid() && zoomResultsDue()) zoomResults();
   // v1.70: during the week, the board's first answer comes before the rest (its results and the catch-up
   // pop-up first, then the daily welcome); zoomFetch draws home again once it's in, or once it fails.
@@ -677,8 +678,8 @@ function zoomFinalLine() {
 function zoomFetch() {
   if (isKid() || !ZDATA || !famIn() || famLoading) return;
   const now = nowLocal();
-  if (now.slice(0, 10) > ZOOM.cardEnd || (!zoomLive(now) && !zoomUnpaid(now).length && !zoomFinalDue(now))) return; // the board drops the race after Jan 1
-  if (famBoard?.zoom && Date.now() - famAt < 120000) return;
+  if (now.slice(0, 10) > ZOOM.cardEnd || (!zoomLive(now) && !zoomUnpaid(now).length && !zoomFinalDue(now) && (db.zoomFlier || !zoomRaced()))) return; // the board drops the race after Jan 1
+  if (!famStale && famBoard?.zoom && Date.now() - famAt < 120000) return;
   if (Date.now() - famTried < 60000) return;
   famLoad().then(() => {
     if (document.body.classList.contains('sheeted') || partyStop || document.querySelector('.wintro')) return;
@@ -718,7 +719,7 @@ function zoomCard() {
 // line says when the final comes.
 function renderZoom() {
   const now = nowLocal(), t = now.slice(0, 10), z = zb(), me = famBoard?.me;
-  if (isKid() || !ZDATA) return renderHome();
+  if (isKid() || !ZDATA || zoomFlierDue()) return renderHome(); // (v1.73: the week just ended: home has the flier)
   stopClock();
   const gog = db.owned.includes('zgoggles'), cl = zoomCatch(now);
   const prizes = ZOOM_MODES.map((m) => {
@@ -822,87 +823,47 @@ function zoomIntro() {
   $('zi-later').onclick = () => close('home');
 }
 
-// ---------- Special delivery (v1.67): Halina's thank-you gift ----------
-// Halina drove a power cord out to Jonathan when he was stuck at the mechanic. One time, first thing on her
-// next launch (before the Zoomies sheets): Cheddar's delivery van drives in and honks, a gift box hops out,
-// then Jonathan's card with the delivery cap + uniform (art.js; only she ever owns them). No sound (she keeps
-// it off): the "beep beep!" pop is the honk. Held until seen (the v1.60 raise-party lesson): both items go
-// into `owned` as soon as it shows, but it's marked done only on Wear it / Later, so closing the app mid-van
-// shows it again on the next launch (and the items aren't added twice).
-const THANKS = { id: 'cord-2026' };
-THANKS.replayUntil = '2026-12-22'; // TEMP: special-delivery replay, remove after 2026-12-22
-const THANKS_ITEMS = ['dcap', 'duniform'];
-const thanksDue = () => isHalina() && !db.thanks?.[THANKS.id];
-const thanksReplay = () => isHalina() && !!db.thanks?.[THANKS.id] && todayISO() <= THANKS.replayUntil; // TEMP: special-delivery replay, remove after 2026-12-22
-// Motion (Web Animations, transform and opacity only, like the kart lap): 0-1.4 s the van rolls in from off
-// the left edge, wheels spinning; 1.4 s it brakes (dips forward and settles) and "beep beep!" pops in; 1.7 s
-// the gift box hops out; 2.1 s the card rises and the boxes and hearts drift. Reduced motion: everything in
-// place, the card after 0.7 s.
-function deliveryIntro(replay = false) { // TEMP: special-delivery replay, remove after 2026-12-22 (the replay parameter)
-  if (!replay) { // TEMP: special-delivery replay, remove after 2026-12-22 (this if line only; keep its body)
-    const add = THANKS_ITEMS.filter((id) => !db.owned.includes(id));
-    if (add.length) { db.owned.push(...add); save(); }
-  } // TEMP: special-delivery replay, remove after 2026-12-22
-  const rm = reduceMotion(), cap = item('dcap').art, uni = item('duniform').art, name = esc(nm());
-  const letters = [...'Thank you!'].map((c, i) => `<i style="--ld:${250 + i * 60}ms">${c === ' ' ? '&nbsp;' : c}</i>`).join('');
-  const BITS = [['p', 3, 2, -18], ['h', 30, 0, 0], ['p', 64, 64, 22], ['h', 88, 44, 0]]; // parcels and hearts: kind, left %, top %, tilt
-  const el = document.createElement('div');
-  el.id = 'dintro';
-  el.className = `wintro dintro${rm ? ' still' : ''}`;
-  el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', 'A special delivery for you');
-  el.innerHTML = `<div class="wibody">
-      <p class="wikick">📦 Special delivery</p>
-      <h1 class="wititle dtitle">${letters}</h1>
-      <div class="dstage" aria-hidden="true">
-        ${BITS.map(([k, x, y, r], i) => `<span class="dbit${k === 'h' ? ' dheart' : ''}" style="left:${x}%;top:${y}%;--r:${r}deg;--dd:${i * 0.4}s">${k === 'h' ? '💛' : parcelSvg()}</span>`).join('')}
-        <div class="droad"></div>
-        <div class="dvan${rm ? '' : ' go'}"><span class="dlines"><i></i><i></i><i></i></span><div class="dvanb">${vanSvg({ head: cap, face: headLook().face })}</div></div>
-        <b class="dbeep">beep beep!</b>
-        <div class="dgift">${giftBoxSvg(name)}</div>
-      </div>
-      <div class="wicard dcard">
-        <h3>You saved the day, ${name}!</h3>
-        <p>When I was stuck at the mechanic, you <b>drove a power cord all the way out</b> to me. 🔌 Hero move.</p>
-        <div class="dgrow"><span class="dloaf">${cheddarLoaf({ head: cap, neck: uni })}</span>
-          <div><b>Delivery cap + uniform</b><small>You're officially on Cheddar's delivery crew. Your name's on the shirt.</small><em class="wtag dtag">Thank-you gift · yours forever</em></div></div>
-        <p class="dsign">— Jonathan</p>
-        <button class="cta" id="di-wear">Wear it 📦</button><button class="cta alt" id="di-later">Later</button>
-      </div>
-    </div>`;
+// ---------- the closing flier (v1.73) ----------
+// Jonathan, 2026-12-22: "As soon as she finished the open races can you close out the event with an announcement
+// flier?" The board already ends the week the moment everyone who raced has run all 21 (v1.70), or at 3 am Dec 26.
+// Each racer's phone then shows this once, first thing on home, before the last results, coins and helmets: one
+// picture (flier.js), the same on every phone. It's held until it's been closed (db.zoomFlier), it also shows if the
+// final came up on an older version, and the Family tab can open it again while the board still has the race.
+let flierBusy = false, flierFailed = false;
+const flierNow = () => { const z = zb(); return !isKid() && ZDATA && z?.over && zoomOverNow() ? flierData(z, (p) => famBoard.players?.find((x) => x.p === p)?.name || '?', (p) => (p === famBoard.me ? fitOf(db.worn) : famFit(p))) : null; };
+const zoomRaced = () => !isKid() && ZOOM_MODES.some((m) => zoomCount(db, m.id) > 0);
+const zoomFlierDue = () => !db.zoomFlier && !flierFailed && zoomRaced() && !!flierNow();
+async function zoomFlier() {
+  if (flierBusy) return;
+  flierBusy = true;
+  const d = flierNow(), done = () => { flierBusy = false; };
+  let url = null;
+  try { url = URL.createObjectURL(await drawFlier(d)); } catch { flierFailed = true; done(); return renderHome(); } // no picture: the results sheet still says it all
+  // They left home (or something opened) while it was drawn: next time.
+  if (!$('home').classList.contains('on') || document.querySelector('.wintro') || document.body.classList.contains('sheeted')) { URL.revokeObjectURL(url); return done(); }
+  const rm = reduceMotion(), el = document.createElement('div'), next = zoomResultsDue();
+  el.id = 'zflier';
+  el.className = `wintro zflier${rm ? ' still' : ''}`;
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Zoomies Week results');
+  el.innerHTML = `<div class="zfl"><img class="zflimg" id="zflimg" src="${url}" alt="${esc(flierText(d))}"><button class="cta" id="zf-ok">${next ? 'Collect my winnings 🏆' : 'Woohoo! 🎉'}</button></div>`;
   document.body.appendChild(el);
-  const q = (s) => el.querySelector(s), card = q('.dcard');
-  const anim = (node, frames, o) => node.animate(frames, { fill: 'both', ...o });
-  const timers = [];
-  if (rm) anim(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 500 });
-  else {
-    const van = q('.dvan'), body = q('.dvanb');
-    anim(van, [{ transform: 'translateX(-115vw)' }, { transform: 'none' }], { duration: 1400, easing: 'cubic-bezier(.12,.6,.3,1)' });
-    anim(q('.dlines'), [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 1500 });
-    // the brake: the nose dips about 3° and settles
-    anim(body, [{ transform: 'none' }, { transform: 'rotate(3deg)', offset: 0.35 }, { transform: 'rotate(-1deg)', offset: 0.7 }, { transform: 'none' }], { duration: 300, delay: 1400, easing: 'ease-out' });
-    // the honk
-    anim(q('.dbeep'), [{ opacity: 0, transform: 'scale(.2) rotate(-14deg)' }, { opacity: 1, transform: 'scale(1.3) rotate(8deg)', offset: 0.35 }, { transform: 'scale(.92) rotate(-6deg)', offset: 0.6 }, { transform: 'scale(1.06) rotate(3deg)', offset: 0.8 }, { opacity: 1, transform: 'scale(1) rotate(-4deg)' }], { duration: 650, delay: 1400 });
-    // the gift box hops out to the right with a bounce
-    anim(q('.dgift'), [{ opacity: 0, transform: 'translate(-90px,40px) scale(.35) rotate(-20deg)' }, { opacity: 1, transform: 'translate(-60px,-50px) scale(.8) rotate(-10deg)', offset: 0.45 }, { transform: 'translate(0,0) scale(1.08,.86)', offset: 0.78 }, { transform: 'translateY(-6px) scale(.97,1.04)', offset: 0.9 }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 1700, easing: 'ease-out' });
-    anim(card, [{ opacity: 0, transform: 'translateY(60px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 2100, easing: 'cubic-bezier(.3,1.4,.5,1)' });
-    el.querySelectorAll('.dbit').forEach((b, i) => anim(b, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 2100 + i * 80 }));
-    timers.push(setTimeout(() => { van.classList.remove('go'); if (navigator.vibrate) navigator.vibrate([60, 80, 60]); }, 1400)); // Android only: iPhones never buzz
-    timers.push(setTimeout(() => el.classList.add('drift'), 2100));
-  }
-  let gone = false;
-  const close = (wear) => {
-    if (gone) return;
-    gone = true;
-    timers.forEach(clearTimeout);
-    if (wear) { db.worn.head = 'dcap'; db.worn.neck = 'duniform'; }
-    if (!replay) db.thanks = { ...db.thanks, [THANKS.id]: todayISO() }; // TEMP: special-delivery replay, remove after 2026-12-22 (keep the line, drop "if (!replay)")
-    if (wear || !replay) save(); // TEMP: special-delivery replay, remove after 2026-12-22 (becomes save())
+  if (!rm) el.insertAdjacentHTML('afterbegin', `<div class="zflc" aria-hidden="true">${[...Array(30)].map((_, i) => `<i style="left:${((i * 61.8) % 100).toFixed(1)}%;--d:${((i * 0.73) % 2.6).toFixed(2)}s;--x:${((i * 53) % 90) - 45}px;--r:${(i * 97) % 360}deg;background:${i % 3 ? ['#FF5FA8', '#FFD23C', '#46B3FF', '#3FD98B', '#FF9F45'][i % 5] : 'repeating-conic-gradient(#1B1036 0 25%,#fff 0 50%) 0 0/8px 8px'}"></i>`).join('')}</div>`);
+  if (navigator.vibrate) navigator.vibrate([40, 40, 90]);
+  $('zf-ok').onclick = () => {
+    if (el.classList.contains('out')) return;
+    db.zoomFlier = todayISO(); save();
     el.classList.add('out');
-    setTimeout(() => { el.remove(); renderHome(); }, rm ? 200 : 300);
+    setTimeout(() => { el.remove(); URL.revokeObjectURL(url); done(); renderHome(); }, rm ? 200 : 300);
   };
-  $('di-wear').onclick = () => close(true);
-  $('di-later').onclick = () => close(false);
+}
+// The Family tab's "See the flier": the same picture on a sheet.
+function flierSheet() {
+  const d = flierNow();
+  if (!d) return;
+  sheet(`<div class="zflbox" id="zflbox"><small>Getting it ready…</small></div><button class="cta" id="zf-close">Close</button>`);
+  $('zf-close').onclick = closeSheet;
+  drawFlier(d).then((b) => { if (!$('zflbox')) return; const u = URL.createObjectURL(b); $('zflbox').innerHTML = `<img src="${u}" alt="${esc(flierText(d))}">`; $('zflbox').firstChild.onload = () => URL.revokeObjectURL(u); },
+    () => { if ($('zflbox')) $('zflbox').innerHTML = `<p>${esc(flierText(d))}</p>`; });
 }
 
 // Before a run starts: what's ahead (it's a race, so the clock starts only on Go). If ballast is on and this
@@ -1234,7 +1195,7 @@ const famOn = () => !isKid() && !!(famApi() || fam.key);
 const famIn = () => !!(fam.key && !fam.gone && famApi());
 // famRefused (v1.65): sent keys the board refused this launch, so one sync doesn't keep resending them.
 const famRefused = new Set();
-let famView = 'me', famBoard = null, famAt = 0, famTried = 0, famLoading = false, famErr = '', famBusy = null, famInvite = null, famJoinErr = '', famDraft = null;
+let famView = 'me', famBoard = null, famAt = 0, famTried = 0, famLoading = false, famErr = '', famBusy = null, famInvite = null, famJoinErr = '', famDraft = null, famStale = false; // famStale: a run of mine was posted since the board was read
 const famJust = {};
 
 async function famFetch(path, body, api = famApi()) {
@@ -1279,9 +1240,14 @@ function famSync() {
       if (r.j.name) fam.name = r.j.name;
       famSave();
       if (batch.length) famTried = 0; // new solves on the board: the Family view fetches fresh next time
+      if (batch.some((x) => x.k === 'zoom')) famStale = true; // it may have ended the week: home asks the board right away (v1.73)
       todo = todo.slice(BATCH); first = false;
     }
-  })().finally(() => { famBusy = null; });
+  })().finally(() => {
+    famBusy = null;
+    // A race of mine just landed and I'm already back on home or the Zoomies screen: ask the board now (v1.73).
+    if (famStale && ($('home').classList.contains('on') || $('zoom').classList.contains('on'))) zoomFetch();
+  });
   return famBusy;
 }
 const famWaiting = () => (famIn() ? pending(db.log, fam.sent).length : 0);
@@ -1291,7 +1257,7 @@ async function famLoad() {
   await famSync();
   const n = nowLocal();
   const r = await famFetch(`/boards?today=${n.slice(0, 10)}&now=${n.slice(0, 16)}`);
-  if (r.ok) { famBoard = r.j; famAt = Date.now(); famErr = ''; } else famErr = r.status === 401 ? 'gone' : 'net';
+  if (r.ok) { famBoard = r.j; famAt = Date.now(); famErr = ''; famStale = false; } else famErr = r.status === 401 ? 'gone' : 'net';
   famLoading = false;
 }
 
@@ -1396,6 +1362,7 @@ function renderFamily(md) {
   $('records').querySelectorAll('[data-rm]').forEach((x) => (x.onclick = () => { renderFamily(x.dataset.rm); $('records').scrollTop = 0; }));
   $('records').querySelectorAll('[data-just]').forEach((x) => (x.onclick = () => { famJust[x.dataset.just] = !famJust[x.dataset.just]; renderFamily(md); }));
   if ($('f-play')) $('f-play').onclick = () => { useMode(md); play(D(todayISO())); };
+  if ($('records').querySelector('[data-flier]')) $('records').querySelector('[data-flier]').onclick = flierSheet;
   $('records').querySelectorAll('[data-zgo]').forEach((x) => (x.onclick = () => play(x.dataset.zgo)));
   if ($('f-retry')) $('f-retry').onclick = () => { famTried = 0; renderFamily(md); };
   wireJoin(() => renderFamily(md));
@@ -3119,7 +3086,8 @@ function zoomFamCard(md) {
   }).join('')}`;
   const s = z.series?.[md], champs = over ? s?.champions : null;
   if (s?.rows?.length) h += `<div class="zfser">🏆 Best of 7: <b>${seriesLine(z, md)}</b>${champs ? ` · Champion: <b>${champs.map((p) => (p === me ? 'you' : famName(p))).join(' & ')}</b>` : !over ? ' <i class="zfprov">so far</i>' : ''}</div>`;
-  h += `<small>3 boards on one clock, the same for everyone. Lowest time wins each day; most wins takes the week. Missed one? Catch up until ${ZOOM.graceShort}: it counts for its own day.${t >= ZOOM.end ? ` ${zoomFinalLine()}` : ''}${z.ballastOn ? ' 🎒 Ballast is on: yesterday\'s winner sits out half the margin.' : ''}</small></div>`;
+  if (over && flierNow()) h += '<button class="cta alt fplay" data-flier>See the flier 🏁</button>';
+  h += `<small>3 boards on one clock, the same for everyone. Lowest time wins each day; most wins takes the week. ${over ? 'The week is over: thanks for racing!' : `Missed one? Catch up until ${ZOOM.graceShort}: it counts for its own day.${t >= ZOOM.end ? ` ${zoomFinalLine()}` : ''}`}${z.ballastOn ? ' 🎒 Ballast is on: yesterday\'s winner sits out half the margin.' : ''}</small></div>`;
   return h;
 }
 
@@ -3694,14 +3662,12 @@ function settings() {
     <button class="toggle srow" id="s-motion"><div>✨ Sparkles and motion<small>Frame sparkles, paw motion</small></div><span class="chev">›</span></button>
     <label class="toggle"><div>Field research mode 🔬<small>Rate how hard each puzzle felt, 1–10, to help tune the game</small></div><input type="checkbox" id="s-research" ${s.research ? 'checked' : ''}></label>
     ${replayRaise().coins > 0 ? '<button class="cta alt" id="s-raise">🪙 Replay my coin raise</button>' : ''}
-    ${thanksReplay() ? '<button class="cta alt" id="s-thanks">📦 Replay the special delivery</button>' : '' /* TEMP: special-delivery replay, remove after 2026-12-22 */}
     <button class="cta alt" id="s-report">📤 Send report <small>(${report().count} solved, ${report().rated} rated)</small></button>
     <div class="backup"><b>Backup</b><small>Keeps coins and progress safe if Safari clears the site. Adding Corgidoku to the Home Screen helps too.</small>
       <div class="two"><button class="cta alt" id="s-copy">📋 Copy backup code</button><button class="cta alt" id="s-restore">📥 Restore from code</button></div></div>
     <button class="cta" id="s-done">Done</button>`);
   $('s-copy').onclick = () => { apply(); copyBackup(); };
   if ($('s-raise')) $('s-raise').onclick = () => { apply(); closeSheet(); raiseParty(replayRaise(), true); };
-  if ($('s-thanks')) $('s-thanks').onclick = () => { apply(); closeSheet(); deliveryIntro(true); }; // TEMP: special-delivery replay, remove after 2026-12-22
   $('s-restore').onclick = () => restoreSheet();
   if ($('s-reclimb')) $('s-reclimb').onclick = () => {
     apply();
@@ -3777,7 +3743,7 @@ Promise.all([...Object.entries(MODES).map(([k, m]) => fetch(m.file).then((r) => 
 
 document.addEventListener('visibilitychange', () => {
   document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden && G && !G.solved && $('play').classList.contains('on')) persist();
-  if (!document.hidden) { unshift(); requestAnimationFrame(() => syncPaws(document.querySelector('.screen.on'))); famSync(); } });
+  if (!document.hidden) { unshift(); requestAnimationFrame(() => syncPaws(document.querySelector('.screen.on'))); famSync(); if ($('home').classList.contains('on')) zoomFetch(); } }); // v1.73: back on home, ask if the week just ended
 window.addEventListener('online', () => famSync());
 // The window itself never scrolls (only .screen does). iOS can still nudge it, after the keyboard
 // closes or when the app comes back, and every screen then sits too high. Put it back.
