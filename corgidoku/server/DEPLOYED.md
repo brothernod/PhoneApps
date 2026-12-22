@@ -1,6 +1,6 @@
 # Family board: deploy record
 
-A record of the board's deploys, for the next build chat: the first (2026-12-10, evening EST, written 2026-12-11 ~05:10 UTC) and the v1.65 update (2026-12-11, morning EST). No secrets here: the repo is public.
+A record of the board's deploys, for the next build chat: the first (2026-12-10, evening EST, written 2026-12-11 ~05:10 UTC), the v1.65 update (2026-12-11, morning EST) and the v1.70 server update (2026-12-22, deployed with v1.73 on main). No secrets here: the repo is public.
 
 ## What's live
 
@@ -8,14 +8,14 @@ A record of the board's deploys, for the next build chat: the first (2026-12-10,
 | --- | --- |
 | Worker URL | https://corgidoku-board.brothernod.workers.dev |
 | D1 database | `corgidoku-board`, id `020689d0-f858-4d24-941b-ba0895cb098e` (region ENAM), binding `DB` |
-| Worker code | Corgidoku v1.65 (Zoomies Week) server code, deployed from `8e924f2` (`server/` is the same as in `7b5857a`), Worker version `a5b3a9e1-6371-471f-a7de-258acf570998`, deployed 2026-12-11 14:26 UTC |
-| App | v1.66 on GitHub Pages (`sw.js` cache `corgidoku-1.66`); `FAMILY_API` in `app.js` points at the Worker URL (since v1.63, `dc681c2`) |
+| Worker code | Corgidoku v1.70 server code (Zoomies grace period, `889b637`), deployed from `0741f36` (v1.73; `server/` unchanged since `889b637`), Worker version `d09d2cdf-4d4b-4448-97d0-2ca19dda5b82`, deployed 2026-12-22 ~21:17 UTC |
+| App | v1.73 on GitHub Pages (`sw.js` cache `corgidoku-1.73`); `FAMILY_API` in `app.js` points at the Worker URL (since v1.63, `dc681c2`) |
 | Secrets | `INVITE` and `ADMIN` (names only) |
 | Admin token | kept in `~/.corgi-admin` (mode 600, 48 hex characters, no newline) and in the password manager, never in the repo. Matches `ADMIN` since 2026-12-11 14:28 UTC |
-| Players joined | 2 (`node admin.mjs list`, 2026-12-11 14:29 UTC: pid 1 with 28 solves, pid 2 with 14) |
+| Players joined | 2 (`node admin.mjs list`, 2026-12-22 21:18 UTC: pid 1 with 115 solves, pid 2 with 85) |
 | Zoomies ballast | OFF (`settings` has no `zoom_ballast_from`) |
 
-Worker versions on 2026-12-11 (UTC), oldest first: `22e9a292` (04:07 UTC, first deploy, v1.63 server code plus the real database id, committed right after as `dc681c2`), `6d848cfe` and `498b7440` (04:11 and 04:12, made by the two `wrangler secret put`), `05e9fe98` (04:54, v1.64 server code from `b9b055e`), then `a5b3a9e1` (14:26, v1.65, above).
+Worker versions on 2026-12-11 (UTC), oldest first: `22e9a292` (04:07 UTC, first deploy, v1.63 server code plus the real database id, committed right after as `dc681c2`), `6d848cfe` and `498b7440` (04:11 and 04:12, made by the two `wrangler secret put`), `05e9fe98` (04:54, v1.64 server code from `b9b055e`), then `a5b3a9e1` (14:26, v1.65). Next: `d09d2cdf` (2026-12-22 ~21:17 UTC, v1.70 server code, above).
 
 ## Schema
 
@@ -48,6 +48,14 @@ Worker versions on 2026-12-11 (UTC), oldest first: `22e9a292` (04:07 UTC, first 
 6. `curl -s https://corgidoku-board.brothernod.workers.dev/` answers "Corgidoku family board 🐾".
 
 To turn Zoomies ballast on (from tomorrow, by this Mac's date): `CORGI_ADMIN="$(cat ~/.corgi-admin)" node admin.mjs zoom-ballast on`.
+
+## v1.70 server deploy (2026-12-22, ~21:17 UTC)
+
+`git pull` brought main from `1f61614` to `0741f36` (v1.73). The only server change in that range is `889b637` (v1.70, Zoomies grace period: catch-ups until Fri Dec 25), touching `board.js`, `worker.js` and `README.md`. `schema.sql` is unchanged, so no D1 step. From `corgidoku/server`:
+
+1. `CI=true npx wrangler deploy`: 24.86 KiB (7.80 KiB gzip), bindings `DB` and `ORIGINS`, Worker version `d09d2cdf-4d4b-4448-97d0-2ca19dda5b82`. `wrangler secret list` afterwards: `ADMIN`, `INVITE`.
+2. `node admin.mjs list`: 2 players (pid 1 with 115 solves, pid 2 with 85). `node admin.mjs zoom-ballast`: "Zoomies ballast is OFF."
+3. `curl -s https://corgidoku-board.brothernod.workers.dev/` answers "Corgidoku family board 🐾".
 
 ## Open issues
 
