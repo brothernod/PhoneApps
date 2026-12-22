@@ -7,6 +7,7 @@ import { recordsFor, ghostLap, paceOf, CLIMB_OF } from './records.js';
 import { FAM_KEY, BATCH, famState, parseInvite, boardName, pending, sentKey, famError, NAME_MAX } from './family.js';
 import { RACE, RACE_HOLDS, climbsOf, raceFor, rivalOf, catchUp, isoOf } from './race.js';
 import { flierData, flierText, drawFlier } from './flier.js';
+import { ZREPLAY, replayOn, replayKey, firstRun, othersOn, wonOn, highlights, replayCur, replayBest, replayKeep, replayDone, replayTidy } from './replay.js';
 import { pawSwitch, pickHalf, initTwoPaws, openPaws, pawsOffer, pawsOfferText, pawsAsked, pawsDone } from './twopaws.js';
 import { PAWS, EDGES, MOTIONS, pawSvg, shadowSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
 import { winStats, weekStats, winText, weekText, drawWinCard, drawWeekCard } from './share.js';
@@ -14,7 +15,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.73'; // bump with CACHE in sw.js on every release
+const VERSION = '1.74'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = 'https://corgidoku-board.brothernod.workers.dev';
@@ -683,7 +684,7 @@ function zoomFetch() {
   if (Date.now() - famTried < 60000) return;
   famLoad().then(() => {
     if (document.body.classList.contains('sheeted') || partyStop || document.querySelector('.wintro')) return;
-    if ($('home').classList.contains('on')) renderHome(); else if ($('zoom').classList.contains('on')) renderZoom();
+    if ($('home').classList.contains('on')) renderHome(); else if ($('zoom').classList.contains('on')) renderZoom(); else if ($('zreplay').classList.contains('on')) renderReplay();
   });
 }
 
@@ -915,6 +916,122 @@ function zoomDoneSheet(pid) {
     ${famIn() ? '<button class="cta" id="zd-race">👪 See the race</button>' : ''}<button class="cta${famIn() ? ' alt' : ''}" id="zd-ok">OK</button>`);
   if ($('zd-race')) $('zd-race').onclick = () => { closeSheet(); famView = 'fam'; renderRecords(m.id); };
   $('zd-ok').onclick = closeSheet;
+}
+
+// ---------- Zoomies replays (v1.74, replay.js) ----------
+// Settings → Replay the Zoomies races, until Wed Dec 30: the week's highlights, then Monday to Sunday with my race-day
+// time and the other racer's on every run. A run opens its lap times side by side, and can be raced again, whole or one
+// lap at a time. A race I haven't finished stays closed (and hidden) here until I have, or the week is over.
+const showReplay = () => !isKid() && !!ZDATA && replayOn(todayISO()) && zoomRaced();
+const canReplay = (pid) => { const [pre, d] = pid.split(':'), m = zoomMode(pre); return showReplay() && !!m && !!zoomRun(d, m.id) && (!!firstRun(prog(pid)) || zoomOverNow()); };
+// "11.1 s" under a minute, "1:12.4" from there; and a lap or a run against my own race-day time.
+const tgap = (t) => (t < 600 ? `${Math.floor(t / 10)}.${t % 10} s` : tclock(t));
+const vsRace = (t, was) => (t === was ? 'Tied with race day' : `${tgap(Math.abs(t - was))} ${t < was ? 'faster' : 'slower'} than race day`);
+// The others on a race, from the family board, if I may see them (raced it, or the week is over).
+const rivalsOn = (d, md) => { const r = zoomDay(zb(), d, md); return r && (r.mine || zoomOverNow()) ? othersOn(r, famBoard?.me) : []; };
+let replayPick = null; // the race whose sheet is open
+function replayFetch() {
+  if (!famIn() || famLoading || (zb() && Date.now() - famAt < 120000) || Date.now() - famTried < 15000) return;
+  famLoad().then(() => {
+    if (!$('zreplay').classList.contains('on') || zoomFlierDue()) return;
+    const open = document.body.classList.contains('sheeted') && $('zrp-box') ? replayPick : null;
+    renderReplay();
+    if (open) replaySheet(open);
+  });
+}
+function renderReplay() {
+  if (!showReplay() || zoomFlierDue()) return renderHome(); // (the week just ended: home has the flier first)
+  stopClock();
+  const z = zb(), me = famBoard?.me, el = $('zreplay'), top = el.classList.contains('on') ? el.scrollTop : 0;
+  replayFetch();
+  const who = (p) => (p === me ? 'You' : famName(p));
+  const HL = { close: ['📸', 'Closest race'], big: ['🚀', 'Biggest win'], wild: ['💥', 'Wildest race'] };
+  const hl = highlights(z).map((h) => `<button class="zhl" data-pid="${zoomMode(h.md).pre}:${h.d}"><i>${HL[h.k][0]}</i><b>${HL[h.k][1]}</b><span>${zmName(h.md)} · ${dayShort(h.d)}</span><small>${h.k === 'wild' ? `${h.sh} spin-out${h.sh === 1 ? '' : 's'}` : h.p == null ? 'a dead heat' : `${who(h.p)} by ${tgap(h.by)}`}</small></button>`).join('');
+  const tile = (d, m) => {
+    const pid = `${m.pre}:${d}`, mine = firstRun(prog(pid)), rv = rivalsOn(d, m.id)[0], cur = replayCur(db, pid), best = replayBest(db, pid);
+    if (!canReplay(pid)) return `<button class="wtb s-lock" data-race="${pid}" aria-label="${m.name} run, ${dayShort(d)}: not raced yet"><b>🙈</b><small>Race it first</small></button>`;
+    const won = zoomDay(z, d, m.id)?.winners?.includes(me);
+    return `<button class="wtb s-done zrpt" data-pid="${pid}" style="--tc:${m.color}"><b>${mine ? clock(mine.t / 10) : '–'}${won ? ' 🏆' : ''}</b>${rv ? `<small class="zrpo"><span>${famName(rv.p)}</span> ${clock(rv.t / 10)}</small>` : ''}${cur ? `<small class="zrpr">▶ lap ${(cur.zl ?? 0) + 1}</small>` : best ? `<small class="zrpr">↺ ${clock(best.t / 10)}</small>` : ''}</button>`;
+  };
+  const note = z ? '' : !famOn() ? '' : !famIn() ? 'Join the family board to see the other racers\' times here too.' : famLoading ? 'Getting the other racers\' times…' : 'No connection to the family board: only your own times for now.';
+  el.innerHTML = `
+    <div class="bar"><button class="back">‹</button><h2>🏁 Race replays</h2><span class="ghost"></span></div>
+    <div class="wprize zprize"><span class="wpill">Open until ${ZREPLAY.short}</span>
+      <p>Tap a race to compare laps or run it again. The big time is yours from race day. Replays are just for fun: no coins, and the results never change.</p>
+      ${hl ? `<div class="zhls">${hl}</div>` : ''}${note ? `<p class="zfinal">${note}</p>` : ''}</div>
+    <div class="wdays zrpd"><div class="zrph"><span></span>${ZOOM_MODES.map((m) => `<b>${m.label}</b>`).join('')}</div>
+      ${zoomDates().map((d) => `<div class="wday"><div class="wdl"><b>${dayShort(d)}</b><small>${dayMonth(d)}</small></div>${ZOOM_MODES.map((m) => tile(d, m)).join('')}</div>`).join('')}</div>`;
+  el.querySelector('.back').onclick = renderHome;
+  el.querySelectorAll('[data-pid]').forEach((b) => (b.onclick = () => replaySheet(b.dataset.pid)));
+  el.querySelectorAll('[data-race]').forEach((b) => (b.onclick = () => play(b.dataset.race)));
+  show('zreplay');
+  el.scrollTop = top;
+}
+// Lap times side by side: race day for me and the others, and my best replay (now = the one just finished). The
+// fastest race-day lap in each column is green. only: just that lap's column (a one-lap replay).
+function lapTable(pid, { now = null, only = null } = {}) {
+  const [pre, d] = pid.split(':'), m = zoomMode(pre), run = zoomRun(d, m.id), me = famBoard?.me, mine = firstRun(prog(pid)), win = zoomDay(zb(), d, m.id)?.winners || [];
+  const ks = only == null ? [0, 1, 2] : [only], best = now ? null : replayBest(db, pid);
+  const race = [...(mine ? [{ n: 'You', won: win.includes(me), ...mine }] : []), ...rivalsOn(d, m.id).map((x) => ({ n: famName(x.p), won: win.includes(x.p), t: x.t, sp: x.sp || [], sh: x.sh | 0 }))].sort((a, b) => (only == null ? a.t - b.t : (a.sp[only] || Infinity) - (b.sp[only] || Infinity)));
+  const rows = [...race, ...(now ? [{ n: '↺ Replay', cls: 'rep', ...now }] : best ? [{ n: '↺ Best', cls: 'rep', ...best }] : [])];
+  const low = (f) => { const v = race.map(f).filter((x) => x > 0); return v.length > 1 ? Math.min(...v) : null; }, lows = ks.map((k) => low((x) => x.sp[k])), lowT = low((x) => x.t);
+  const cell = (t, lo, rep) => `<td class="${!rep && lo != null && t === lo ? 'ahead' : ''}">${t > 0 ? tclock(t) : '–'}</td>`;
+  return `<table class="rlaps zrlaps"><tr><th></th>${ks.map((k) => `<th>Lap ${k + 1}<br>${run[k].n}×${run[k].n}</th>`).join('')}${only == null ? '<th>Total</th>' : ''}</tr>
+    ${rows.map((x) => `<tr class="${x.cls || ''}"><td>${x.n}${x.won || (only == null && x.sh) ? `<small>${[x.won && '🏆', only == null && x.sh && `💥${x.sh}`].filter(Boolean).join(' ')}</small>` : ''}</td>${ks.map((k, i) => cell(only != null && x === rows.at(-1) && now ? x.t : x.sp[k], lows[i], x.cls)).join('')}${only == null ? cell(x.t, lowT, x.cls) : ''}</tr>`).join('')}</table>`;
+}
+// A race's sheet: its laps side by side, where it was won, and the ways to run it again.
+function replaySheet(pid) {
+  replayPick = pid;
+  const [pre, d] = pid.split(':'), m = zoomMode(pre), run = zoomRun(d, m.id), mine = firstRun(prog(pid)), rv = rivalsOn(d, m.id)[0], w = wonOn(mine, rv), cur = replayCur(db, pid);
+  const lapB = (b, k) => { const c = replayCur(db, replayKey(pid, k)), bt = replayBest(db, replayKey(pid, k)); return `<button data-lap="${k}"><b>Lap ${k + 1}</b><small>${c ? `▶ ${clock((c.ze || 0) / 10)}` : bt ? `↺ ${tclock(bt.t)}` : `${b.n}×${b.n}`}</small></button>`; };
+  sheet(`<div id="zrp-box"><h3>${m.label} · ${dayShort(d)} ${dayMonth(d)}</h3>
+    ${lapTable(pid)}
+    ${w ? `<p class="zrwon">${w.a ? 'You' : famName(rv.p)} won it on <b>lap ${w.lap + 1}</b> (${tgap(w.by)} faster).</p>` : ''}
+    <button class="cta" id="zrp-go">${cur ? `▶ Carry on with your replay <small>(lap ${(cur.zl ?? 0) + 1}, ${clock((cur.ze || 0) / 10)})</small>` : 'Race it again 🏁'}</button>
+    <p class="zrone">Or just one lap:</p><div class="zrlb">${run.map(lapB).join('')}</div>
+    <button class="cta alt" id="zrp-no">Close</button></div>`);
+  $('zrp-go').onclick = () => { closeSheet(); play(pid, { replay: true }); };
+  $('sheet').querySelectorAll('[data-lap]').forEach((b) => (b.onclick = () => { closeSheet(); play(pid, { replay: true, only: Number(b.dataset.lap) }); }));
+  $('zrp-no').onclick = () => { closeSheet(); renderReplay(); }; // (redrawn: the others' times may have come in meanwhile)
+}
+// The end of a replay: the party and the kart lap as on race day, then how it compares. Only db.zrep is written.
+function replayWin() {
+  const g = G, Z = G.zoom, m = zoomMode(Z.md), pid = G.pid, date = G.key, only = Z.rep.only, t = Z.splits.at(-1);
+  const now = { t, sp: Z.splits.map((c, k) => c - (Z.splits[k - 1] || 0)), sh: Z.sh };
+  G.solved = true; G.best = G.elapsed;
+  stopClock(); drawClock();
+  const was = replayDone(db, Z.rep.key, now); save();
+  G.cells = G.cells.map((v) => (v === CORGI ? v : EMPTY)); drawBoard();
+  drawLaps();
+  say(only == null ? '🏁 Finished! Every lap done.' : `🏁 Lap ${only + 1} done!`);
+  const rm = reduceMotion();
+  boardParty();
+  kartLap(pid, rm, () => {
+    if (G !== g || !$('play').classList.contains('on')) return; // they already left the board
+    const mine = firstRun(prog(pid)), old = mine && (only == null ? mine.t : mine.sp[only]), rv = rivalsOn(date, m.id)[0], theirs = rv && (only == null ? rv.t : rv.sp?.[only]);
+    const beat = theirs > 0 && t < theirs && !(old && old < theirs); // race day went to them; this one wouldn't have
+    const el = document.createElement('div');
+    el.id = 'wparty';
+    el.className = `wparty zparty${rm ? ' still' : ''}`;
+    el.innerHTML = `<div class="wburst"></div><div class="wfly" id="wfly"></div>
+      <div class="wwin zwin" role="dialog" aria-label="Replay finished">
+        <div class="zchk"></div>
+        <div class="wdog">${cheddarLoaf({ ...dressed(), face: item('zgoggles').art })}</div>
+        <h2>FINISH!</h2>
+        <p class="zsub">↺ ${m.label} replay · ${dayShort(date)} ${dayMonth(date)}${only == null ? '' : ` · lap ${only + 1}`}</p>
+        <div class="ztime">${tclock(t)}</div>
+        ${old ? `<div class="zclean${t <= old ? '' : ' hit'}" id="zrw-vs">${vsRace(t, old)}</div>` : ''}
+        ${lapTable(pid, { now: only == null ? now : { ...now, sp: [] }, only })}
+        ${beat ? `<p class="zrwon">🏆 That would have beaten ${famName(rv.p)}!</p>` : was && t < was.t ? '<p class="zrwon">✨ Your best replay yet!</p>' : ''}
+        <button class="cta" id="zrw-list">Pick another race 🏁</button><button class="cta alt" id="zrw-again">↺ Race it again</button>
+      </div>`;
+    document.body.appendChild(el);
+    if (!rm) zoomPieces();
+    if (navigator.vibrate) navigator.vibrate([60, 50, 60, 50, 160]);
+    partyStop = () => { el.remove(); partyStop = null; };
+    $('zrw-list').onclick = () => { partyStop?.(); renderReplay(); };
+    $('zrw-again').onclick = () => { partyStop?.(); play(pid, { replay: true, only: only ?? undefined, fresh: true }); };
+  });
 }
 
 // ---------- Zoomies results (each morning after 3 am), catch-up updates (v1.70) and the final ----------
@@ -1702,7 +1819,8 @@ function play(pid, opts = {}) {
   }
   // Zoomies Week: grown-ups only; start today's or (v1.70) catch up on an earlier day's after the start sheet,
   // resume a started one, all until the grace runs out (3 am Dec 26) or the week is over.
-  if (kindOf(wpre) === 'z') {
+  if (kindOf(wpre) === 'z' && opts.replay) { if (!canReplay(pid)) return renderReplay(); }
+  else if (kindOf(wpre) === 'z') {
     const m = zoomMode(wpre), st = m && !isKid() && zoomRun(wkey, m.id) ? zoomState(db, pid, nowLocal()) : 'none';
     if (st === 'done') return zoomDoneSheet(pid);
     if (zoomEnded()) return zoomLockedSheet(pid, st);
@@ -1711,7 +1829,10 @@ function play(pid, opts = {}) {
   }
   db.settings.pawColor = 0; save();
   const P = load(pid);
-  let saved = prog(pid);
+  // A replay of a Zoomies run, or of one of its laps (v1.74): its own saved progress (db.zrep), never the race's.
+  const rp = opts.replay ? { key: replayKey(pid, opts.only ?? null), only: opts.only ?? null } : null;
+  if (rp && rp.only != null) { P.laps = [P.laps[rp.only]]; P.n = P.laps[0].n; }
+  let saved = rp ? (opts.fresh ? null : replayCur(db, rp.key)) : prog(pid);
   // A bonus yard's board can change when the pool grows (laps start later), so drop progress from another board.
   if (P.kind === 'b' && saved?.bk && saved.bk !== P.r) saved = null;
   G = {
@@ -1741,17 +1862,17 @@ function play(pid, opts = {}) {
       // estimate from its clock (fe), so the share card shows it with ≈.
       flips: saved?.fl ?? (saved && !saved.best && saved.elapsed > 0 ? Math.floor(saved.elapsed / SWAP) : 0),
       fe: saved?.fl != null ? !!saved.fe : !!(saved && !saved.best && saved.elapsed > 0) } : null,
-    zoom: P.kind === 'z' ? zoomInit(P, saved, opts) : null,
+    zoom: P.kind === 'z' ? zoomInit(P, saved, opts, rp) : null,
   };
   if (G.wild) G.reg = G.wild.maps[G.wild.cur];
   if (G.zoom) { zoomBoardNow(); if (G.cells.length !== G.n * G.n) G.cells = new Array(G.n * G.n).fill(EMPTY); if (!saved) persist(); }
   if (G.solved) { G.cells = G.cells.map((v, i) => (G.sol[Math.floor(i / G.n)] === i % G.n ? CORGI : v === CORGI ? EMPTY : v)); }
-  const title = P.kind === 'z' ? `🏁 ${zmName(P.md)} run · ${dayShort(P.key)}` : P.kind === 'w' ? `Wild ${wildTier(P.tier).name} · ${dayShort(P.key)}` : P.kind === 'd' ? (P.key === todayISO() ? "Today's puzzle" : pretty(P.key)) : P.kind === 'b' ? `Bonus yard ${P.key}` : `Hold ${P.key}`;
+  const title = rp ? `↺ ${zmName(P.md)} ${rp.only == null ? 'replay' : `lap ${rp.only + 1}`} · ${dayShort(P.key)}` : P.kind === 'z' ? `🏁 ${zmName(P.md)} run · ${dayShort(P.key)}` : P.kind === 'w' ? `Wild ${wildTier(P.tier).name} · ${dayShort(P.key)}` : P.kind === 'd' ? (P.key === todayISO() ? "Today's puzzle" : pretty(P.key)) : P.kind === 'b' ? `Bonus yard ${P.key}` : `Hold ${P.key}`;
   const W = G.wild, Z = G.zoom;
   $('play').classList.toggle('pstill', !pawMotionOn());
   $('play').classList.toggle('zrun', !!Z);
   $('play').innerHTML = `
-    <div class="bar"><button class="back">‹</button><h2>${title}</h2>${Z ? '<span class="ghost"></span>' : '<button class="back" id="restart" title="Start over">↺</button>'}</div>
+    <div class="bar"><button class="back">‹</button><h2>${title}</h2>${Z && !rp ? '<span class="ghost"></span>' : '<button class="back" id="restart" title="Start over">↺</button>'}</div>
     <div class="meta">${Z ? '<div class="zlaps" id="zlaps"></div>' : '<div class="treats" id="treats"></div>'}<div id="clock"></div></div>
     ${W ? `<div class="wtop"><div class="wchips${W.maps.length > 3 ? ' four' : ''}" id="wchips"></div><div class="wtimer" id="wtimer"><div class="wbar"><i id="wbar"></i></div><b id="wleft"></b></div></div>` : ''}
     ${frameWrap(wornFrame(), `<div class="board${W ? ' wild' : ''}" id="board" style="--n:${G.n}"></div>${W ? '<div class="wcover" id="wcover"><div>⏸️ Paused<small>The board hides while you rest, so no free peeks.</small></div></div>' : ''}${Z ? '<div class="zbal" id="zbal" hidden></div>' : ''}`, { id: 'bframe' })}
@@ -1762,8 +1883,9 @@ function play(pid, opts = {}) {
       ${W ? `<button class="tool" id="wpause">${G.solved ? SHARE_BTN : PAUSE_BTN}</button>` : Z ? '<button class="tool" id="zinfo"><span class="e">🏁</span><span class="lbl">Rules</span></button>' : `<button class="tool" id="hint"><span class="e">${sniffIcon()}</span><span class="lbl" id="hintlbl">Sniff</span></button>`}
       <button class="tool" id="clearpaws"><span class="e">🧽</span>Clear paws</button>
     </div>`;
-  $('play').querySelector('.back').onclick = () => { stopWild(); stopClock(); P.kind === 'c' ? renderClimb() : P.kind === 'w' ? renderWild() : P.kind === 'z' ? renderZoom() : renderHome(); };
-  if ($('restart')) $('restart').onclick = () => confirmSheet('Start this puzzle over?', `Your corgis and paw marks will be cleared${W ? ', and it starts again on map A' : ''}.`, () => { snapshot(); G.cells.fill(EMPTY); G.treats = 3; G.solved = false; wildReset(); persist(); plumPaws(); drawBoard(); drawTreats(); say(''); startClock(); startWild(); });
+  $('play').querySelector('.back').onclick = () => { stopWild(); stopClock(); P.kind === 'c' ? renderClimb() : P.kind === 'w' ? renderWild() : rp ? renderReplay() : P.kind === 'z' ? renderZoom() : renderHome(); };
+  if (rp) $('restart').onclick = () => confirmSheet('Start this replay over?', 'The board and the clock start again. Your race-day time stays as it is.', () => { stopClock(); play(pid, { ...opts, fresh: true }); });
+  else if ($('restart')) $('restart').onclick = () => confirmSheet('Start this puzzle over?', `Your corgis and paw marks will be cleared${W ? ', and it starts again on map A' : ''}.`, () => { snapshot(); G.cells.fill(EMPTY); G.treats = 3; G.solved = false; wildReset(); persist(); plumPaws(); drawBoard(); drawTreats(); say(''); startClock(); startWild(); });
   $('undo').onclick = undo;
   // Tapping Cheddar or his bubble also puts a Sniff clue away.
   $('play').querySelector('.bubble').onclick = $('play').querySelector('.pched').onclick = () => { if (sniffShown()) dismissSniff(); };
@@ -1794,7 +1916,7 @@ function play(pid, opts = {}) {
   buildBoard();
   drawTreats();
   say(G.solved ? `You solved this one in ${clock(G.best)}! 🎉` : W ? `${W.maps.length} yard maps take turns every ${SWAP} seconds. Your paws and corgis stay put!`
-    : Z ? (Z.wait > 0 ? '💥 Spin-out! The board turned. Hang on…' : Z.bw > 0 ? '🎒 Ballast first: look, but no taps yet.' : `Lap ${Z.lap + 1} of 3. Go! 🏁`) : greeting());
+    : Z ? (Z.wait > 0 ? '💥 Spin-out! The board turned. Hang on…' : Z.bw > 0 ? '🎒 Ballast first: look, but no taps yet.' : lapGo()) : greeting());
   show('play');
   if (Z) { drawLaps(); drawBallast(); }
   if (!G.solved) startClock(); else drawClock();
@@ -2036,12 +2158,14 @@ function wildEndedSheet() {
 // this lap's ballast fade still to go), wait (seconds of spin-out still to go), stage, gap (seconds of the
 // between-laps pause still to go), anim }. All of it but stage, gap and anim is saved in progress, so a
 // reload keeps the turned board, the lap and the time.
-function zoomInit(P, saved, opts) {
+function zoomInit(P, saved, opts, rp = null) {
   const Z = { md: P.md, laps: P.laps, lap: Math.min(saved?.zl ?? 0, 2), splits: Array.isArray(saved?.zsp) ? [...saved.zsp] : [], sh: saved?.zsh ?? 0,
     turn: saved?.zt ?? 0, shift: saved?.zf ?? 0, bal: saved ? saved.zb | 0 : Math.max(0, opts.bal | 0), wait: Math.max(0, saved?.zw || 0), gap: 0, anim: false,
     started: saved?.zst || new Date().toISOString(),
     // A catch-up (v1.70, saved as zlt): started after its own day (or finished after its 3 am, set by logWin).
-    late: saved ? !!saved.zlt : P.key < todayISO() };
+    late: saved ? !!saved.zlt : P.key < todayISO(),
+    rep: rp }; // a replay (v1.74): { key, only }, only = the one lap being raced again (0-2), or null for all three
+  if (rp) { Z.bal = 0; Z.late = false; }
   Z.stage = Z.wait > 0 ? 2 : 3; // a spin-out caught by a reload: the board is already turned, just wait it out
   Z.bw = saved?.zbw != null ? Math.max(0, saved.zbw) : lapShare(Z.bal, Z.lap);
   return Z;
@@ -2051,7 +2175,14 @@ function zoomInit(P, saved, opts) {
 function zoomBoardNow() {
   const Z = G.zoom, b = Z.laps[Z.lap], t = Z.turn || Z.shift ? transformBoard(b, Z.turn, Z.shift) : b;
   G.n = t.n; G.r = t.r; G.reg = decodeRegions(t.r); G.sol = decodeSolution(t.s);
-  G.pal = yardPerm(`${G.pid}:${Z.lap}:${Z.sh}`, t.n);
+  G.pal = yardPerm(`${G.pid}:${lapAt(Z.lap)}:${Z.sh}`, t.n); // (a one-lap replay keeps that lap's own colors)
+}
+// Which lap of the run this is (0-2): a one-lap replay has just the one. And what Cheddar says as it starts: a replay
+// also gives the time to beat, my own from race day.
+const lapAt = (k) => k + (G?.zoom?.rep?.only ?? 0);
+function lapGo() {
+  const Z = G.zoom, k = lapAt(Z.lap), was = Z.rep && firstRun(prog(G.pid))?.sp[k];
+  return `${Z.rep?.only != null ? `Lap ${k + 1}, on its own` : `Lap ${k + 1} of 3`}.${was ? ` Race day: ${tclock(was)}.` : ''} Go! 🏁`;
 }
 // Taps, Undo and Clear paws are ignored during a spin-out, a ballast fade-in and the change of laps.
 const zLock = () => !!G?.zoom && !G.solved && (G.zoom.wait > 0 || G.zoom.bw > 0 || G.zoom.gap > 0 || G.zoom.anim || G.zoom.closed);
@@ -2069,9 +2200,9 @@ function zoomTick(dt) {
   } else if (Z.bw > 0) {
     Z.bw = Math.max(0, Z.bw - dt);
     drawBallast();
-    if (Z.bw <= 0) { persist(); say(`Lap ${Z.lap + 1} of 3. Go! 🏁`); }
+    if (Z.bw <= 0) { persist(); say(lapGo()); }
   }
-  if (nowLocal() >= zoomClose()) zoomClosed(); // v1.70: the end of the grace (it was 3 am after the run's day)
+  if (!Z.rep && nowLocal() >= zoomClose()) zoomClosed(); // v1.70: the end of the grace (it was 3 am after the run's day)
 }
 // The lap pills (✓ 2:41.2 for laps done, the current one ringed) and the spin-out count.
 function drawLaps() {
@@ -2079,7 +2210,7 @@ function drawLaps() {
   if (!Z || !el) return;
   el.innerHTML = Z.laps.map((b, k) => {
     const done = k < Z.splits.length, cur = k === Z.lap && !done;
-    return `<span class="zlap${done ? ' done' : cur ? ' cur' : ''}">${done ? `✓ ${tclock(Z.splits[k] - (Z.splits[k - 1] || 0))}` : `${k + 1} · ${b.n}×${b.n}`}</span>`;
+    return `<span class="zlap${done ? ' done' : cur ? ' cur' : ''}">${done ? `✓ ${tclock(Z.splits[k] - (Z.splits[k - 1] || 0))}` : `${lapAt(k) + 1} · ${b.n}×${b.n}`}</span>`;
   }).join('') + `<span class="zsh${Z.sh ? ' hit' : ''}" aria-label="${Z.sh} spin-outs">${Z.sh ? `💥${Z.sh}` : '✨'}</span>`;
 }
 // Ballast: the lap's board fades in over its share while the clock runs; a countdown sits on the board.
@@ -2095,7 +2226,7 @@ function zoomRules() {
       <li>3 boards (laps) on one clock. The clock waits a moment between laps.</li>
       <li>A wrong corgi <b>spins the board out</b>: everything flies off, the board turns and its colors change, and that lap starts again. The clock keeps going.</li>
       <li>No Sniff and no Start over. Undo and Auto paws work as usual.</li>
-      <li>Times stay hidden until you finish. Results and coins come at 3 am; a catch-up's as soon as it's on the family board.</li></ol>
+      <li>${G?.zoom?.rep ? 'This is a replay, just for fun: no coins, and the race results stay as they are.' : 'Times stay hidden until you finish. Results and coins come at 3 am; a catch-up\'s as soon as it\'s on the family board.'}</li></ol>
     <p>The clock keeps running while this is open.</p><button class="cta" id="zr-ok2">Back to the race</button>`);
   $('zr-ok2').onclick = closeSheet;
 }
@@ -2158,20 +2289,20 @@ function spinDone() {
   paintYards(); drawBoard();
   if (b && !reduceMotion()) { b.classList.remove('zturned'); void b.offsetWidth; b.classList.add('zturned'); }
   persist(); drawLaps();
-  say(`Lap ${Z.lap + 1} again, on the turned board. Go! 🏁`);
+  say(`Lap ${lapAt(Z.lap) + 1} again, on the turned board. Go! 🏁`);
 }
 // The last corgi of a lap. The last lap finishes the run (win()). Otherwise: the split banner and a short
 // party on this board while the clock waits LAP_GAP seconds, then the next board slides in.
 function zoomLap() {
   const Z = G.zoom, cum = Math.round(G.elapsed * 10);
   Z.splits.push(cum);
-  if (Z.lap >= Z.laps.length - 1) return win();
-  const t = cum - (Z.splits.at(-2) || 0), done = Z.lap + 1, board = $('board'), n = G.n;
+  if (Z.lap >= Z.laps.length - 1) return Z.rep ? replayWin() : win();
+  const t = cum - (Z.splits.at(-2) || 0), done = Z.lap + 1, board = $('board'), n = G.n, was = Z.rep && firstRun(prog(G.pid))?.sp[Z.lap];
   if (!reduceMotion()) {
     [...board.children].forEach((el, i) => el.style.setProperty('--d', `${(Math.floor(i / n) + (i % n)) * 35}ms`));
     board.classList.add('zlp');
   }
-  $('bframe').insertAdjacentHTML('beforeend', `<div class="zsplit" id="zsplit"><small>Lap ${done} ✓</small><b>${tclock(t)}</b></div>`);
+  $('bframe').insertAdjacentHTML('beforeend', `<div class="zsplit" id="zsplit"><small>Lap ${done} ✓</small><b>${tclock(t)}</b>${was ? `<small class="${t <= was ? '' : 'zslow'}">${vsRace(t, was)}</small>` : ''}</div>`);
   if (navigator.vibrate) navigator.vibrate([30, 30, 60]);
   say(`Lap ${done} done in ${tclock(t)}! Next: ${Z.laps[done].n}×${Z.laps[done].n}.`);
   Z.lap++; Z.turn = 0; Z.shift = 0; Z.bw = lapShare(Z.bal, Z.lap); Z.gap = LAP_GAP;
@@ -2189,7 +2320,7 @@ function zoomSlideIn() {
   buildBoard();
   if (!reduceMotion()) { b.classList.remove('zslide'); void b.offsetWidth; b.classList.add('zslide'); Z.anim = true; setTimeout(() => { Z.anim = false; b.classList.remove('zslide'); }, 380); }
   drawLaps(); drawBallast();
-  say(Z.bw > 0 ? `Lap ${Z.lap + 1}: 🎒 ballast first. Look, but no taps yet.` : `Lap ${Z.lap + 1} of 3. Go! 🏁`);
+  say(Z.bw > 0 ? `Lap ${Z.lap + 1}: 🎒 ballast first. Look, but no taps yet.` : lapGo());
 }
 // The grace ran out (3 am Dec 26, v1.70) with the run unfinished: it closes and posts nothing.
 function zoomClosed() {
@@ -2257,9 +2388,11 @@ function shareSheet(title, build, text, name) {
 function persist() {
   if (G.zoom?.closed) return; // a run that closed at 3 am stays as it was
   const Z = G.zoom;
-  db.progress[G.pid] = { cells: G.cells.join(''), treats: G.treats, elapsed: Math.round(G.elapsed), solved: G.solved, best: G.best, mistakes: G.mistakes, hints: G.hints, rating: G.rating, solvedAt: G.solvedAt, ct: G.ct, ...(G.lg ? { lg: 1 } : {}), ...(G.ps ? { ps: 1 } : {}), ...(G.sn ? { sn: G.sn } : {}), ...(G.kind === 'b' ? { bk: G.r } : {}), ...(G.wild ? { wm: G.wild.cur, wl: Math.round(G.wild.left * 10) / 10, fl: G.wild.flips, ...(G.wild.fe ? { fe: 1 } : {}) } : {}),
+  const p = { cells: G.cells.join(''), treats: G.treats, elapsed: Math.round(G.elapsed), solved: G.solved, best: G.best, mistakes: G.mistakes, hints: G.hints, rating: G.rating, solvedAt: G.solvedAt, ct: G.ct, ...(G.lg ? { lg: 1 } : {}), ...(G.ps ? { ps: 1 } : {}), ...(G.sn ? { sn: G.sn } : {}), ...(G.kind === 'b' ? { bk: G.r } : {}), ...(G.wild ? { wm: G.wild.cur, wl: Math.round(G.wild.left * 10) / 10, fl: G.wild.flips, ...(G.wild.fe ? { fe: 1 } : {}) } : {}),
     // Zoomies run: time in tenths, lap, splits, spin-outs, turn and shift, ballast, what's left of a fade-in or a spin-out, start time.
     ...(Z ? { ze: Math.round(G.elapsed * 10), zl: Z.lap, zsp: Z.splits, zsh: Z.sh, zt: Z.turn, zf: Z.shift, zb: Z.bal, zbw: Math.round(Z.bw * 10) / 10, zw: Math.round(Z.wait * 10) / 10, zst: Z.started, ...(Z.late ? { zlt: 1 } : {}) } : {}) };
+  if (!Z?.rep) db.progress[G.pid] = p;
+  else if (!G.solved) replayKeep(db, Z.rep.key, p); // v1.74: a replay never touches the race's own progress
   save();
 }
 function snapshot() { G.history.push({ cells: G.cells.slice(), treats: G.treats }); if (G.history.length > 200) G.history.shift(); }
@@ -2412,7 +2545,7 @@ function placeCorgi(i) {
   persist(); drawBoard();
   const placed = G.cells.filter((v) => v === CORGI).length;
   if (placed === n) G.zoom ? zoomLap() : win();
-  else if (placed === n - 1) say(G.zoom ? `One more corgi${G.zoom.lap < 2 ? ' and on to the next lap' : ' to the finish'}!` : 'One more corgi to go!');
+  else if (placed === n - 1) say(G.zoom ? `One more corgi${G.zoom.lap < G.zoom.laps.length - 1 ? ' and on to the next lap' : ' to the finish'}!` : 'One more corgi to go!');
   else say('');
 }
 
@@ -3653,6 +3786,7 @@ function settings() {
       <label class="toggle kidnm"><div>Kid 2 name<small>🐙 Blank = Quentin</small></div><input type="text" class="name" id="s-kid2" maxlength="20" autocomplete="off" value="${esc(kidNames.quentin || '')}" placeholder="Quentin"></label></div>
     ${isKid() ? '' : `<label class="toggle"><div>Your name<small>Shown on the home screen${famIn() ? ' and the family board (first 12 letters)' : ''}</small></div><input type="text" class="name" id="s-name" maxlength="20" autocomplete="off" value="${esc(nm())}"></label>`}
     ${famOn() ? `<button class="toggle srow" id="s-fam"><div>👪 Family board<small>${famIn() ? `On the board as ${esc(fam.name || '')}` : 'Join with the family code'}</small></div><span class="chev">›</span></button>` : ''}
+    ${showReplay() ? `<button class="toggle srow" id="s-zrep"><div>🏁 Replay the Zoomies races<small>With race-day times · until ${ZREPLAY.short.slice(4)}</small></div><span class="chev">›</span></button>` : ''}
     ${climbLevel() > 1 || Object.keys(db.progress).some((k) => k.startsWith(`${MODES[mode()].c}:`)) ? `<button class="cta alt" id="s-reclimb">🧗‍♀️ Restart ${MODES[mode()].climb}</button>` : ''}
     <label class="toggle"><div>Auto paw marks<small>Mark spots a new corgi rules out</small></div><input type="checkbox" id="s-auto" ${s.autoPaws ? 'checked' : ''}></label>
     <label class="toggle"><div>Relaxed mode<small>Mistakes never cost treats</small></div><input type="checkbox" id="s-relax" ${s.relaxed ? 'checked' : ''}></label>
@@ -3686,6 +3820,7 @@ function settings() {
   };
   $('s-done').onclick = () => { apply(); closeSheet(); renderHome(); famSync(); };
   if ($('s-fam')) $('s-fam').onclick = () => { apply(); closeSheet(); famView = 'fam'; renderRecords(); famSync(); };
+  if ($('s-zrep')) $('s-zrep').onclick = () => { apply(); closeSheet(); renderReplay(); };
   $('s-motion').onclick = () => { apply(); motionPage(); };
   document.querySelectorAll('.players .pl').forEach((b) => (b.onclick = () => {
     apply();
@@ -3709,8 +3844,9 @@ function motionPage() {
   $('m-done').onclick = () => { apply(); closeSheet(); renderHome(); };
 }
 
-// Board size and grader steps on log entries made before the puzzle files loaded (backfill). Idempotent.
-function fillSteps() { if (db && fillLog(db, puzzleInfo)) save(); }
+// Board size and grader steps on log entries made before the puzzle files loaded (backfill). Idempotent. Also drops
+// the Zoomies replays after Dec 30 (v1.74).
+function fillSteps() { const a = db && fillLog(db, puzzleInfo), b = db && replayTidy(db, todayISO()); if (a || b) save(); }
 function switchPlayer(p) {
   player = p;
   try { localStorage.setItem(PLAYER_KEY, p); } catch {}

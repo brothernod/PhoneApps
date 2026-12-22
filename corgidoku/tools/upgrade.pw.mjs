@@ -1,6 +1,6 @@
 // Upgrade safety (v1.59, Jonathan: "make 10000% sure my sister's game doesn't wipe"):
 //   node tools/upgrade.pw.mjs [--from 8e924f2] [--chrome /path] [--port 8766]
-// Puts the old release (git archive of --from, default v1.72 = d68a7cf; it was v1.71 = 0c1cf1e for v1.72, v1.69 = e22f8cd for v1.70, v1.66 = 8e924f2 for v1.67, v1.64 = b9b055e for v1.65, v1.62 = 06befe7 for the Zoomies branch, v1.58 = c8199f6 for v1.59) and this folder side by side on ONE origin
+// Puts the old release (git archive of --from, default v1.73 = 0741f36; it was v1.72 = d68a7cf for v1.73, v1.71 = 0c1cf1e for v1.72, v1.69 = e22f8cd for v1.70, v1.66 = 8e924f2 for v1.67, v1.64 = b9b055e for v1.65, v1.62 = 06befe7 for the Zoomies branch, v1.58 = c8199f6 for v1.59) and this folder side by side on ONE origin
 // (http://localhost:8766/old/ and /new/, so they share localStorage like a real update), then:
 //   (v1.67: the save is named Marc, not Halina: a save named Halina gets the special-delivery takeover and
 //   its two items on purpose; tools/thanks.pw.mjs covers that.)
@@ -22,7 +22,7 @@ import { chromium } from 'playwright';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
-const FROM = arg('from', 'd68a7cf'), PORT = Number(arg('port', 8766)), BASE = `http://localhost:${PORT}`;
+const FROM = arg('from', '0741f36'), PORT = Number(arg('port', 8766)), BASE = `http://localhost:${PORT}`;
 const pad = (x) => String(x).padStart(2, '0');
 const d0 = new Date(), TODAY = `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`;
 const daily = JSON.parse(readFileSync(join(ROOT, 'puzzles.json'))).daily.find((x) => x.date === TODAY);

@@ -894,8 +894,8 @@
   .snlink{margin-top:6px;padding:7px 14px;border-radius:999px;background:#fff;color:#6B44C9;font-weight:900;font-size:14.5px;box-shadow:0 0 0 2px #C9AEFF,0 2px 8px rgba(155,107,255,.18)}
 
   /* ---------- Zoomies Week (v1.65) ---------- */
-  #zoom .bar{position:sticky;top:0;z-index:5;flex:none;padding:4px;border-radius:18px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(91,42,110,.12)}
-  body.dark #zoom .bar{background:rgba(28,26,58,.6)}
+  #zoom .bar,#zreplay .bar{position:sticky;top:0;z-index:5;flex:none;padding:4px;border-radius:18px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(91,42,110,.12)}
+  body.dark #zoom .bar,body.dark #zreplay .bar{background:rgba(28,26,58,.6)}
   /* the home card: a checkered race banner */
   .zoomcard{background:
       linear-gradient(90deg,rgba(255,255,255,.93),rgba(255,255,255,.86)),
@@ -982,6 +982,33 @@
   .zsplits span{flex:1;display:flex;flex-direction:column;padding:6px 4px;border-radius:14px;background:#F3EAF6;min-width:0}
   .zsplits small{font-size:11px;font-weight:800;color:var(--ink-soft);white-space:nowrap}
   .zsplits b{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
+  /* race replays (v1.74): the highlights, the week with race-day times, a race's laps side by side */
+  .zhls{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:8px 0 2px}
+  .zhl{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px;border-radius:14px;background:#FFF1C9;box-shadow:inset 0 0 0 2px #FFD58A;line-height:1.2;min-width:0}
+  .zhl i{font-style:normal;font-size:19px}.zhl b{font-size:12.5px;font-weight:900}
+  .zhl span,.zhl small{font-size:11.5px;font-weight:800;color:var(--ink-soft)}.zhl small{color:#8A5A00}
+  .zrph{display:grid;grid-template-columns:46px repeat(3,minmax(0,1fr));gap:6px;padding:0 6px;margin-bottom:-3px;text-align:center;font-size:13px}
+  .zrph b{font-weight:900}
+  body.scened .zrph{background:rgba(255,255,255,.8);border-radius:12px;padding:4px 6px}
+  body.scened.dark .zrph{background:rgba(28,26,58,.7);color:#F3EAFF}
+  .zrpt{padding:6px 2px}.zrpt b{font-variant-numeric:tabular-nums}
+  .zrpt small{max-width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .zrpo{display:flex;gap:3px;padding:0 2px}.zrpo span{min-width:0;overflow:hidden;text-overflow:ellipsis} /* a long name gives way, the time never does */
+  .zrpt small.zrpr{color:#6A3FC0;font-weight:900}
+  .zrpt:active{transform:translateY(2px)}
+  #zrp-box h3{font-size:22px}
+  .zrlaps{margin:6px 0 4px;font-size:13.5px;color:var(--ink)}
+  .zrlaps th{text-transform:none;letter-spacing:0;line-height:1.15;padding:2px 3px}
+  .zrlaps td{padding:6px 3px;white-space:nowrap}
+  .zrlaps td:first-child{max-width:92px;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+  .zrlaps td:last-child{font-weight:900}
+  .zrlaps td small{display:block;font-size:11.5px;color:var(--ink-soft)}
+  .zrlaps tr.rep td{color:#6A3FC0;background:#F6F0FF}
+  .sheet p.zrwon,.wwin p.zrwon{font-weight:800;color:#8A5A00;margin:6px 0 2px}
+  .sheet p.zrone{margin:10px 0 4px;font-size:13.5px}
+  .zrlb{display:flex;gap:8px}
+  .zrlb button{flex:1;display:flex;flex-direction:column;padding:9px 4px;border-radius:14px;background:#F3EAF6;line-height:1.2}
+  .zrlb b{font-weight:900;font-size:15px}.zrlb small{font-weight:800;font-size:12px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
   /* results */
   .zres .ctop span{color:#C98A12}
   .zpod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:6px;margin:6px 0 2px}
@@ -1063,6 +1090,7 @@
   .zbal[hidden]{display:none}
   .zsplit{position:absolute;left:50%;top:50%;z-index:4;transform:translate(-50%,-50%);padding:10px 22px;border-radius:22px;background:#fff;text-align:center;box-shadow:0 0 0 4px #2B1830,0 10px 30px rgba(43,24,48,.35);animation:zpop .35s cubic-bezier(.3,1.7,.5,1) both;pointer-events:none}
   .zsplit small{display:block;font-weight:900;font-size:14px;color:#1E7A4C}
+  .zsplit small.zslow{color:#A3214D}
   .zsplit.zbang{box-shadow:0 0 0 4px #E0306A,0 10px 30px rgba(224,48,106,.4);z-index:16}
   .zsplit.zbang b{font-size:28px;color:#C21E57;white-space:nowrap}.zsplit.zbang small{color:var(--ink-soft)}
   /* the results party: a checkered strip, a race-colored title */
@@ -1127,6 +1155,7 @@
   <section id="closet" class="screen"></section>
   <section id="wild" class="screen"></section>
   <section id="zoom" class="screen"></section>
+  <section id="zreplay" class="screen"></section>
   <section id="tricks" class="screen"></section>
   <section id="lesson" class="screen"></section>
   <div id="overlay" class="overlay"><div class="sheet" id="sheet"></div></div>

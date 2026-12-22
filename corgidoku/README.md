@@ -29,6 +29,7 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `tools/verify.mjs` | Independent checker, written separately from the generator |
 | `tools/sniff.test.mjs` | Tests that every Sniff hint is a valid step and the lowest level available, on every board of all 8 files |
 | `flier.js` | The Zoomies Week closing flier (v1.73) |
+| `replay.js` | Zoomies race replays, open until Dec 30, 2026 (v1.74) |
 | `twopaws.js` | The No corgi / Maybe switch and its 1-minute lesson (v1.72; see Paws) |
 | `tricks.js` | Cheddar's tricks: the lessons page, Show it / Watch it, practice play, Skip and resume, More practice, coins (see Cheddar's tricks) |
 | `lessons.json` | Cheddar's tricks boards: 10 per lesson, boards 9–10 per track, spare pools, the Show it boards (fetched on launch, saved offline) |
@@ -39,6 +40,7 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `tools/wild.test.mjs` | Wild Week tests: the multi-map solver against brute force, union auto paws, test-page sets grading the same, coin rates, unlock order and prizes |
 | `tools/zoom.test.mjs` | Zoomies Week tests: the boards (grades, ramp, turned boards keeping one answer), run states and the catch-up days (v1.70), the race and the best of 7, ballast, prizes, coins paid and redone, the early end, what posts |
 | `tools/zoom.pw.mjs` | Zoomies Week in the browser at 390×844 with the clock set to the event (same setup as `family.pw.mjs`, port 8792): the takeover and home card, a spin-out, the finish card, the Family card, results, prizes, ballast, midnight and the grace period (Halina's catch-ups, Jonathan's coins, the early final, an old board); writes the review mockups |
+| `tools/replay.test.mjs`, `tools/replay.pw.mjs` | Zoomies race replays (v1.74): the rules, and the browser at 390×844 (same setup as `zoom.pw.mjs`, port 8794) |
 | `tools/coins.test.mjs` | Coin tuning (v1.51): every rate, the hold ramp, the mistake factor, kids' free mistakes, the summit bonus, pay-the-best-once, Restart Climb, the one-time top-up, the weekly 50 |
 | `tools/coins.pw.mjs` | Coin tuning in the browser at 390×844 (needs Playwright, Chrome and `python3 -m http.server 8765` in this folder): win-sheet math, Start over / Snack break / Undo keeping mistakes, the summit and raise parties, Restart Climb, a kid on Cozy |
 | `tools/stats.test.mjs` | Solve log tests: logged once, replays and Start over / Snack break don't log again, re-climbs log `rc`, the paw counts in a scripted play, backfill idempotent, the outfit snapshot |
@@ -472,6 +474,17 @@ The board ends the week the moment everyone who raced has run all 21 (or at 3 am
 - `flier.js`: `flierData()` (pure, from the board's `zoom` block), `flierText()` (the picture's alt text) and `drawFlier()` (a 1080×1620 canvas, with `share.js`'s helpers).
 - Held until it's closed (`db.zoomFlier`), and it also shows if the final was already seen on an older version. If the picture can't be drawn, the results sheet comes as before. The Family tab's Zoomies card has **See the flier** while the board still sends the race (until Jan 1).
 - **No waiting:** a posted race makes the phone ask the board again at once (`famStale`), and so does coming back to the app on home. The other racer sees the flier the next time they open the app.
+
+### Race replays (v1.74)
+
+Jonathan, 2026-12-22: "Can we make the race replayable in settings until 12/30? Make sure we can see the original time so we can look at levels to replay. We want to revisit our highlights and talk strategy."
+
+- **Settings → 🏁 Replay the Zoomies races**, through **Wed Dec 30** (`ZREPLAY.until`), for a grown-up who has raced. On Dec 31 the row goes by itself and the replays leave the save (`replayTidy`).
+- **The list** (`renderReplay`, `#zreplay`): three highlights (closest race, biggest win, wildest = most spin-outs), then 7 days × 3 modes with my race-day time big, 🏆 if I won it, and the fastest other racer's time under it. Mine come from my own save (they work offline); the others' come from the family board, under its own blind rule: a race I haven't run is closed here ("Race it first", which opens the real race) until I have, or the week is over.
+- **A race's sheet** (`replaySheet`): both racers' laps side by side, the faster lap in green, my best replay, and the lap it was won on (`wonOn`: the biggest gap in the winner's favor). **Race it again** runs all 3 laps; **Lap 1 / 2 / 3** runs just that one.
+- **Playing:** the same boards, colors, clock and spin-outs as on race day, no start sheet (the clock starts on the tap), plus ↺ to start over. Cheddar gives the race-day time of each lap as it starts, the lap banner says how much faster or slower it was, and the finish card compares the lot ("That would have beaten Halina!").
+- **It never touches the race:** a replay writes only `db.zrep` = `{ cur: { key: progress }, best: { key: { t, sp, sh } } }` (key = the run's id, or `hz:2026-12-17/3` for one lap). `persist()` sends it there, and `replayWin()` takes the place of `win()`, so no coins, log entry, Records, prizes or posts. Replays stay on the phone: the other racer doesn't see them.
+- No Worker change.
 
 ## Climb race (v1.64)
 
