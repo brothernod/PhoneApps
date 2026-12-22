@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-21T09:11:23Z",
+  "checked": "2026-12-22T09:30:00Z",
   "items": {
     "heater": {
       "best": {
@@ -7,20 +7,20 @@
         "store": "P.C. Richard & Son",
         "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
         "optionId": "heater-hp10",
-        "note": "HP10 clearance $429.97 (was $579.99), in stock, limited quantities. Walmart HP10 $529.99, out of stock. HP1 $449.99 at Best Buy (was $659.99)"
+        "note": "HP10 clearance $429.97 (was $579.99), in stock, limited quantities. HP10 is $529.99 and out of stock at Dyson and Walmart. HP1 $449.99 at Amazon (price tracker, Dec 22; seller not confirmed); the Best Buy HP1 sale has ended ($659.99)"
       },
       "options": {
         "heater-hp1": {
           "price": 449.99,
-          "store": "Best Buy",
-          "url": "https://www.bestbuy.com/product/dyson-purifier-hot-cool-hp1-white/J3ZCSY28JF",
-          "seen": "2026-12-19"
+          "store": "Amazon",
+          "url": "https://budgetbuzz.deals/product/B0F468V6BW/dyson-purifier-hotcool-hp1-b0f468v6bw/",
+          "seen": "2026-12-22"
         },
         "heater-hp10": {
           "price": 429.97,
           "store": "P.C. Richard & Son",
           "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
-          "seen": "2026-12-21"
+          "seen": "2026-12-22"
         }
       }
     },
@@ -28,16 +28,16 @@
       "best": {
         "price": 799.0,
         "store": "Bambu Lab",
-        "url": "https://bambuhub.net/articles/bambu-christmas-new-year-sale-2026",
+        "url": "https://www.techradar.com/pro/bambu-labs-christmas-3d-printer-sale-is-live-here-are-the-best-multi-color-deals-weve-tested",
         "optionId": "printer-x2d",
-        "note": "Bambu US store Christmas & New Year sale: X2D AMS Combo $799 (reg $899), ends Jan 5, 3 AM ET (per BambuHub). Best Buy $899.99"
+        "note": "Bambu US store Christmas & New Year sale: X2D Combo $799 (reg $899), runs until Jan 5. Best Buy $899.99"
       },
       "options": {
         "printer-x2d": {
           "price": 799.0,
           "store": "Bambu Lab",
-          "url": "https://bambuhub.net/articles/bambu-christmas-new-year-sale-2026",
-          "seen": "2026-12-21"
+          "url": "https://www.techradar.com/pro/bambu-labs-christmas-3d-printer-sale-is-live-here-are-the-best-multi-color-deals-weve-tested",
+          "seen": "2026-12-22"
         }
       }
     },
@@ -45,16 +45,16 @@
       "best": {
         "price": 79.0,
         "store": "Amazon",
-        "url": "https://www.macrumors.com/2026/12/16/best-apple-deals-for-christmas/",
+        "url": "https://prices.appleinsider.com/airtag",
         "optionId": "airtags-2",
-        "note": "Amazon 4-pack $79 to $79.99 ($20 off; MacRumors and 9to5Toys Dec 16), no end date. Walmart ~$80, Best Buy $85"
+        "note": "Amazon 4-pack $79 (AppleInsider price tracker, Dec 21), no end date. B&H $90, Apple $99"
       },
       "options": {
         "airtags-2": {
           "price": 79.0,
           "store": "Amazon",
-          "url": "https://www.macrumors.com/2026/12/16/best-apple-deals-for-christmas/",
-          "seen": "2026-12-19"
+          "url": "https://prices.appleinsider.com/airtag",
+          "seen": "2026-12-22"
         }
       }
     },
@@ -64,14 +64,14 @@
         "store": "Newegg",
         "url": "https://www.newegg.com/p/2FT-0008-004B9",
         "optionId": "ups-cp1500",
-        "note": "Sold and shipped by Newegg $359.95 plus $15 promo gift card (limited offer). Same $359.95 at CDW (was $399.95) and Adorama"
+        "note": "Sold and shipped by Newegg $359.95 plus $15 promo gift card (limited offer). Same $359.95 at CDW (was $399.95)"
       },
       "options": {
         "ups-cp1500": {
           "price": 359.95,
           "store": "Newegg",
           "url": "https://www.newegg.com/p/2FT-0008-004B9",
-          "seen": "2026-12-20"
+          "seen": "2026-12-22"
         }
       }
     },
@@ -88,7 +88,7 @@
           "price": 999.0,
           "store": "Article",
           "url": "https://havenly.com/products/groups/article-cooperbed-9341",
-          "seen": "2026-12-21"
+          "seen": "2026-12-22"
         }
       }
     }
