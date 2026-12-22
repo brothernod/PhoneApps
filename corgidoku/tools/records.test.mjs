@@ -105,7 +105,7 @@ assert.ok(isClean(E('d:1', { rx: 1 })), 'Relaxed counts (Jonathan)');
 // ---------- play style and paw accuracy ----------
 {
   const log = [
-    E('d:1', { n: 6, tp: 30, pw: 20, pwb: 4, pwx: 3, pxb: 2, pwr: 5, un: 1, ap: 1 }),
+    E('d:1', { n: 6, tp: 30, pw: 20, pwb: 4, pwx: 3, pxb: 2, pwr: 5, prb: 3, un: 1, ap: 1, v: '1.72' }),
     E('d:2', { n: 8, tp: 34, pw: 10, pwb: 0, pwx: 1, pxb: 0, pwr: 1, un: 3, ap: 1, m: 1 }),
     E('d:3', { n: 6, tp: 40, pw: 30, pwb: 0, pwx: 6, pxb: 0, pwr: 2, un: 0, ap: 0, sl: 1 }),
     E('d:4', { pw: 99, pwx: 99, ps: 1 }), // started before v1.53: out
@@ -115,25 +115,23 @@ assert.ok(isClean(E('d:1', { rx: 1 })), 'Relaxed counts (Jonathan)');
   assert.equal(s.solves, 3);
   assert.equal(s.corgis, 20);
   near(s.tapsPerCorgi, 104 / 20, 'taps per corgi');
-  near(s.pawsPerCorgi, 60 / 20, 'paws per corgi');
-  near(s.wrongPerSolve, 10 / 3, 'wrong paws (all colors) per solve');
-  near(s.wrongPrimePerSolve, 8 / 3, 'wrong Prime paws per solve');
-  near(s.backPerSolve, 8 / 3, 'paws back');
+  // v1.72: Maybe paws are left out of every paw number.
+  near(s.pawsPerCorgi, 56 / 20, 'No corgi paws per corgi');
+  near(s.wrongPerSolve, 8 / 3, 'wrong No corgi paws per solve');
+  near(s.backPerSolve, (2 + 1 + 2) / 3, 'No corgi paws back');
   near(s.undosPerSolve, 4 / 3, 'undos');
   near(s.cleanPct, 1 / 3, 'clean');
   near(s.sniffFreePct, 2 / 3, 'sniff-free');
-  // Auto paws on: Prime = 1 - (4 - 2) / (30 - 4); all colors = 1 - 4 / 30.
+  // Auto paws on: 1 - (4 - 2) / (30 - 4).
   assert.equal(s.auto.solves, 2);
-  near(s.auto.prime, 1 - 2 / 26, 'Prime accuracy, auto');
-  near(s.auto.all, 1 - 4 / 30, 'all-colors accuracy, auto');
-  near(s.manual.prime, 1 - 6 / 30, 'Prime accuracy, manual');
-  near(s.manual.all, 0.8, 'all-colors accuracy, manual');
-  // Before v1.57 there was no pwb: the Prime denominator falls back to every paw.
+  near(s.auto.pct, 1 - 2 / 26, 'accuracy, auto');
+  near(s.manual.pct, 1 - 6 / 30, 'accuracy, manual');
+  // Before v1.57 there was no pwb: the denominator falls back to every paw.
   const old = playStats([E('d:1', { pw: 20, pwb: undefined, pwx: 3, pxb: 1, v: '1.56' })], 'cozy');
-  near(old.auto.prime, 1 - 2 / 20, 'v1.56 entry uses pw');
+  near(old.auto.pct, 1 - 2 / 20, 'v1.56 entry uses pw');
   const none = playStats([], 'cozy');
-  assert.deepEqual([none.solves, none.tapsPerCorgi, none.cleanPct, none.auto.prime, none.auto.all], [0, null, null, null, null]);
-  assert.equal(playStats([E('d:1', { pw: 0 })], 'cozy').auto.all, null, 'no paws, no accuracy');
+  assert.deepEqual([none.solves, none.tapsPerCorgi, none.cleanPct, none.auto.pct], [0, null, null, null]);
+  assert.equal(playStats([E('d:1', { pw: 0 })], 'cozy').auto.pct, null, 'no paws, no accuracy');
 }
 
 // ---------- all of it, and pwb from the real counters ----------

@@ -18,6 +18,7 @@
 import { decodeRegions, decodeSolution, makeBoard, allSteps } from './engine.js';
 import { cheddarHead, cheddarLoaf, paw, coinIcon } from './art.js';
 import { lessonPay, LESSON_PAY } from './shop.js';
+import { openPaws, pawsDone, pawsPayNow } from './twopaws.js';
 
 export const TRICKS = ['The rules', 'Last spot', 'Confined', 'Would block', 'Pair lock', 'Group lock', 'What if'];
 // Track = the lessons a mode needs. Kids' Chill is the Chill track.
@@ -125,19 +126,19 @@ const INTRO = {
   1: ['When a row, column or yard has only one spot left that could hold a corgi, the corgi goes there.',
     'If a row, column or color has just one empty spot left, the corgi goes there!'],
   2: ['If every spot left in a yard is in one row, that yard\'s corgi takes the row, so the rest of the row is out. It works with columns too, and the other way round: if a row only has room in one yard, the rest of that yard is out.',
-    'If a color only has room in one row, its corgi uses up that row. So the rest of the row gets paws! A row with room in just one color works too: the rest of that color gets paws!'],
+    'If a color only has room in one row, its corgi uses up that row. So the rest of the row gets No corgi paws! A row with room in just one color works too: the rest of that color gets them!'],
   3: ['Before a corgi goes on a spot, ask: would it take away every spot left in some other row, column or yard? If it would, no corgi can go there.',
     'Would a corgi here leave a row or color with no room at all? Then no corgi can go here!'],
   4: ['If two yards only have spots in the same two rows, their two corgis fill both rows, so the rest of those rows is out. It works with columns, and the other way round: if two rows only have room in two yards, the rest of those yards is out.',
-    'Two colors that only fit in the same two rows use up both rows. So the rest of those rows gets paws!'],
+    'Two colors that only fit in the same two rows use up both rows. So the rest of those rows gets No corgi paws!'],
   5: ['A pair lock with more yards: three yards that only fit in the same three rows fill all three, so the rest of those rows is out. It works with columns, with four or more, and the other way round.',
-    'Like a pair lock, but bigger: three colors that only fit in the same three rows use them all up. So the rest of those rows gets paws!'],
-  6: ['Stuck? Pretend a corgi sits on a spot, then follow only the corgis it forces. If some row, column or yard runs out of room, that spot is out. No guessing: you only look ahead.',
-    'Pretend a corgi sits on a spot. Follow the corgis it forces. If a row, column or color runs out of room, that spot gets a paw!'],
+    'Like a pair lock, but bigger: three colors that only fit in the same three rows use them all up. So the rest of those rows gets No corgi paws!'],
+  6: ['Stuck? Pretend a corgi sits on a spot, then follow only the corgis it forces. If some row, column or yard runs out of room, that spot is out. No guessing: you only look ahead. On your own puzzles, your Maybe paw can hold the idea while you do.',
+    'Pretend a corgi sits on a spot. Follow the corgis it forces. If a row, column or color runs out of room, that spot gets a No corgi paw! On your puzzles, Maybe is the pretend paw.'],
   '6a': ['What if is the last trick to reach for. First try Last spot, Confined, Would block, Pair lock and Group lock. If none of them works, you\'re stuck: time for a what if.',
     'What if is the last trick. First try all the others. If none of them works, then it\'s time for a what if!'],
   '6c': ['Sometimes a forced corgi forces another, and another. Follow them one at a time. If some row, column or yard runs out of room, the first spot is out.',
-    'Sometimes the forced corgis keep coming. Follow them one by one. If a row, column or color runs out of room, the first spot gets a paw!'],
+    'Sometimes the forced corgis keep coming. Follow them one by one. If a row, column or color runs out of room, the first spot gets a No corgi paw!'],
 };
 INTRO['6b'] = INTRO[6];
 // What each easier trick is called on a 6a hint ("Look for a Pair lock.").
@@ -254,7 +255,7 @@ function setFor(id, kind, track) {
 
 // Open a lesson. start: 'auto' (Show it if new, else pick up at the first unfinished board),
 // 'intro' (Show it and Watch it, then practice), 'practice', 'more'. back: where Play my puzzle /
-// the back arrow goes (default the Cheddar's tricks page). tour: the welcome tour (rules, then Last spot).
+// the back arrow goes (default the Cheddar's tricks page). tour: the welcome tour (rules, your two paws, Last spot).
 // id 6 (the pop-up card, the Sniff link) opens What if's first unfinished part.
 export function openLesson(id, { start = 'auto', track, back = null, backLabel = '', tour = false } = {}) {
   return loadLessons().then((d) => {
@@ -426,7 +427,7 @@ function startPractice(k, remind = false) {
   paint(S.P);
   ask();
   if (remind) reminder();
-  else msg(S.k === 0 ? (kid() ? 'Your turn! Undo takes back a paw.' : 'Your turn. There\'s no timer and no treats to lose. Undo takes back a paw.') : '');
+  else msg(S.k === 0 ? (S.lv >= 2 ? (kid() ? 'Your turn! Every paw here is a No corgi paw. Undo takes one back.' : 'Your turn. Every paw here is a No corgi paw. There\'s no timer and no treats to lose, and Undo takes a paw back.') : kid() ? 'Your turn! Undo takes back a paw.' : 'Your turn. There\'s no timer and no treats to lose. Undo takes back a paw.') : '');
   const face = $('lesson').querySelector('.lbub .face');
   face.setAttribute('role', 'button'); face.setAttribute('aria-label', `Remind me what ${trickName(S.id)} is`);
   face.onclick = reminder;
@@ -505,7 +506,7 @@ function nextBoard() {
 // The finish sheet's line for the What if parts.
 const DONE_LINE = {
   '6a': ['Now you know when it\'s time for a what if: only when nothing easier works.', 'Now you know when it\'s time for a what if!'],
-  '6b': ['You can follow a what if to its dead end now.', 'You can do a what if now!'],
+  '6b': ['You can follow a what if to its dead end now. Try it with your Maybe paw on a real board.', 'You can do a what if now! Try it with your Maybe paw.'],
   '6c': ['You can follow a what if through a long chain now. That\'s every trick Cheddar knows.', 'You can follow long chains now! That\'s every trick Cheddar knows.'],
 };
 // All 10 done: the lesson's ✓ and its one-time coins (main set), or a fresh set next time (More).
@@ -527,13 +528,17 @@ function finish() {
     <p>${S.kind === 'more' ? (K ? 'Ten more boards! You\'re getting so good at this.' : 'Ten more boards done. That trick is sticking.') : first ? (id === 0 ? (K ? 'You know the rules! Cheddar is so proud.' : 'You know the rules. Next up: the tricks that solve every board.') : DONE_LINE[id] ? DONE_LINE[id][K ? 1 : 0] : K ? `You learned ${name}! Cheddar is so proud.` : `You know ${name} now. Watch for it in your puzzles.`) : 'All 10 boards done again.'}</p>
     ${coins ? `<div class="earn">${coinIcon()} +${coins} coins<span>for finishing the lesson</span></div>` : ''}
     ${badge ? `<div class="earn lbadge-earn">🎓 Ready for ${TRACK_NAME[badge.t]} ✓<span>${K ? 'You know every trick for it!' : `You know every trick ${TRACK_NAME[badge.t]} needs.`}</span></div>` : ''}
-    ${tour ? '<button class="cta" id="lf-next">Next trick: Last spot ▶</button>' : ''}
+    ${tour ? `<button class="cta" id="lf-next">${pawsDone() ? 'Next trick: Last spot' : 'Next: Your two paws'} ▶</button>` : ''}
     ${nextUp ? `<button class="cta" id="lf-part">Next part: ${PART_NAME[nextUp]} ▶</button>` : ''}
     <button class="cta${tour || nextUp ? ' alt' : ''}" id="lf-more">More practice 🐾</button>
     <button class="cta alt" id="lf-out">${esc(leaveBtn)}</button>`);
   if (badge) markBadges();
   const back = S.back, label = S.backLabel;
-  if ($('lf-next')) $('lf-next').onclick = () => { X.closeSheet(); openLesson(1, { start: 'intro', back, backLabel: label, tour: true }); };
+  if ($('lf-next')) $('lf-next').onclick = () => {
+    const last = () => openLesson(1, { start: 'intro', back, backLabel: label, tour: true });
+    X.closeSheet();
+    if (pawsDone()) last(); else openPaws({ back, backLabel: label, next: last });
+  };
   if ($('lf-part')) $('lf-part').onclick = () => { X.closeSheet(); openLesson(nextUp, { start: 'auto', track: S?.track, back, backLabel: label }); };
   $('lf-more').onclick = () => { X.closeSheet(); openLesson(id, { start: 'more', track: S?.track, back, backLabel: label }); };
   $('lf-out').onclick = () => { X.closeSheet(); leave(); };
@@ -917,9 +922,11 @@ export function renderTricks() {
   $('tricks').innerHTML = `
     <div class="bar"><button class="back">‹</button><h2>Cheddar's tricks</h2><span class="ghost"></span></div>
     <p class="tintro">${K ? `Learn the tricks Cheddar uses! Each one is a tiny lesson and 10 practice boards. Finish one for ${pay()} coins.` : `Every puzzle can be solved with these tricks, no guessing. Each is a short lesson and 10 practice boards, about 5 minutes. Finishing a lesson the first time pays ${pay()} coins.`}</p>
+    <div class="tcard"><button class="trow s-${pawsDone() ? 'done' : 'new'}" id="t-paws"><span class="tn">🐾</span><div><b>Your two paws</b><small>${pawsDone() ? '✓ Learned' : `About 1 min${pawsPayNow() ? ` · ${pawsPayNow()} coins` : ''}`}</small></div><span class="tgo">›</span></button></div>
     ${cards}`;
+  $('t-paws').onclick = () => openPaws();
   $('tricks').querySelector('.back').onclick = () => X.renderHome();
-  $('tricks').querySelectorAll('.trow').forEach((b) => (b.onclick = () => lessonSheet(/^\d+$/.test(b.dataset.id) ? Number(b.dataset.id) : b.dataset.id, b.dataset.t)));
+  $('tricks').querySelectorAll('.trow[data-id]').forEach((b) => (b.onclick = () => lessonSheet(/^\d+$/.test(b.dataset.id) ? Number(b.dataset.id) : b.dataset.id, b.dataset.t)));
   markBadges();
   X.show('tricks');
   loadLessons();

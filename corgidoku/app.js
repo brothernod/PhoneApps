@@ -1,18 +1,19 @@
 import { decodeRegions, decodeSolution, transformBoard, sniff, rng, grade } from './engine.js';
 import { logDefaults, backfillLog, fillLog, logSolve, newCounts, pawDiff, tapOffGrace, notePaws, undoPaws, fitOf } from './stats.js';
 import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still, kartSvg, vanSvg, giftBoxSvg, parcelSvg } from './art.js';
-import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, weekPlan, raiseReplay, PAW_TIERS, PAW_STARTERS, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount,
+import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, weekPlan, raiseReplay, PAW_TIERS, PAW_STARTERS, PAW_NAMES, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount,
   ZOOM, ZOOM_MODES, zoomMode, zoomDates, zoomDeadline, zoomFinal, zoomClose, zoomOn, zoomLive, zoomState, zoomCatchList, zoomCount, zoomLadder, zoomSettle, zoomPaid, zoomHelmet, zoomGoal } from './shop.js';
 import { recordsFor, ghostLap, paceOf, CLIMB_OF } from './records.js';
 import { FAM_KEY, BATCH, famState, parseInvite, boardName, pending, sentKey, famError, NAME_MAX } from './family.js';
 import { RACE, RACE_HOLDS, climbsOf, raceFor, rivalOf, catchUp, isoOf } from './race.js';
+import { pawSwitch, pickHalf, initTwoPaws, openPaws, pawsOffer, pawsOfferText, pawsAsked, pawsDone } from './twopaws.js';
 import { PAWS, EDGES, MOTIONS, pawSvg, shadowSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
 import { winStats, weekStats, winText, weekText, drawWinCard, drawWeekCard } from './share.js';
 import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTrick, trickDone, offerText, linkName, migrateLessons } from './tricks.js';
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.71'; // bump with CACHE in sw.js on every release
+const VERSION = '1.72'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = 'https://corgidoku-board.brothernod.workers.dev';
@@ -31,15 +32,15 @@ function yardPerm(pid, n) {
 }
 const HOLD_COLORS = ['#FF5FA8', '#FF9F45', '#FFC93C', '#3FD98B', '#46B3FF', '#9B6BFF'];
 const EMPTY = 0, PAW = 1, AUTO = 2, CORGI = 3, NOPE = 4; // NOPE = a wrong guess, shown as a red paw
-// Paw slots under the board (v1.47). Slot 0 is the Prime Paw, stored as PAW: the real "no corgi here"
-// mark Sniff reads. Slots 1-4 are brainstorm paws, stored as cell values 5-8, which Sniff ignores. What
-// each slot LOOKS like comes from the player's loadout (db.paws, db.pawEdge; set in the Closet's Paws
-// tab), looked up when drawing, so a new look repaints marks already on boards with no migration.
-const slotOf = (v) => (v >= 5 ? v - 4 : 0);
-const slotWord = (k) => PAWS[db.paws[k]]?.word || PAW_STARTERS[k];
+// Two paws (v1.72; five slots before). Slot 0 = No corgi, stored as PAW: "I'm sure", the mark Sniff reads and
+// Records counts. Slot 1 = Maybe, stored as 5: a what-if ("a corgi might go here") that both ignore. What each
+// one LOOKS like comes from the player's loadout (db.paws, db.pawEdge; set in the Closet's Paws tab, rules in
+// shop.js), looked up when drawing. Saves from before v1.72 can hold 6-8 (more brainstorm colors): they open as 5.
+const MAYBE = 5;
+const slotOf = (v) => (v >= 5 ? 1 : 0);
 const pawMotionOn = () => db.settings.pawMotion !== false;
 const isPaw = (v) => v === PAW || v >= 5;
-const pawValue = () => (db.settings.pawColor ? 4 + db.settings.pawColor : PAW);
+const pawValue = () => (db.settings.pawColor ? MAYBE : PAW);
 
 // ---------- players ----------
 // Everyone sharing the phone gets their own progress, streak and settings.
@@ -503,7 +504,7 @@ function pawNews() {
     <h3>New: paws! 🐾</h3>
     <p>${kid ? 'Cheddar\'s closet has new paw marks: shiny gold, cow spots, glowing paws and fireworks. Save up for one!'
       : 'Give your paw marks a new look in the Closet: bold colors, gold, cow spots, glowing paws, fireworks and more.'}</p>
-    ${kid ? '' : '<p>Your first paw, the <b>Prime Paw</b>, is still the one Sniff reads, whatever it looks like.</p>'}
+    ${kid ? '' : '<p>Both your paws can have a look of their own: <b>No corgi</b> and <b>Maybe</b>.</p>'}
     <button class="cta" id="pn-go">See the paws ${closetIcon()}</button><button class="cta alt" id="pn-later">Later</button>`);
   $('pn-go').onclick = () => { closeSheet(); renderCloset('paws'); };
   $('pn-later').onclick = closeSheet;
@@ -1203,13 +1204,13 @@ function renderRecords(md) {
   }
   climbCard += '</div>';
   // Play style (unranked)
-  const s = r.play, acc = (a) => (a.solves ? `${pct(a.prime)}<span>all colors ${pct(a.all)}</span>` : '–');
-  const tiles = [['Taps per corgi', one(s.tapsPerCorgi)], ['Paws per corgi', one(s.pawsPerCorgi)],
+  const s = r.play, acc = (a) => (a.solves ? pct(a.pct) : '–');
+  const tiles = [['Taps per corgi', one(s.tapsPerCorgi)], ['No corgi paws per corgi', one(s.pawsPerCorgi)],
     ['Accuracy · auto paws on', acc(s.auto)], ['Accuracy · auto paws off', acc(s.manual)],
-    ['Wrong paws per solve', `${one(s.wrongPrimePerSolve)}<span>all colors ${one(s.wrongPerSolve)}</span>`], ['Paws back per solve', one(s.backPerSolve)],
+    ['Wrong paws per solve', one(s.wrongPerSolve)], ['Paws back per solve', one(s.backPerSolve)],
     ['Undos per solve', one(s.undosPerSolve)], ['Clean solves', pct(s.cleanPct)]];
   const styleCard = `<div class="rcard"><h4>🎨 How you play</h4>${s.solves ? `<div class="rtiles">${tiles.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
-    <small>Just for you, not ranked. Accuracy = paws not on a corgi's spot; the big number counts only your first (Prime) paw, since the other colors are for what-ifs. From ${s.solves} solve${s.solves === 1 ? '' : 's'} since v1.53.</small>`
+    <small>Just for you, not ranked. Paw numbers count your No corgi paws only; Maybe paws are free. Accuracy = No corgi paws that weren't on a corgi's spot. From ${s.solves} solve${s.solves === 1 ? '' : 's'} since v1.53.</small>`
     : '<p class="rnone">Your play style shows up after your next solve.</p>'}</div>`;
   $('records').innerHTML = `<div class="bar"><button class="back">‹</button><h2>🏆 Records</h2><span class="ghost"></span></div>${famSwitch('me')}
     <div class="rhero">${cheddarHead(headLook())}<div><b>${esc(nm())}</b><span>${r.total} ${MODES[md].label.split(' ')[1]} solve${r.total === 1 ? '' : 's'} logged</span></div></div>
@@ -1720,10 +1721,10 @@ function renderClimb() {
 let G = null; // current game
 let tick = null;
 
-// Every level opens on the plum (dark) paw, whatever color was picked last.
+// Every level opens on No corgi, whichever paw was picked last.
 function plumPaws() {
   db.settings.pawColor = 0; save();
-  document.querySelectorAll('#swatches .sw').forEach((x) => x.classList.toggle('on', x.dataset.k === '0'));
+  pickHalf($('swatches'), 0);
 }
 function play(pid, opts = {}) {
   // Wild Week: grown-ups only, during the week, on or after its day, and in tier order.
@@ -1748,7 +1749,7 @@ function play(pid, opts = {}) {
   if (P.kind === 'b' && saved?.bk && saved.bk !== P.r) saved = null;
   G = {
     ...P,
-    cells: saved?.cells ? [...saved.cells].map(Number) : new Array(P.n * P.n).fill(EMPTY),
+    cells: saved?.cells ? [...saved.cells].map((v) => Math.min(Number(v), MAYBE)) : new Array(P.n * P.n).fill(EMPTY),
     treats: saved?.treats ?? 3,
     elapsed: saved?.ze != null ? saved.ze / 10 : saved?.elapsed ?? 0, // Zoomies runs keep tenths (ze)
     solved: !!saved?.solved,
@@ -1787,8 +1788,8 @@ function play(pid, opts = {}) {
     <div class="meta">${Z ? '<div class="zlaps" id="zlaps"></div>' : '<div class="treats" id="treats"></div>'}<div id="clock"></div></div>
     ${W ? `<div class="wtop"><div class="wchips${W.maps.length > 3 ? ' four' : ''}" id="wchips"></div><div class="wtimer" id="wtimer"><div class="wbar"><i id="wbar"></i></div><b id="wleft"></b></div></div>` : ''}
     ${frameWrap(wornFrame(), `<div class="board${W ? ' wild' : ''}" id="board" style="--n:${G.n}"></div>${W ? '<div class="wcover" id="wcover"><div>⏸️ Paused<small>The board hides while you rest, so no free peeks.</small></div></div>' : ''}${Z ? '<div class="zbal" id="zbal" hidden></div>' : ''}`, { id: 'bframe' })}
-    <div class="swatches" id="swatches" style="--n:${G.n}">${db.paws.map((look, k) => `<button class="sw${k ? '' : ' prime'}${(db.settings.pawColor || 0) === k ? ' on' : ''}" data-k="${k}" aria-label="${esc(PAWS[look]?.name || look)} paw${k ? '' : ', the Prime Paw'}">${pawSwatch(look, db.pawEdge[k])}</button>`).join('')}</div>
-    <div class="bubble"><div class="face">${cheddarHead()}</div><p id="msg"></p></div>
+    ${pawSwitch({ looks: db.paws, edges: db.pawEdge, sel: db.settings.pawColor || 0, head: cheddarHead(headLook()) })}
+    <div class="bubble talk"><p id="msg"></p></div>
     <div class="tools">
       <button class="tool" id="undo"><span class="e">↩️</span>Undo</button>
       ${W ? `<button class="tool" id="wpause">${G.solved ? SHARE_BTN : PAUSE_BTN}</button>` : Z ? '<button class="tool" id="zinfo"><span class="e">🏁</span><span class="lbl">Rules</span></button>' : `<button class="tool" id="hint"><span class="e">${sniffIcon()}</span><span class="lbl" id="hintlbl">Sniff</span></button>`}
@@ -1797,24 +1798,24 @@ function play(pid, opts = {}) {
   $('play').querySelector('.back').onclick = () => { stopWild(); stopClock(); P.kind === 'c' ? renderClimb() : P.kind === 'w' ? renderWild() : P.kind === 'z' ? renderZoom() : renderHome(); };
   if ($('restart')) $('restart').onclick = () => confirmSheet('Start this puzzle over?', `Your corgis and paw marks will be cleared${W ? ', and it starts again on map A' : ''}.`, () => { snapshot(); G.cells.fill(EMPTY); G.treats = 3; G.solved = false; wildReset(); persist(); plumPaws(); drawBoard(); drawTreats(); say(''); startClock(); startWild(); });
   $('undo').onclick = undo;
-  // Tapping Cheddar's bubble also puts a Sniff clue away.
-  $('play').querySelector('.bubble').onclick = () => { if (sniffShown()) dismissSniff(); };
-  // Tap a color to paint with it; double-tap a color to clear that color's paws.
+  // Tapping Cheddar or his bubble also puts a Sniff clue away.
+  $('play').querySelector('.bubble').onclick = $('play').querySelector('.pched').onclick = () => { if (sniffShown()) dismissSniff(); };
+  // Tap a paw to mark with it; double-tap it to clear its marks.
   let lastSw = { k: -1, t: 0 };
   document.querySelectorAll('#swatches .sw').forEach((b) => (b.onclick = () => {
     const k = Number(b.dataset.k), now = performance.now();
     db.settings.pawColor = k; save();
-    document.querySelectorAll('#swatches .sw').forEach((x) => x.classList.toggle('on', x === b));
+    pickHalf($('swatches'), k);
     if (lastSw.k === k && now - lastSw.t < tapWindow() && !G.solved) {
       lastSw = { k: -1, t: 0 };
-      const val = k ? 4 + k : PAW;
-      if (!G.cells.includes(val)) return say(`No ${slotWord(k)} paws to clear.`);
+      const val = k ? MAYBE : PAW;
+      if (!G.cells.includes(val)) return say(`There aren't any ${PAW_NAMES[k]} paws to clear.`);
       snapshot();
       const was = G.cells;
       G.cells = G.cells.map((v) => (v === val ? EMPTY : v));
       pawDiff(G.ct, was, G.cells, G.sol, G.n, { adds: false }); G.recent = {};
       persist(); drawBoard();
-      say(`Cleared the ${slotWord(k)} paws. Undo brings them back.`);
+      say(`Cleared the ${PAW_NAMES[k]} paws. Undo brings them back.`);
       return;
     }
     lastSw = { k, t: now };
@@ -1834,7 +1835,8 @@ function play(pid, opts = {}) {
   twinkle();
   if (Z) return;
   if (!db.seenHelp) help(pid);
-  else if (!G.solved && P.kind !== 'w') { const id = trickOffer(P.lv); if (id != null) trickCard(id); }
+  // v1.72: the two-paws lesson is offered once, before any trick.
+  else if (!G.solved && P.kind !== 'w') { const id = pawsOffer() ? 'paws' : trickOffer(P.lv); if (id != null) trickCard(id); }
 }
 
 // ---------- Cheddar's tricks: the pop-up card and the Sniff link (tricks.js has the lessons) ----------
@@ -1844,9 +1846,9 @@ const fromPuzzle = (pid) => ({ back: () => play(pid), backLabel: 'Play my puzzle
 function trickCard(id) {
   const bub = $('play').querySelector('.bubble'), pid = G.pid;
   bub.classList.add('offer');
-  bub.insertAdjacentHTML('beforeend', `<div class="lcard" id="lcard"><p>${offerText(id)}</p>
-    <div><button class="lc-go" id="lc-go">Learn it</button><button class="lc-no" id="lc-no">Not now</button></div></div>`);
-  $('lc-go').onclick = () => { hideTrickCard(false); stopClock(); openLesson(id, { start: 'intro', ...fromPuzzle(pid) }); };
+  bub.insertAdjacentHTML('beforeend', `<div class="lcard" id="lcard"><p>${id === 'paws' ? pawsOfferText() : offerText(id)}</p>
+    <div><button class="lc-go" id="lc-go">${id === 'paws' ? 'Show me' : 'Learn it'}</button><button class="lc-no" id="lc-no">Not now</button></div></div>`);
+  $('lc-go').onclick = () => { hideTrickCard(false); stopClock(); id === 'paws' ? openPaws(fromPuzzle(pid)) : openLesson(id, { start: 'intro', ...fromPuzzle(pid) }); };
   $('lc-no').onclick = () => hideTrickCard(true, id);
   G.offer = id;
 }
@@ -1854,7 +1856,7 @@ function hideTrickCard(snooze, id = G?.offer) {
   if (!$('lcard')) return;
   $('lcard').remove();
   $('play').querySelector('.bubble')?.classList.remove('offer');
-  if (snooze && id != null) snoozeTrick(id);
+  if (snooze && id != null) id === 'paws' ? pawsAsked() : snoozeTrick(id);
   if (G) G.offer = null;
 }
 // Sniff named a trick the player hasn't finished: a link to its lesson under Cheddar's bubble.
@@ -1871,7 +1873,7 @@ function greeting() {
     const kid = [`Hi ${nm()}! Tap two times fast to put a corgi down.`, 'One corgi in every row, every column and every color!', 'Corgis don\'t like to touch, not even corners!', 'Cheddar believes in you! 🧡'];
     return kid[Math.floor(Math.random() * kid.length)];
   }
-  const lines = ['Find a cozy spot for every corgi!', 'One corgi per row, column and yard. No touching!', 'Tap for a paw mark, double-tap for a corgi.', 'Cheddar believes in you! 🧡'];
+  const lines = ['Find a cozy spot for every corgi!', 'One corgi per row, column and yard. No touching!', 'Tap to mark No corgi, double-tap for a corgi.', 'Cheddar believes in you! 🧡'];
   return lines[Math.floor(Math.random() * lines.length)];
 }
 
@@ -2217,7 +2219,6 @@ function zoomSlideIn() {
   $('zsplit')?.remove();
   b.classList.remove('zlp');
   b.style.setProperty('--n', G.n);
-  $('swatches')?.style.setProperty('--n', G.n); // the paws line up with the columns (a Zoomies lap changes n)
   buildBoard();
   if (!reduceMotion()) { b.classList.remove('zslide'); void b.offsetWidth; b.classList.add('zslide'); Z.anim = true; setTimeout(() => { Z.anim = false; b.classList.remove('zslide'); }, 380); }
   drawLaps(); drawBallast();
@@ -2462,11 +2463,11 @@ function outOfTreats() {
 // the SPEC ladder that makes progress) and shows it in two taps: first where to look and the
 // technique's name, then the answer with the cells that justify it. On Hard and Extreme each tap
 // costs coins (shop.js sniffPrice): the lesson is 1/5 of the price, the answer the other 4/5.
-// Plum paws on a corgi spot come first, at the lesson price.
+// No corgi paws on a corgi spot come first, at the lesson price.
 const TECH = ['', 'Last spot', 'Confined', 'Would block', 'Pair lock', 'Group lock', 'What if'];
 let snMemo = { cells: '', st: null };
-// What Sniff knows: corgis, and the cells known to be empty (red paws, auto paws, plum paws).
-// Brainstorm-color paws are what-ifs, so they're left out.
+// What Sniff knows: corgis, and the cells known to be empty (red paws, auto paws, No corgi paws).
+// Maybe paws are what-ifs, so they're left out.
 function sniffStep() {
   const key = G.cells.join('');
   if (snMemo.cells !== key || snMemo.pid !== G.pid) {
@@ -2489,27 +2490,27 @@ function explain(st) {
   if (st.level === 2) {
     const u = st.unit;
     if (u.kind === 'yard') return { look: `Look at ${theUnit(u)}. Where can its corgi go? (${name})`,
-      answer: `${name}: every spot left in ${theUnit(u)} is in this ${st.line.kind}, so its corgi takes the ${st.line.kind}. Paw-mark the rest of the ${st.line.kind}: the ${spots(k)}.` };
+      answer: `${name}: every spot left in ${theUnit(u)} is in this ${st.line.kind}, so its corgi takes the ${st.line.kind}. Mark the rest of the ${st.line.kind} No corgi: the ${spots(k)}.` };
     const y = `the ${yardName(st.yard)} yard`;
     return { look: `Look at this ${u.kind}. Which yards can its corgi be in? (${name})`,
-      answer: `${name}: every spot left in this ${u.kind} is in ${y}, so ${y}'s corgi has to sit in this ${u.kind}. Paw-mark the rest of ${y}: the ${spots(k)}.` };
+      answer: `${name}: every spot left in this ${u.kind} is in ${y}, so ${y}'s corgi has to sit in this ${u.kind}. Mark the rest of ${y} No corgi: the ${spots(k)}.` };
   }
   if (st.level === 3) return { look: `Look at ${theUnit(st.unit)}. Is there a spot outside it that would take away all its room? (${name})`,
-    answer: `${name}: a corgi on the glowing spot would rule out every spot left in ${theUnit(st.unit)}. So no corgi there: paw-mark it.` };
+    answer: `${name}: a corgi on the glowing spot would rule out every spot left in ${theUnit(st.unit)}. So mark it No corgi.` };
   if (st.level === 4 || st.level === 5) {
     const g = st.group, c = st.cover, n = g.ids.length;
     if (g.kind === 'yard') {
       const ys = `the ${andList(g.ids.map(yardName))} yards`;
       return { look: `Look at ${ys} together. Which ${c.kind}s can their corgis be in? (${name})`,
-        answer: `${name}: ${ys} only fit in these ${n} ${c.kind}s, so their ${n} corgis fill them. Paw-mark everything else in those ${c.kind}s: the ${spots(k)}.` };
+        answer: `${name}: ${ys} only fit in these ${n} ${c.kind}s, so their ${n} corgis fill them. Mark everything else in those ${c.kind}s No corgi: the ${spots(k)}.` };
     }
     const ys = `the ${andList(c.ids.map(yardName))} yards`;
     return { look: `Look at these ${n} ${g.kind}s together. Which yards can their corgis be in? (${name})`,
-      answer: `${name}: these ${n} ${g.kind}s only have room in ${ys}, so those yards' corgis must sit in these ${g.kind}s. Paw-mark the rest of those yards: the ${spots(k)}.` };
+      answer: `${name}: these ${n} ${g.kind}s only have room in ${ys}, so those yards' corgis must sit in these ${g.kind}s. Mark the rest of those yards No corgi: the ${spots(k)}.` };
   }
   const d = st.depth, dead = st.dead.kind === 'yard' ? theUnit(st.dead) : `the striped ${st.dead.kind}`;
   return { look: `What if a corgi sat on the ? spot? Follow the corgis it would force. (${name})`,
-    answer: `${name}: a corgi on the ? spot would force ${d === 1 ? 'corgi 1 (the last spot in its row, column or yard)' : `corgis 1 to ${d} (each the last spot in its row, column or yard)`}, and then ${dead} would have no room. So no corgi there: paw-mark the ? spot.` };
+    answer: `${name}: a corgi on the ? spot would force ${d === 1 ? 'corgi 1 (the last spot in its row, column or yard)' : `corgis 1 to ${d} (each the last spot in its row, column or yard)`}, and then ${dead} would have no room. So mark the ? spot No corgi.` };
 }
 // A Sniff clue is showing: highlights on the board, or its explanation in Cheddar's bubble.
 const sniffShown = () => !!($('board')?.querySelector('.sn-a,.glow,.sng,.snx') || $('msg')?.dataset.sn);
@@ -2603,24 +2604,24 @@ function hint() {
     if (db.coins < ans) return showLook(st, ` The answer costs ${ans} coins and you have ${db.coins}. Solve a puzzle or two to earn more!`);
     return spendSheet('answer', ans, answer);
   }
-  // First tap: the lesson (where to look + the technique). Wrong plum paws come first, at the same price.
+  // First tap: the lesson (where to look + the technique). Wrong No corgi paws come first, at the same price.
   const go = () => {
     G.hints++;
     if (st.type === 'wrong') {
-      // Plum paws on corgi spots: take them all off, and show where they were.
+      // No corgi paws on corgi spots: take them all off, and show where they were.
       snapshot();
       for (const i of st.cells) G.cells[i] = EMPTY;
       G.sn = null; persist(); drawBoard();
       for (const i of st.cells) $('board').children[i].classList.add('glow');
       const k = st.cells.length;
-      say(`Cheddar smelled a corgi under ${k === 1 ? 'one of your paw marks' : `${k} of your paw marks`}, so he took ${k === 1 ? 'it' : 'them'} off. Look at the glowing spot${k === 1 ? '' : 's'}!`, false, true, true);
+      say(`Cheddar smelled a corgi under ${k === 1 ? 'one of your No corgi paws' : `${k} of your No corgi paws`}, so he took ${k === 1 ? 'it' : 'them'} off. Look at the glowing spot${k === 1 ? '' : 's'}!`, false, true, true);
       return;
     }
     G.sn = { k: key, a: false }; persist(); sniffButton(); showLook(st);
   };
   if (!look) return go();
   if (db.coins < look) {
-    if (st.type === 'wrong') return say('Hmm, one of your paw marks is on a corgi spot. Check your paws!', false, true);
+    if (st.type === 'wrong') return say('Hmm, one of your No corgi paws is on a corgi spot. Check them!', false, true);
     return say(`A Sniff costs ${look} coins and you have ${db.coins}. Solve a puzzle or two to earn more!`, true);
   }
   spendSheet('look', look, go);
@@ -3284,11 +3285,11 @@ function help(pid) {
       <li>One corgi in every <b>colored yard</b></li>
       <li>Corgis never touch, <b>not even diagonally</b></li>
     </ol>
-    <p>Tap for a 🐾 paw mark (“no corgi here”); tap it again to remove it. <b>Double-tap</b> to place a corgi. Drag to paw-mark lots of cells; start a drag on a paw to erase instead.</p>
-    <p>Pick a paw color under the board to brainstorm "what if" ideas in different colors. Double-tap a color to clear just those paws.</p>
+    <p>Tap a spot to mark it, tap again to take the mark off, and <b>double-tap</b> to place a corgi. Drag to mark lots of spots; start a drag on a paw to erase instead.</p>
+    <p>You have two paws. <b>No corgi</b>: you're sure there isn't one here. <b>Maybe</b>: there might be, so try the idea out. Double-tap a paw under the board to clear all its marks.</p>
     <p>${isKid() ? 'Ready for more? Try <b>🌈 Cozy</b> on the home screen.' : mode() === 'extreme' ? '<b>⚡ Extreme</b> boards need a "what if": picture a corgi on a spot, follow the corgis it forces, and if a row, column or yard runs out of room, that spot is out. No guessing needed, just looking ahead.' : mode() === 'hard' ? 'Breezing through? Switch to <b>⚡ Extreme</b> on the home screen.' : 'Want more challenge? Switch to <b>🔥 Hard</b> or <b>⚡ Extreme</b> on the home screen.'}</p>
     <p>A wrong corgi costs a treat. Stuck? Tap <b>Sniff</b>: Cheddar shows where to look, and tap again for the answer. Tap <b>Undo</b> to put a clue away. Solving earns coins: higher Climb holds pay more${isKid() && mode() !== 'hard' ? '' : ', and each mistake costs a share of them'}.${mode() === 'hard' || mode() === 'extreme' ? ` In ${MODES[mode()].label} the where-to-look tap costs ${coin(mode() === 'hard' ? 5 : 10)} and the answer ${coin(mode() === 'hard' ? 20 : 40)} more (free on a puzzle you already solved).` : ''}</p>
-    ${tour ? `<p>New here? <b>Cheddar's tour</b> walks you through the rules and your first trick, with practice boards. About 10 minutes, and it pays ${coin(isKid() ? 40 : 20)}.</p>
+    ${tour ? `<p>New here? <b>Cheddar's tour</b> walks you through the rules, your two paws and your first trick, with practice boards. About 10 minutes, and it pays ${coin(isKid() ? 50 : 25)}.</p>
     <button class="cta" id="g-tour">Take the tour 🎓</button>` : ''}
     <button class="cta${tour ? ' alt' : ''}" id="gotit">${tour ? 'Just play' : 'Let\'s go!'}</button>
     ${tour ? '' : `<button class="cta alt" id="g-tricks">🎓 Cheddar's tricks</button>`}`);
@@ -3302,7 +3303,7 @@ function extremeIntro() {
   sheet(`<div style="width:110px;margin:0 auto">${cheddarLoaf(dressed())}</div><h3>Welcome to Extreme ⚡</h3>
     <p>You climbed all of Hard, so Cheddar dug deeper.</p>
     <p>These boards stall unless you look ahead. Pick a spot and ask <b>"what if a corgi went here?"</b> Follow the corgis it would force. If some row, column or yard ends up with no room, that spot is out.</p>
-    <p>Brainstorm paw colors are perfect for this: mark a what-if in blue, and double-tap blue to wipe it when you're done.</p>
+    <p>Your <b>Maybe</b> paw is made for this: mark the what-if with it, and double-tap Maybe under the board to wipe it when you're done.</p>
     <p>Every board still has one answer and never needs a guess. The Extreme Climb has 120 holds and starts right where Hard got tough.</p>
     <button class="cta" id="gotx">Bring it on</button>`);
   $('gotx').onclick = () => { db.seenExtreme = true; save(); closeSheet(); };
@@ -3434,18 +3435,18 @@ function renderCloset(tab = closetTab, pickId) {
 }
 
 // ---------- the Closet's Paws tab (v1.47) ----------
-// The 5-slot loadout on top (slot 1 = the Prime Paw, ringed), a little preview board with the chosen paws
+// The two paws on top (No corgi and Maybe), a little preview board with the chosen paws
 // and the motion pattern, the outline for the chosen slot, the Motion patterns, then the catalog by tier.
 // Tap a slot, then a paw: an owned paw goes in at once; one you don't own is tried on the preview with Buy.
 const PAW_KINDS = ['paw', 'edge', 'motion'];
 let pawSlot = 0; // the loadout slot being changed
-const slotLabel = (k) => (k ? `Slot ${k + 1}` : 'Prime Paw');
-// The preview board: 6x6 with six yards (warm ones included), two corgis, and paws from every slot.
+const slotLabel = (k) => PAW_NAMES[k];
+// The preview board: 6x6 with six yards (warm ones included), two corgis, and both paws.
 const PB_REG = 'aaabbbacabbbcccbdbccddddeeefdfeeefff', PB_COL = [5, 4, 6, 0, 2, 3], PB_CORGI = [8, 27];
 function pawBoard(paws, edges, motion) {
   const n = 6;
   const cells = [...PB_REG].map((ch, i) => {
-    const r = Math.floor(i / n), c = i % n, k = (r + 2 * c) % 5, look = paws[k];
+    const r = Math.floor(i / n), c = i % n, k = (r + 2 * c) % 5 > 2 ? 1 : 0, look = paws[k];
     const inner = PB_CORGI.includes(i) ? cheddarHead() : pawSvg(look, { edge: edges[k], pd: PAWS[look]?.anim ? motionDelay(motion, r, c, n) : 0 });
     return `<div class="cell" style="background:${YARD_COLORS[PB_COL[ch.charCodeAt(0) - 97]]}">${inner}</div>`;
   }).join('');
@@ -3476,8 +3477,8 @@ function renderPawCloset() {
   if (it?.slot === 'motion') motion = it.motion;
   const changed = db.paws.some((l, k) => l !== PAW_STARTERS[k]) || db.pawEdge.some(Boolean);
   const top = `<div class="ppanel">
-    <div class="pload" role="group" aria-label="Your paw slots">${paws.map((l, k) => `<button class="pslot${k === pawSlot ? ' on' : ''}${k ? '' : ' prime'}" data-k="${k}" aria-label="${slotLabel(k)}: ${esc(PAWS[l]?.name || l)}"><span class="psw">${pawSwatch(l, edges[k])}</span><small>${k ? k + 1 : 'Prime'}</small></button>`).join('')}</div>
-    <p class="pnote">${pawSlot ? `<b>Slot ${pawSlot + 1}</b> is a brainstorm paw for what-ifs. Sniff ignores it.` : '<b>The Prime Paw</b> is your real “no corgi here” mark. Sniff reads it.'} Tap a slot, then a paw.</p>
+    <div class="pload" role="group" aria-label="Your two paws">${paws.map((l, k) => `<button class="pslot${k === pawSlot ? ' on' : ''}" data-k="${k}" aria-label="${slotLabel(k)}: ${esc(PAWS[l]?.name || l)}"><span class="psw">${pawSwatch(l, edges[k])}</span><small>${slotLabel(k)}</small></button>`).join('')}</div>
+    <p class="pnote">${pawSlot ? '<b>Maybe</b> marks an idea: a corgi might go here. Sniff ignores it.' : '<b>No corgi</b> marks a spot you\'re sure about. Sniff reads it.'} Tap one, then pick its look.</p>
     ${pawBoard(paws, edges, motion)}
     ${changed ? '<button class="preset" id="p-reset">Reset to starters</button>' : ''}</div>`;
   // Chips for outlines and motion patterns: on = what the preview shows; dashed = not yours yet.
@@ -3503,7 +3504,7 @@ function renderPawCloset() {
     const paws = t.prize ? t.paws.filter((l) => ownsPaw(db, l) || (!kid && zoomGoalOf(`paw:${l}`))) : t.paws;
     if (paws.length) body += `<h4 class="ptier">${t.name}${t.price ? ` · ${coin(priceFor(t, kid))}` : ''}</h4>${t.note ? `<p class="pnote">${t.note}</p>` : ''}<div class="cgrid">${paws.map(tile).join('')}</div>`;
   }
-  body += `<p class="csoon" style="margin-top:12px">Extra colors of a theme are ${coin(priceFor({ price: 100 }, kid))} each once you have it. Paws only change how your marks look: the Prime Paw is always the one Sniff reads.</p>`;
+  body += `<p class="csoon" style="margin-top:12px">Extra colors of a theme are ${coin(priceFor({ price: 100 }, kid))} each once you have it. Looks only change how your marks are drawn: Sniff always reads No corgi and ignores Maybe.</p>`;
   // The bottom bar: a theme's colors, then Buy / Save up for what's being looked at.
   let action = '';
   // (the paw being looked at, else the one in the chosen slot)
@@ -3552,7 +3553,7 @@ function renderPawCloset() {
     // Bring the demo into view, clear of the Buy bar.
     C.querySelector('.pmdemo')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }));
-  if ($('p-reset')) $('p-reset').onclick = () => confirmSheet('Reset to starters?', 'The five free paws go back in their slots, with no outlines. Everything you bought stays yours.', () => { resetPaws(db); save(); again(); });
+  if ($('p-reset')) $('p-reset').onclick = () => confirmSheet('Reset to starters?', 'No corgi goes back to plum and Maybe to blue, with no outlines. Everything you bought stays yours.', () => { resetPaws(db); save(); again(); });
   if ($('c-goal')) $('c-goal').onclick = () => { db.goal = pick; save(); again(true); };
   if ($('c-buy')) $('c-buy').onclick = () => {
     const cost = priceFor(it, kid);
@@ -3758,6 +3759,7 @@ initTricks({
   db: () => db, save, isKid, mode, modesFor, esc, show, sheet, closeSheet, renderHome, dressed, reduceMotion,
   todayISO, addDays, yardPerm, tapWindow, tapSlop, YARD_COLORS, YARD_NAMES,
 });
+initTwoPaws({ db: () => db, save, isKid, esc, show, sheet, closeSheet, renderTricks, dressed, headLook, reduceMotion, todayISO, tapWindow, YARD_COLORS });
 famLinkCheck(); // an invite link (#join=…) opened the app: its sheet shows once home is up
 document.body.insertAdjacentHTML('afterbegin', artDefs); // the shared die-cut filter for every Cheddar
 // The paws' shared shape, clip, mask and gradients (one hidden svg), and their CSS (v1.47).

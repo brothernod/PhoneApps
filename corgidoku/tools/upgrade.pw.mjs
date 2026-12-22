@@ -1,13 +1,13 @@
 // Upgrade safety (v1.59, Jonathan: "make 10000% sure my sister's game doesn't wipe"):
 //   node tools/upgrade.pw.mjs [--from 8e924f2] [--chrome /path] [--port 8766]
-// Puts the old release (git archive of --from, default v1.69 = e22f8cd; it was v1.66 = 8e924f2 for v1.67, v1.64 = b9b055e for v1.65, v1.62 = 06befe7 for the Zoomies branch, v1.58 = c8199f6 for v1.59) and this folder side by side on ONE origin
+// Puts the old release (git archive of --from, default v1.71 = 0c1cf1e; it was v1.69 = e22f8cd for v1.70, v1.66 = 8e924f2 for v1.67, v1.64 = b9b055e for v1.65, v1.62 = 06befe7 for the Zoomies branch, v1.58 = c8199f6 for v1.59) and this folder side by side on ONE origin
 // (http://localhost:8766/old/ and /new/, so they share localStorage like a real update), then:
 //   (v1.67: the save is named Marc, not Halina: a save named Halina gets the special-delivery takeover and
 //   its two items on purpose; tools/thanks.pw.mjs covers that.)
 //   1. plays the old version for real: a save with puzzles from before the solve log, today's Cozy daily
 //      solved, a kid player, renamed kids; reloads it so it settles.
 //   2. opens the new version on the same storage: every key is still there and every player's save is
-//      byte-for-byte the same; nothing new is written (the family board is off until it's set up);
+//      byte-for-byte the same (v1.72: except the two paw fields); nothing new is written (the family board is off until it's set up);
 //      Records, the kid player, coins and progress all read the same.
 //   3. a save that can't be read is copied to corgidoku:rescue:<player> before anything writes over it.
 // Starts its own static server. Needs Playwright and Chrome.
@@ -22,7 +22,7 @@ import { chromium } from 'playwright';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
-const FROM = arg('from', 'e22f8cd'), PORT = Number(arg('port', 8766)), BASE = `http://localhost:${PORT}`;
+const FROM = arg('from', '0c1cf1e'), PORT = Number(arg('port', 8766)), BASE = `http://localhost:${PORT}`;
 const pad = (x) => String(x).padStart(2, '0');
 const d0 = new Date(), TODAY = `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`;
 const daily = JSON.parse(readFileSync(join(ROOT, 'puzzles.json'))).daily.find((x) => x.date === TODAY);
@@ -87,7 +87,14 @@ await home('new');
 assert.equal(await page.locator('#ver').innerText(), `v${newVer}`);
 const after = await all();
 assert.deepEqual(Object.keys(after), Object.keys(before), 'no key lost, none added');
-for (const k of Object.keys(before)) assert.equal(after[k], before[k], `${k} is byte-for-byte the same`);
+// v1.72 turns five paw slots into two (db.paws, db.pawEdge; shop.js fromFiveSlots). Those two fields are the only
+// ones that may change: with them taken out, every save must still be byte-for-byte the same.
+const rest = (raw) => { let o; try { o = JSON.parse(raw); } catch { return raw; } if (!Array.isArray(o?.paws)) return raw; const { paws, pawEdge, ...x } = o; return JSON.stringify(x); };
+for (const k of Object.keys(before)) {
+  assert.equal(rest(after[k]), rest(before[k]), `${k} is byte-for-byte the same`);
+  const [a, b] = [after[k], before[k]].map((x) => { try { return JSON.parse(x); } catch { return null; } });
+  if (Array.isArray(b?.paws)) { assert.equal(a.paws[0], b.paws[0], 'No corgi keeps its paw'); assert.ok([2, b.paws.length].includes(a.paws.length), 'two slots, or not rewritten yet (opening the app alone saves nothing)'); assert.ok(b.paws.slice(1).includes(a.paws[1]), 'Maybe is one of the old four'); }
+}
 assert.match(await page.locator('.subtitle').innerText(), /Marc/);
 assert.equal(await page.locator('#go-coins').getAttribute('aria-label'), `${JSON.parse(before['corgidoku:v1']).coins} coins`, 'coins read the same');
 await page.click('#go-rec'); await page.waitForSelector('#records.on .rcard');
@@ -102,8 +109,8 @@ await page.waitForSelector('#go-climb');
 await page.click('#go-set'); await page.click('.players [data-p=main]');
 await page.waitForSelector('#go-climb');
 const after2 = await all();
-for (const k of Object.keys(before)) if (k !== 'corgidoku:player') assert.equal(after2[k], before[k], `${k} unchanged after switching players`);
-console.log(`✓ v${oldVer} → v${newVer}: every save byte-for-byte the same, nothing added`);
+for (const k of Object.keys(before)) if (k !== 'corgidoku:player') assert.equal(rest(after2[k]), rest(before[k]), `${k} unchanged after switching players`);
+console.log(`✓ v${oldVer} → v${newVer}: every save byte-for-byte the same (but for the two paw slots), nothing added`);
 
 // ---------- 3. an unreadable save is kept aside ----------
 await page.evaluate(() => localStorage.setItem('corgidoku:v1', '{"coins": 99, broken'));

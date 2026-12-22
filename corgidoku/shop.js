@@ -373,11 +373,13 @@ export function shopDefaults(db) {
 }
 
 // ---------- paws (v1.47) ----------
-// The swatch row under the board has 5 slots. Slot 0 is the Prime Paw: its marks are the cell value PAW,
-// the real "no corgi here" mark that Sniff reads. Slots 1-4 are the brainstorm paws (cell values 5-8) that
-// Sniff ignores. That meaning belongs to the slot; the loadout only says how each slot LOOKS.
+// Two paws (v1.72; five slots before). Slot 0 is No corgi: its marks are the cell value PAW, the real "no
+// corgi here" mark that Sniff reads and Records counts. Slot 1 is Maybe (cell value 5): a what-if, "a corgi
+// might go here", that Sniff and Records ignore. That meaning belongs to the slot; the loadout only says how
+// each slot LOOKS.
 // db.paws = the look in each slot ('plum', 'gold', 'glow:pink'), db.pawEdge = the outline per slot
 // (null | 'white' | 'black'), db.pawMotion = the board-wide motion pattern for animated paws.
+export const PAW_SLOTS = 2, PAW_NAMES = ['No corgi', 'Maybe'];
 export const PAW_STARTERS = ['plum', 'blue', 'green', 'orange', 'magenta'];
 export const PAW_TIERS = [
   { id: 'starter', name: 'Starters', price: 0, paws: PAW_STARTERS, note: 'Free. Put one back any time.' },
@@ -428,28 +430,39 @@ function pawItem(id) {
 export const ownsPaw = (db, look) => PAW_STARTERS.includes(look) || (db.owned || []).includes(`paw:${look}`);
 export const ownsEdge = (db, e) => e == null || (db.owned || []).includes(`edge:${e}`);
 export const ownsMotion = (db, m) => m === 'together' || (db.owned || []).includes(`motion:${m}`);
-// Fresh or repaired paw fields: 5 distinct owned looks, outlines the player owns, a motion they own.
+// Before v1.72 there were five slots. Slot 0 stays No corgi; Maybe gets the brainstorm paw the player cared
+// about: the first one that was bought, else the first with an outline, else slot 1 (blue unless changed).
+// Its outline comes along. The other three go back to the closet: everything bought stays owned.
+function fromFiveSlots(db) {
+  if (!Array.isArray(db.paws) || db.paws.length <= PAW_SLOTS) return;
+  const edge = Array.isArray(db.pawEdge) ? db.pawEdge : [], old = [1, 2, 3, 4].filter((k) => isLook(db.paws[k]) && ownsPaw(db, db.paws[k]));
+  const k = old.find((x) => !PAW_STARTERS.includes(db.paws[x])) ?? old.find((x) => edge[x]) ?? 1;
+  db.paws = [db.paws[0], db.paws[k]];
+  db.pawEdge = [edge[0] ?? null, edge[k] ?? null];
+}
+// Fresh or repaired paw fields: 2 distinct owned looks, outlines the player owns, a motion they own.
 export function pawDefaults(db) {
-  const ok = Array.isArray(db.paws) && db.paws.length === 5 && db.paws.every((l) => isLook(l) && ownsPaw(db, l)) && new Set(db.paws).size === 5;
+  fromFiveSlots(db);
+  const ok = Array.isArray(db.paws) && db.paws.length === PAW_SLOTS && db.paws.every((l) => isLook(l) && ownsPaw(db, l)) && new Set(db.paws).size === PAW_SLOTS;
   if (!ok) {
-    const keep = Array.isArray(db.paws) ? db.paws.slice(0, 5) : [];
+    const keep = Array.isArray(db.paws) ? db.paws.slice(0, PAW_SLOTS) : [];
     const out = [];
-    for (let k = 0; k < 5; k++) {
+    for (let k = 0; k < PAW_SLOTS; k++) {
       const l = keep[k];
       out.push(isLook(l) && ownsPaw(db, l) && !out.includes(l) ? l : null);
     }
     // Empty slots get the starter that belongs there, or the next free one.
-    for (let k = 0; k < 5; k++) if (!out[k]) out[k] = [PAW_STARTERS[k], ...PAW_STARTERS].find((s) => !out.includes(s));
+    for (let k = 0; k < PAW_SLOTS; k++) if (!out[k]) out[k] = [PAW_STARTERS[k], ...PAW_STARTERS].find((s) => !out.includes(s));
     db.paws = out;
   }
-  db.pawEdge = [0, 1, 2, 3, 4].map((k) => { const e = Array.isArray(db.pawEdge) ? db.pawEdge[k] : null; return EDGES[e] && ownsEdge(db, e) ? e : null; });
+  db.pawEdge = [0, 1].map((k) => { const e = Array.isArray(db.pawEdge) ? db.pawEdge[k] : null; return EDGES[e] && ownsEdge(db, e) ? e : null; });
   if (!MOTIONS[db.pawMotion] || !ownsMotion(db, db.pawMotion)) db.pawMotion = 'together';
 }
 // Put an owned look in a slot. Each look is in at most one slot: if it was in another slot, the two swap;
 // otherwise the old look leaves the loadout (a starter can always be put back). Returns false if not owned.
 export function setPaw(db, slot, look) {
   shopDefaults(db);
-  if (!(Number.isInteger(slot) && slot >= 0 && slot < 5) || !isLook(look) || !ownsPaw(db, look)) return false;
+  if (!(Number.isInteger(slot) && slot >= 0 && slot < PAW_SLOTS) || !isLook(look) || !ownsPaw(db, look)) return false;
   const j = db.paws.indexOf(look);
   if (j >= 0) db.paws[j] = db.paws[slot];
   db.paws[slot] = look;
@@ -457,7 +470,7 @@ export function setPaw(db, slot, look) {
 }
 export function setEdge(db, slot, edge) {
   shopDefaults(db);
-  if (!(Number.isInteger(slot) && slot >= 0 && slot < 5) || (edge != null && !EDGES[edge]) || !ownsEdge(db, edge)) return false;
+  if (!(Number.isInteger(slot) && slot >= 0 && slot < PAW_SLOTS) || (edge != null && !EDGES[edge]) || !ownsEdge(db, edge)) return false;
   db.pawEdge[slot] = edge ?? null;
   return true;
 }
@@ -467,11 +480,11 @@ export function setMotion(db, m) {
   db.pawMotion = m;
   return true;
 }
-// "Reset to starters": today's five paws, no outlines. Bought things stay owned; the motion pattern stays.
+// "Reset to starters": plum for No corgi, blue for Maybe, no outlines. Bought things stay owned; the motion pattern stays.
 export function resetPaws(db) {
   shopDefaults(db);
-  db.paws = [...PAW_STARTERS];
-  db.pawEdge = [null, null, null, null, null];
+  db.paws = PAW_STARTERS.slice(0, PAW_SLOTS);
+  db.pawEdge = [null, null];
 }
 
 // ---------- scenes and frames ----------
@@ -589,6 +602,17 @@ export function lessonPay(db, id, kid) {
   if (r.paid) return 0;
   r.paid = 1;
   const c = kid ? LESSON_PAY.kid : LESSON_PAY.grown;
+  db.coins = (db.coins || 0) + c;
+  return c;
+}
+
+// The two-paws lesson (v1.72, twopaws.js) takes a minute, so it pays less. Once per player.
+export const PAWS_PAY = { grown: 5, kid: 10 };
+export function pawsPay(db, kid) {
+  const r = (db.twoPaws ||= {});
+  if (r.paid) return 0;
+  r.paid = 1;
+  const c = kid ? PAWS_PAY.kid : PAWS_PAY.grown;
   db.coins = (db.coins || 0) + c;
   return c;
 }

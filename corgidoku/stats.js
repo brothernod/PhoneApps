@@ -11,7 +11,8 @@
 
 export const LOG_V = 1;
 const PAW = 1;
-const isPaw = (v) => v === PAW || v >= 5; // the Prime Paw (1) or a brainstorm slot (5-8)
+const isPaw = (v) => v === PAW || v >= 5; // No corgi (1) or Maybe (5; 6-8 were brainstorm colors before v1.72)
+const kindOf = (v) => (v === PAW ? 1 : v >= 5 ? 2 : 0); // 0 = no hand paw
 
 export function makeUid() {
   const b = new Uint8Array(8);
@@ -29,14 +30,15 @@ export function logDefaults(db) {
 // Per-puzzle counters, kept in progress[pid].ct.
 //   tp  board gestures (each tap, each paw drag; a double-tap is 2)
 //   cp  corgis placed on their right spot (wrong ones are mistakes)
-//   pw  hand paws placed (a cell going from empty/auto to a paw; recoloring a paw doesn't count)
+//   pw  hand paws placed, No corgi and Maybe (v1.72: dragging one kind over the other takes one back and places one)
 //   pwx hand paws placed on a corgi's answer spot, any color, counted when placed even if removed later
-//   pxb how many of pwx were brainstorm colors (slots 2-5)
-//   pwb how many of pw were brainstorm colors (v1.57, so Prime Paw accuracy has its own denominator)
+//   pxb how many of pwx were Maybe paws (brainstorm colors before v1.72)
+//   pwb how many of pw were Maybe paws (v1.57, so No corgi accuracy has its own denominator)
 //   pwr hand paws taken back (tapped off, drag-erased, Clear paws, swatch double-tap, Undo)
+//   prb how many of pwr were Maybe paws (v1.72, so Records can leave Maybe out)
 //   un  Undos that changed the board
 //   sa  Sniff answers shown (once per step; sl, the looks, is progress.hints)
-export const COUNTERS = ['tp', 'cp', 'pw', 'pwx', 'pxb', 'pwb', 'pwr', 'un', 'sa'];
+export const COUNTERS = ['tp', 'cp', 'pw', 'pwx', 'pxb', 'pwb', 'pwr', 'prb', 'un', 'sa'];
 export const newCounts = (saved) => Object.fromEntries(COUNTERS.map((k) => [k, Number(saved?.[k]) || 0]));
 
 // Count the hand-paw changes between two boards. sign -1 takes a change back (a double-tap's first tap).
@@ -45,11 +47,13 @@ export const newCounts = (saved) => Object.fromEntries(COUNTERS.map((k) => [k, N
 export function pawDiff(ct, before, after, sol, n, { sign = 1, adds = true } = {}) {
   for (let i = 0; i < after.length; i++) {
     const a = Number(before[i]), b = Number(after[i]);
-    if (!isPaw(a) && isPaw(b) && adds) {
+    if (kindOf(a) === kindOf(b)) continue;
+    if (isPaw(b) && adds) {
       ct.pw += sign;
       if (b >= 5) ct.pwb += sign;
       if (sol[Math.floor(i / n)] === i % n) { ct.pwx += sign; if (b >= 5) ct.pxb += sign; }
-    } else if (isPaw(a) && !isPaw(b)) ct.pwr += sign;
+    }
+    if (isPaw(a)) { ct.pwr += sign; if (a >= 5) ct.prb += sign; }
   }
   return ct;
 }
@@ -61,7 +65,7 @@ export function pawDiff(ct, before, after, sol, n, { sign = 1, adds = true } = {
 // recent = { cell: { at, v } }, the hand paws placed lately (notePaws keeps it).
 export const TAPOFF_GRACE_MS = 2000;
 export function notePaws(recent, before, after, now) {
-  for (let i = 0; i < after.length; i++) if (!isPaw(Number(before[i])) && isPaw(Number(after[i]))) recent[i] = { at: now, v: Number(after[i]) };
+  for (let i = 0; i < after.length; i++) if (kindOf(Number(before[i])) !== kindOf(Number(after[i])) && isPaw(Number(after[i]))) recent[i] = { at: now, v: Number(after[i]) };
   return recent;
 }
 // Returns true if the grace applied (the caller then skips counting the tap).
@@ -78,7 +82,10 @@ export function tapOffGrace(ct, recent, i, sol, n, now) {
 
 // Count an Undo's paw removals with the grace (v1.56). before/after = the board around the Undo.
 export function undoPaws(ct, recent, before, after, sol, n, now) {
-  for (let i = 0; i < after.length; i++) if (isPaw(Number(before[i])) && !isPaw(Number(after[i])) && !tapOffGrace(ct, recent, i, sol, n, now)) ct.pwr++;
+  for (let i = 0; i < after.length; i++) {
+    const a = Number(before[i]);
+    if (isPaw(a) && kindOf(a) !== kindOf(Number(after[i])) && !tapOffGrace(ct, recent, i, sol, n, now)) { ct.pwr++; if (a >= 5) ct.prb++; }
+  }
   return ct;
 }
 
@@ -108,7 +115,7 @@ export function solveEntry(g) {
   e.t = Math.round(g.elapsed);
   e.m = g.mistakes | 0;
   e.sl = g.hints | 0; e.sa = ct.sa;
-  for (const k of ['tp', 'cp', 'pw', 'pwb', 'un', 'pwx', 'pxb', 'pwr']) e[k] = Math.max(0, ct[k]);
+  for (const k of ['tp', 'cp', 'pw', 'pwb', 'un', 'pwx', 'pxb', 'pwr', 'prb']) e[k] = Math.max(0, ct[k]);
   e.ap = g.autoPaws ? 1 : 0; e.rx = g.relaxed ? 1 : 0;
   e.fit = fitOf(g.worn);
   e.v = g.v;

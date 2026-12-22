@@ -87,7 +87,7 @@ const closeAny = async (page) => { for (const id of ['#home3', '#home2', '#no'])
   // Today's Cozy daily, played for real.
   const P = dailyOf('cozy', TODAY), s = sol(P), n = P.n, spot = (r) => r * n + s[r];
   await page.click('#go-daily'); await page.waitForSelector('#board > *');
-  await tapOnce(page, spot(0)); // a Prime Paw on a corgi spot
+  await tapOnce(page, spot(0)); // a No corgi paw on a corgi spot
   let pr = (await db(page)).progress[`d:${TODAY}`];
   assert.deepEqual([pr.ct.pw, pr.ct.pwx, pr.ct.pwr, pr.ct.tp], [1, 1, 0, 1], 'wrong paw counted when placed');
   await page.waitForTimeout(1500); // past the 2 s tap-off grace (v1.55), so this is a take-back
@@ -97,7 +97,7 @@ const closeAny = async (page) => { for (const id of ['#home3', '#home2', '#no'])
   await page.click('#restart'); await page.click('#ok');
   pr = (await db(page)).progress[`d:${TODAY}`];
   assert.deepEqual([pr.ct.pwx, pr.ct.pwr, pr.ct.tp], [1, 1, 2], 'Start over keeps the counts');
-  // A brainstorm paw (slot 2) on a corgi spot, then Undo.
+  // A Maybe paw on a corgi spot, then Undo.
   await page.click('#swatches .sw[data-k="1"]');
   await tapOnce(page, spot(1));
   await page.waitForTimeout(1500); // past the 2 s grace (v1.56), so this Undo is a take-back
