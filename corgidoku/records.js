@@ -10,7 +10,7 @@
 //     marked "before stats"; never for streaks or paw stats.
 //   - Re-climbs (rc: 1) are a new pass of the Climb. Passes are compared like lap times every 5 holds
 //     (a ghost race), in Records and on the win sheet.
-//   - Paw accuracy shows both rules: Prime Paw only (pwx - pxb) and all colors (pwx).
+//   - Paw numbers look at No corgi paws only (v1.72, Jonathan): Maybe paws (pwb, pxb, prb) are left out.
 //   - Fastest times are per board size within a mode.
 
 export const LAP = 5; // Climb laps: holds 5, 10, 15...
@@ -112,31 +112,27 @@ export function ghostLap(log, e) {
 }
 
 // The unranked personal stats (play style): from solves with full counters only (not backfilled, not
-// started before v1.53), and not Zoomies runs (a spin-out clears the board, so their counters don't compare). Paw accuracy is split by the Auto paws setting, and shown by both wrong-paw
-// rules: Prime Paw only = 1 - (pwx - pxb) / Prime paws placed (pw - pwb; pwb is logged from v1.57, so
-// older entries use pw), and all colors = 1 - pwx / pw.
+// started before v1.53), and not Zoomies runs (a spin-out clears the board, so their counters don't compare). Paw numbers
+// leave Maybe paws out (v1.72): placed = pw - pwb (pwb is logged from v1.57, so older entries use pw), wrong =
+// pwx - pxb, taken back = pwr - prb (prb is logged from v1.72, so older entries use pwr). Accuracy = 1 -
+// wrong / placed, split by the Auto paws setting.
 export function playStats(log, md) {
   const es = ofMode(log, md).filter((e) => !e.bf && !e.ps && e.k !== 'zoom');
   const sum = (arr, f) => arr.reduce((a, e) => a + (Number(f(e)) || 0), 0);
   const corgis = sum(es, (e) => e.n);
+  const placed = (e) => e.pw - (ver(e.v) >= 1057 ? e.pwb | 0 : 0), wrong = (e) => e.pwx - e.pxb;
   const acc = (arr) => {
-    const pw = sum(arr, (e) => e.pw), wx = sum(arr, (e) => e.pwx), xb = sum(arr, (e) => e.pxb);
-    const prime = sum(arr, (e) => e.pw - (ver(e.v) >= 1057 ? e.pwb | 0 : 0));
-    return {
-      solves: arr.length, paws: pw, wrong: wx, wrongPrime: wx - xb,
-      prime: prime > 0 ? Math.max(0, 1 - (wx - xb) / prime) : null,
-      all: pw > 0 ? Math.max(0, 1 - wx / pw) : null,
-    };
+    const pw = sum(arr, placed), wx = sum(arr, wrong);
+    return { solves: arr.length, paws: pw, wrong: wx, pct: pw > 0 ? Math.max(0, 1 - wx / pw) : null };
   };
   const per = (k) => (es.length ? sum(es, (e) => e[k]) / es.length : null);
   return {
     solves: es.length,
     corgis,
     tapsPerCorgi: corgis ? sum(es, (e) => e.tp) / corgis : null,
-    pawsPerCorgi: corgis ? sum(es, (e) => e.pw) / corgis : null,
-    wrongPerSolve: per('pwx'),
-    wrongPrimePerSolve: es.length ? sum(es, (e) => e.pwx - e.pxb) / es.length : null,
-    backPerSolve: per('pwr'),
+    pawsPerCorgi: corgis ? sum(es, placed) / corgis : null,
+    wrongPerSolve: es.length ? sum(es, wrong) / es.length : null,
+    backPerSolve: es.length ? sum(es, (e) => e.pwr - (e.prb | 0)) / es.length : null,
     undosPerSolve: per('un'),
     cleanPct: es.length ? es.filter(isClean).length / es.length : null,
     sniffFreePct: es.length ? es.filter(sniffFree).length / es.length : null,

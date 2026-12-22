@@ -470,7 +470,7 @@ export function pawSvg(id, { edge = null, pd = 0 } = {}) {
   const style = pd ? ` style="--pd:${pd.toFixed(2)}s"` : '';
   return `<svg viewBox="0 0 40 40" class="paw pk" aria-label="${p.name} paw mark"${style}>${edge ? edgeEl(edge, p.starter) : ''}${pawArt(p.id)}</svg>`;
 }
-// A shadow paw (an Auto paw, v1.66): the Prime Paw's look, faded and still. A plain starter stays
+// A shadow paw (an Auto paw, v1.66): the No corgi paw's look, faded and still. A plain starter stays
 // today's Auto paw in its own color (plum exactly as before); any other look is drawn whole and the
 // .pshadow class fades it and stops its motion, so a board of shadows stays calm.
 export function shadowSvg(id, edge = null) {

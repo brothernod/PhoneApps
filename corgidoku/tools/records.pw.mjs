@@ -94,10 +94,10 @@ const LOG = [
   assert.equal(lap5.diff, (30 + 38 + 46 + 54 + 62) - (40 + 49 + 58 + 67 + 76));
   assert.match(climb, /4:50≈[\s\S]*3:50[\s\S]*−1:00/);
   assert.equal(await page.locator('.rlaps .ahead').count(), 1);
-  // Play style: Prime accuracy (auto on) and all colors.
+  // Play style: No corgi accuracy (auto on); Maybe paws are left out (v1.72).
   const style = await card(page, 4).innerText();
   const a = R.play.auto;
-  assert.match(style, new RegExp(`${Math.round(a.prime * 100)}%\\s*all colors ${Math.round(a.all * 100)}%`));
+  assert.match(style, new RegExp(`${Math.round(a.pct * 100)}%\\s*ACCURACY · AUTO PAWS ON`, 'i'));
   assert.match(style, /From 11 solves since v1\.53/);
   await page.screenshot({ path: `${OUT}/2-records-top.png` });
   await page.evaluate(() => { document.getElementById('records').scrollTop = 99999; });

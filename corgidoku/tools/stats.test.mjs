@@ -97,7 +97,7 @@ const freshDb = () => { const db = { progress: {} }; shopDefaults(db); logDefaul
   kept.undo(); // takes back that paw: pwr +1, un +1
   kept.drag([10, 11, 12, 13]); // row 2: col 0 is the answer
   assert.equal(kept.G.ct.pwx, 3, 'a dragged paw onto a corgi spot counts');
-  kept.drag([10, 11], 5); // repainting paws in another color: no new paws
+  kept.drag([10, 11], 5); // v1.72: Maybe over two No corgi paws takes those back and places two Maybes
   kept.clear(); // Clear paws takes back every hand paw
   kept.corgi(2 * n + 4); // a wrong corgi: a mistake
   kept.look().answer().answer(); // one Sniff step, answer shown twice: sa 1
@@ -108,9 +108,11 @@ const freshDb = () => { const db = { progress: {} }; shopDefaults(db); logDefaul
   const e = db.log.at(-1);
   // taps: 2 + 1 + 1 + 2 drags + 1 + 4 (two double-taps) = 11 (tapping via corgi() for the rest isn't a board tap in this model)
   assert.deepEqual({ tp: e.tp, cp: e.cp, pw: e.pw, pwx: e.pwx, pxb: e.pxb, pwr: e.pwr, un: e.un, m: e.m, sl: e.sl, sa: e.sa },
-    { tp: 11, cp: 5, pw: 2 + 1 + 4 + 1, pwx: 3, pxb: 1, pwr: 1 + 1 + 4 + 1, un: 1, m: 1, sl: 2, sa: 1 });
-  // pw: 1 (first) + 1 (brainstorm) + 1 (cell 1, undone) + 4 (drag) + 1 (cell 15) = 8. pwr: tap-off 1 + undo 1 + clear (brainstorm + 4 dragged) 5 = 7.
-  assert.equal(e.pw, 8); assert.equal(e.pwr, 7);
+    { tp: 11, cp: 5, pw: 2 + 1 + 4 + 2 + 1, pwx: 4, pxb: 2, pwr: 1 + 1 + 2 + 4 + 1, un: 1, m: 1, sl: 2, sa: 1 });
+  // pw: 1 (first) + 1 (Maybe) + 1 (cell 1, undone) + 4 (drag) + 2 (Maybes over it) + 1 (cell 15) = 10. pwr: tap-off 1 + undo 1 + painted over 2 + clear 5 = 9.
+  assert.equal(e.pw, 10); assert.equal(e.pwr, 9);
+  // Maybe's share (what Records leaves out): 3 placed, 2 of them on corgi spots, 3 taken back by Clear paws.
+  assert.deepEqual([e.pwb, e.pxb, e.prb], [3, 2, 3]);
   assert.equal(e.k, 'climb'); assert.equal(e.md, 'hard'); assert.equal(e.d, undefined);
   assert.equal(db.log.length, 1);
 }

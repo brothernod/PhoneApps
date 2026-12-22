@@ -1,18 +1,18 @@
-// Paw loadout tests (v1.47): node tools/paws.test.mjs
-// The loadout only changes how each slot LOOKS. Slot 0 stays the Prime Paw (cell value PAW) whatever is
-// in it, so nothing here touches cells or Sniff; these check the shop rules: owning, buying, the swap
+// Paw loadout tests (v1.47; two paws since v1.72): node tools/paws.test.mjs
+// The loadout only changes how each slot LOOKS. Slot 0 stays No corgi (cell value PAW) whatever is in it, so nothing here touches cells or Sniff; these check the shop rules: owning, buying, the swap
 // rule, outlines, motion, Reset to starters, repairing bad saved data, and the catalog's art.
 import assert from 'node:assert/strict';
 import { PAWS, pawSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from '../pawart.js';
 import { paw } from '../art.js';
-import { shopDefaults, item, buy, priceFor, setPaw, setEdge, setMotion, resetPaws, ownsPaw, PAW_STARTERS, PAW_LOOKS, PAW_TIERS, pawColors } from '../shop.js';
+import { shopDefaults, item, buy, priceFor, setPaw, setEdge, setMotion, resetPaws, pawsPay, ownsPaw, PAW_STARTERS, PAW_NAMES, PAW_LOOKS, PAW_TIERS, pawColors } from '../shop.js';
 
 const fresh = (coins = 0) => { const db = { coins, owned: [] }; shopDefaults(db); return db; };
 
-// Defaults: today's five paws, no outlines, Together.
+// Defaults: plum for No corgi, blue for Maybe, no outlines, Together.
 let db = fresh();
-assert.deepEqual(db.paws, PAW_STARTERS);
-assert.deepEqual(db.pawEdge, [null, null, null, null, null]);
+assert.deepEqual(db.paws, ['plum', 'blue']);
+assert.deepEqual(PAW_NAMES, ['No corgi', 'Maybe']);
+assert.deepEqual(db.pawEdge, [null, null]);
 assert.equal(db.pawMotion, 'together');
 
 // Starters with no outline draw exactly today's markup (plum at .5 via CSS, the rest tinted at .9).
@@ -23,11 +23,15 @@ for (const [k, c] of [[1, '#1F5FE0'], [2, '#13924A'], [3, '#F07C00'], [4, '#B017
 }
 assert.equal(pawSwatch('plum'), paw(false, '#5B2A6E')); // today's swatch
 
-// Starters move anywhere; swap rule: a look already in another slot trades places.
+// Starters go in either slot; swap rule: a look already in the other slot trades places.
 assert.ok(setPaw(db, 0, 'orange'));
-assert.deepEqual(db.paws, ['orange', 'blue', 'green', 'plum', 'magenta']);
+assert.deepEqual(db.paws, ['orange', 'blue']);
 assert.ok(setPaw(db, 0, 'orange')); // no-op
-assert.deepEqual(db.paws, ['orange', 'blue', 'green', 'plum', 'magenta']);
+assert.ok(setPaw(db, 0, 'blue'));
+assert.deepEqual(db.paws, ['blue', 'orange'], 'swapped');
+assert.ok(setPaw(db, 1, 'blue'));
+assert.deepEqual(db.paws, ['orange', 'blue']);
+assert.equal(setPaw(db, 2, 'green'), false, 'there is no third slot');
 
 // Can't use what you don't own.
 assert.equal(setPaw(db, 1, 'gold'), false);
@@ -36,10 +40,9 @@ db.coins = 5000;
 assert.ok(buy(db, 'paw:gold', false));
 assert.equal(db.coins, 4100);
 assert.ok(setPaw(db, 1, 'gold')); // blue leaves the loadout
-assert.deepEqual(db.paws, ['orange', 'gold', 'green', 'plum', 'magenta']);
-assert.ok(!db.paws.includes('blue'));
-assert.ok(setPaw(db, 4, 'blue')); // a starter can always come back
-assert.deepEqual(db.paws, ['orange', 'gold', 'green', 'plum', 'blue']);
+assert.deepEqual(db.paws, ['orange', 'gold']);
+assert.ok(setPaw(db, 0, 'blue')); // a starter can always come back
+assert.deepEqual(db.paws, ['blue', 'gold']);
 
 // Theme colors: 100 each, only after the theme.
 assert.equal(buy(db, 'paw:glow:pink', false), false);
@@ -52,8 +55,9 @@ assert.equal(pawColors('glow:mint').length, 3);
 // Outlines are bought once, then set per slot; motion is board-wide.
 assert.equal(setEdge(db, 0, 'white'), false);
 assert.ok(buy(db, 'edge:white', false));
-assert.ok(setEdge(db, 0, 'white') && setEdge(db, 3, 'white'));
-assert.deepEqual(db.pawEdge, ['white', null, null, 'white', null]);
+assert.ok(setEdge(db, 1, 'white'));
+assert.deepEqual(db.pawEdge, [null, 'white']);
+assert.equal(setEdge(db, 3, 'white'), false);
 assert.equal(setMotion(db, 'spiral'), false);
 assert.ok(buy(db, 'motion:spiral', false) && setMotion(db, 'spiral'));
 assert.equal(db.pawMotion, 'spiral');
@@ -65,8 +69,8 @@ assert.match(pawSvg('plum', { edge: 'white' }), /mask="url\(#pw-out\)".*opacity=
 
 // Reset to starters: looks and outlines back; owned things and motion stay.
 resetPaws(db);
-assert.deepEqual(db.paws, PAW_STARTERS);
-assert.deepEqual(db.pawEdge, [null, null, null, null, null]);
+assert.deepEqual(db.paws, ['plum', 'blue']);
+assert.deepEqual(db.pawEdge, [null, null]);
 assert.ok(db.owned.includes('paw:gold') && db.owned.includes('edge:white'));
 assert.equal(db.pawMotion, 'spiral');
 
@@ -77,14 +81,24 @@ assert.equal(priceFor(item('paw:glow:mint'), true), 50);
 // Bad saved data is repaired: unknown/unowned/duplicate looks, unowned outlines and motion.
 db = { coins: 0, owned: [], paws: ['gold', 'plum', 'plum', 'nope', 'blue'], pawEdge: ['black', 'white'], pawMotion: 'wave' };
 shopDefaults(db);
-assert.equal(new Set(db.paws).size, 5);
-assert.ok(db.paws.every((l) => PAW_STARTERS.includes(l)));
-assert.equal(db.paws[1], 'plum');
-assert.deepEqual(db.pawEdge, [null, null, null, null, null]);
+assert.deepEqual(db.paws, ['blue', 'plum']); // the unowned gold is out, the kept plum isn't doubled
+assert.deepEqual(db.pawEdge, [null, null]);
 assert.equal(db.pawMotion, 'together');
 db = { coins: 0, owned: ['paw:gold'], paws: ['gold', 'blue', 'green', 'orange', 'magenta'] };
 shopDefaults(db);
-assert.deepEqual(db.paws, ['gold', 'blue', 'green', 'orange', 'magenta']); // valid, kept (plum out is fine)
+assert.deepEqual(db.paws, ['gold', 'blue']); // plum out is fine
+
+// v1.72: five slots become two. No corgi keeps its paw; Maybe gets the first bought brainstorm paw, else the
+// first with an outline, else slot 2's. Outlines come along, everything stays owned, and it settles in one go.
+const five = (paws, pawEdge = [], owned = ['paw:white', 'paw:holo', 'paw:gold', 'edge:black']) => { const d = { coins: 0, owned: [...owned], paws, pawEdge }; shopDefaults(d); const once = JSON.stringify(d); shopDefaults(d); assert.equal(JSON.stringify(d), once, 'runs once'); assert.deepEqual(d.owned, owned); return [d.paws, d.pawEdge]; };
+assert.deepEqual(five([...PAW_STARTERS]), [['plum', 'blue'], [null, null]]);
+assert.deepEqual(five(['white', 'blue', 'green', 'holo', 'magenta'], ['black', null, null, null, null]), [['white', 'holo'], ['black', null]], 'the bought brainstorm paw');
+assert.deepEqual(five(['white', 'blue', 'gold', 'holo', 'magenta'], [null, null, 'black', null, null]), [['white', 'gold'], [null, 'black']], 'the first bought one, with its outline');
+assert.deepEqual(five(['plum', 'blue', 'green', 'orange', 'magenta'], [null, null, null, 'black', null]), [['plum', 'orange'], [null, 'black']], 'the outlined one');
+assert.deepEqual(five(['blue', 'plum', 'green', 'orange', 'magenta']), [['blue', 'plum'], [null, null]]);
+
+// The two-paws lesson pays once, kids double.
+{ const d = fresh(10); assert.equal(pawsPay(d, false), 5); assert.equal(pawsPay(d, false), 0); assert.equal(d.coins, 15); const k = fresh(0); assert.equal(pawsPay(k, true), 10); }
 
 // Catalog: every look is drawn, priced by tier, ids unique; defs ids unique; CSS animations use --pd.
 assert.equal(PAW_LOOKS.length, new Set(PAW_LOOKS).size);
