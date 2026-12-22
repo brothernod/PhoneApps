@@ -947,42 +947,18 @@
   .zpawt{display:grid!important;place-items:center;background:#FFE7A8!important}
   .zpawt svg{position:static!important;width:62%;height:62%}
   .wintro.still .zflagd{animation:none}
-  /* Special delivery (v1.67): Halina's thank-you takeover. The van and box move with Web Animations (app.js). */
-  .dintro,.wintro.still.dintro{background:radial-gradient(circle at 50% 30%,#FFFDF5 0,#FFEFC4 38%,#F6C766 74%,#C98A12 100%)}
-  .dintro .wikick{background:#6E4526;color:#FFE68F;box-shadow:0 0 0 3px #F2B630,0 4px 12px rgba(74,44,22,.35)}
-  .dtitle{font-size:52px;white-space:nowrap;color:#6E4526;text-shadow:0 4px 0 #F2B630,0 8px 18px rgba(74,44,22,.35)}
-  .dstage{position:relative;height:178px;margin:4px 0 8px}
-  .droad{position:absolute;left:-18px;right:-18px;bottom:0;height:14px;background:#5A4A52;border-top:3px solid #7A4A22;
-    background-image:linear-gradient(90deg,#FFE68F 0 22px,transparent 22px 44px);background-size:44px 3px;background-repeat:repeat-x;background-position:0 6px}
-  .dvan{position:absolute;left:0;bottom:6px;width:62%}
-  .dvan svg.van{display:block;width:100%;overflow:visible}
-  .dvanb{transform-origin:90% 95%}
-  .dvan .vwheel{transform-box:fill-box;transform-origin:center}
-  .dvan.go .vwheel{animation:kspin .2s linear infinite}
-  .dlines{position:absolute;right:100%;top:30%;width:90px;height:56px;display:flex;flex-direction:column;justify-content:space-between;opacity:0}
-  .dlines i{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,transparent,rgba(110,69,38,.55))}
-  .dlines i:nth-child(2){margin-left:35%}.dlines i:nth-child(3){margin-left:15%}
-  .dbeep{position:absolute;right:1%;top:16px;padding:3px 12px 4px;border-radius:999px;background:#fff;color:#6E4526;font-weight:900;font-size:21px;white-space:nowrap;
-    box-shadow:0 0 0 3px #6E4526,0 6px 14px rgba(74,44,22,.3);transform:rotate(-4deg)}
-  .dbeep::after{content:'';position:absolute;left:-12px;bottom:4px;border:6px solid transparent;border-right:9px solid #6E4526}
-  .dgift{position:absolute;right:0;bottom:8px;width:27%}
-  .dgift svg{display:block;width:100%;overflow:visible}
-  .dbit{position:absolute;width:26px;line-height:1;font-size:22px;transform:rotate(var(--r))}
-  .dbit svg{display:block;width:100%}
-  .dintro.drift .dbit{animation:ddrift 2.4s ease-in-out var(--dd) infinite alternate}
-  @keyframes ddrift{0%{transform:translateY(0) rotate(var(--r))}100%{transform:translateY(-10px) rotate(calc(var(--r) + 18deg))}}
-  .dintro .wicard{animation:none}
-  .dcard h3{margin:2px 0 0;font-size:21px;font-weight:900;color:#6E4526}
-  .dcard p{margin:4px 0 6px}
-  .dgrow{display:flex;align-items:center;gap:10px;text-align:left;margin:6px 0 2px;padding:6px 10px;border:2.5px dashed #C9A06A;border-radius:16px;background:#FFF6E6}
-  .dloaf{flex:none;width:72px}.dloaf svg{display:block;width:100%}
-  .dgrow b{display:block;font-weight:900;font-size:16px;color:var(--ink)}
-  .dgrow small{display:block;font-weight:700;font-size:13px;line-height:1.3;color:var(--ink-soft)}
-  .dtag{display:inline-block;white-space:normal;background:linear-gradient(90deg,#9C6A40,#C98A12)}
-  .dgrow .dtag{margin-top:4px;font-size:11px}
-  .dcard .dsign{margin:2px 6px 0;text-align:right;font-style:italic;font-weight:900;color:#6E4526}
-  .dcard .cta:not(.alt){background:linear-gradient(90deg,#C98A12,#6E4526)}
-  @media (max-height:700px){.dtitle{font-size:44px}.dstage{height:148px}.dvan{width:54%}.dgift{width:24%}}
+  .dtag{display:inline-block;white-space:normal;background:linear-gradient(90deg,#9C6A40,#C98A12)} /* the Closet tag on Halina's delivery outfit */
+  /* the Zoomies closing flier (v1.73): one picture that drops in and swings to rest, checkered confetti behind */
+  .zflier,.wintro.still.zflier{background:radial-gradient(circle at 50% 35%,#6A46B8 0,#2B1B52 62%,#1B1036 100%)}
+  .zfl{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-height:100%;padding:calc(var(--safe-t) + 12px) 14px calc(var(--safe-b) + 14px)}
+  .zflimg{display:block;width:auto;height:auto;max-width:min(100%,460px);max-height:calc(100dvh - var(--safe-t) - var(--safe-b) - 98px);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.5);transform-origin:50% 0;animation:zfldrop .9s cubic-bezier(.3,1.25,.5,1) both}
+  @keyframes zfldrop{0%{transform:translateY(-110vh) rotate(-9deg)}60%{transform:none}72%{transform:rotate(2deg)}86%{transform:rotate(-1deg)}100%{transform:none}}
+  .zfl .cta{width:min(100%,420px);margin:0;padding:15px 18px;border-radius:18px;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(90deg,var(--pink),var(--purple));box-shadow:0 6px 18px rgba(0,0,0,.35);animation:wifade .3s .7s both}
+  .zflc{position:absolute;inset:0;z-index:1;pointer-events:none}
+  .zflc i{position:absolute;top:-24px;width:13px;height:13px;border-radius:3px;opacity:0;animation:zflfall 2.8s cubic-bezier(.3,.2,.6,1) calc(.5s + var(--d)) 2 both}
+  @keyframes zflfall{0%{opacity:1;transform:translate(0,0) rotate(0)}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),104vh) rotate(var(--r))}}
+  .zflier.still .zflimg,.zflier.still .cta{animation:none}
+  .zflbox{display:grid;place-items:center;min-height:180px}.zflbox img{display:block;width:100%;border-radius:12px}
   /* sheets */
   .zflag{width:84px;margin:0 auto}.zflag svg{display:block;width:100%}
   .zsizes{display:flex;gap:8px;justify-content:center;margin:8px 0}

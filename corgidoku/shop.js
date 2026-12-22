@@ -66,7 +66,7 @@ ITEMS.push(
   { id: 'zhelm-cozy', slot: 'head', name: 'Cozy champion helmet', prize: 'zoom', event: 'zoom', zoom: 'cozy', price: 0, thumb: '10 -8 180 120' },
   { id: 'zhelm-hard', slot: 'head', name: 'Hard champion helmet', prize: 'zoom', event: 'zoom', zoom: 'hard', price: 0, thumb: '10 -8 180 120' },
   { id: 'zhelm-extreme', slot: 'head', name: 'Extreme champion helmet', prize: 'zoom', event: 'zoom', zoom: 'extreme', price: 0, thumb: '10 -8 180 120' },
-  // Halina's thank-you gift (v1.67, Special Delivery): given once by the takeover (deliveryIntro in app.js),
+  // Halina's thank-you gift (v1.67, Special Delivery): given once by a takeover (removed in v1.73, once she'd seen it),
   // never for sale, no colors. The Closet lists them only once owned.
   { id: 'dcap', slot: 'head', name: 'Delivery cap', prize: 'thanks', event: 'thanks', price: 0, thumb: '30 -14 140 110' },
   { id: 'duniform', slot: 'neck', name: 'Delivery uniform', prize: 'thanks', event: 'thanks', price: 0, thumb: '38 122 124 86' },

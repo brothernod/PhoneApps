@@ -110,6 +110,22 @@ async function startRun(page, pid) {
   await page.waitForSelector('#play.on #board > *');
 }
 const elapsed = async (page, pid) => (await save(page)).progress[pid]?.ze;
+// The closing flier (v1.73): it comes before the final, says who won, and counts as seen only once it's closed.
+async function flier(page, words, shot) {
+  assert.ok(await until(page, '#zflier'), 'the closing flier');
+  assert.equal(await page.locator('#zr-ok').count(), 0, 'nothing under or over it');
+  assert.equal((await save(page)).zoomFlier, undefined, 'held until it is closed');
+  const img = page.locator('#zflimg'), alt = await img.getAttribute('alt');
+  assert.deepEqual(await img.evaluate((x) => [x.naturalWidth, x.naturalHeight]), [1080, 1620]);
+  for (const w of words) assert.match(alt, w);
+  assert.doesNotMatch(alt, /\b[Yy]ou\b/, 'the same words on every phone');
+  await page.waitForTimeout(4200);
+  const fits = await page.evaluate(() => { const a = document.getElementById('zflimg').getBoundingClientRect(), b = document.getElementById('zf-ok').getBoundingClientRect(); return a.top >= 0 && a.left >= 0 && a.right <= innerWidth && b.top >= a.bottom && b.bottom <= innerHeight; });
+  assert.ok(fits, 'the whole flier and its button fit the screen');
+  if (shot) await page.screenshot({ path: `${OUT}/${shot}.png` });
+  await page.click('#zf-ok'); await page.clock.runFor(500); await page.waitForSelector('#zflier', { state: 'detached' });
+  assert.match((await save(page)).zoomFlier, /^2026-12-\d\d$/);
+}
 // A results party that shows on load (an earlier run's results): close it.
 async function dismiss(page) { await page.clock.runFor(1500); await page.waitForTimeout(300); if (await page.locator('#zr-ok').count()) { await page.click('#zr-ok'); await page.clock.runFor(300); } if (await page.locator('#zh-later').count()) await page.click('#zh-later'); }
 
@@ -498,6 +514,7 @@ console.log('5.');
   assert.match(await s2.page.locator('#go-zoom').innerText(), /earlier races to catch up on/, 'the card stays for the catch-up days');
   // Dec 26 after 3 am: the grace is over, so the final. Jonathan won Cozy 5-2; Halina took Hard 2-1.
   await reopen(s2.page, '2026-12-26T08:00:00-05:00');
+  await flier(s2.page, [/Cozy champion: /, /Hard champion: Halina/, /The track is closed/], '8a-flier-dec-26');
   await s2.page.waitForSelector('#sheet #zr-ok', { timeout: 8000 });
   fin = await s2.page.locator('#sheet').innerText();
   assert.match(fin, /Zoomies Week final/); assert.match(fin, /Cozy · best of 7/); assert.match(fin, /You're the champion/); assert.match(fin, /Halina takes the helmet/);
@@ -517,7 +534,7 @@ console.log('5.');
   assert.equal((await save(s2.page)).worn.head, 'zhelm-cozy');
   await reopen(s2.page, '2026-12-26T09:00:00-05:00');
   await s2.page.clock.runFor(2000); await s2.page.waitForTimeout(300);
-  assert.equal(await s2.page.locator('.cparty').count() + await s2.page.locator('#sheet #zr-ok').count(), 0, 'the final shows once');
+  assert.equal(await s2.page.locator('.cparty').count() + await s2.page.locator('#sheet #zr-ok').count() + await s2.page.locator('#zflier').count(), 0, 'the flier and the final show once');
   assert.equal(await s2.page.locator('#go-zoom').count(), 0);
   // The Closet keeps the earned prizes, tagged.
   await s2.page.click('#go-closet');
@@ -660,8 +677,7 @@ console.log('7.');
   assert.deepEqual([sv.log.find((x) => x.id === sat)?.cu, sv.progress[sat].zlt, sv.log.find((x) => x.id === sat)?.d], [1, 1, '2026-12-19'], 'logged as a catch-up for Saturday');
   await hal.page.click('#zw-home');
   await hal.page.waitForSelector('#zoom.on');
-  await hal.page.clock.fastForward(130000); // past the board's 2-minute freshness
-  await hal.page.click('#zoom .back');
+  await hal.page.click('#zoom .back'); // (v1.73: no waiting out the board's 2-minute freshness: a posted run asks it again)
   assert.ok(await until(hal.page, '.cparty #zr-ok'), 'her catch-up\'s result');
   const res7 = await hal.page.locator('.cparty').innerText();
   assert.match(res7, /Catch-up results/); assert.match(res7, /Hard · Sat ⏪/); assert.match(res7, /\+150/); assert.match(res7, /You won by/);
@@ -697,6 +713,9 @@ console.log('7.');
   const rest = DAYS.flatMap((d) => MDS.filter((md) => missed7(d, md) && `${PRE[md]}:${d}` !== sat).map((md) => RUN(md, d, halT7(d, md), { at: '2026-12-23T01:00:00.000Z', cu: 1 })));
   assert.equal((await post('/sync', { entries: rest }, g.Hh.key)).j.added, 7);
   await reopen(jon.page, '2026-12-23T09:00:00-05:00');
+  // Closed mid-flier: it comes back.
+  assert.ok(await until(jon.page, '#zflier'), 'the flier'); await reopen(jon.page, '2026-12-23T09:00:30-05:00');
+  await flier(jon.page, [/Daily wins: Jonathan 1\d, Halina \d/, /Cozy champion: Jonathan, won it 4–3/, /Hard champion: Halina, won it 4–3/, /Extreme champion: Jonathan, won it 4–3/, /Closest race: /, /Cleanest driver: Jonathan & Halina, no spin-outs/, /Fastest lap: /], '21a-flier-jonathan');
   assert.ok(await until(jon.page, '#sheet #zr-ok'), 'the final');
   const f7 = await jon.page.locator('#sheet').innerText();
   assert.match(f7, /Zoomies Week final/); assert.equal(await jon.page.locator('.zchamp').count(), 3);
@@ -709,6 +728,11 @@ console.log('7.');
   await jon.page.click('#zr-ok');
   for (let k = 0; k < 2; k++) { await jon.page.waitForSelector('#zh-later'); await jon.page.click('#zh-later'); }
   assert.equal(await jon.page.locator('#go-zoom').count(), 0, 'the card goes once the week is over');
+  // The Family tab can open the flier again.
+  await jon.page.click('#go-rec'); await jon.page.click('[data-view=fam]'); await jon.page.waitForSelector('[data-flier]');
+  assert.match(await jon.page.locator('#records .zfcard').innerText(), /The week is over: thanks for racing!/); assert.doesNotMatch(await jon.page.locator('#records .zfcard').innerText(), /Catch up until|The final comes/); await jon.page.click('[data-flier]');
+  await jon.page.waitForSelector('#zflbox img'); await jon.page.waitForTimeout(300); await jon.page.screenshot({ path: `${OUT}/21b-flier-family.png` });
+  await jon.page.click('#zf-close'); await jon.page.click('#records .bar .back');
   await jon.page.click('#go-closet'); await jon.page.click('#closet .ctab[data-t="head"]');
   assert.doesNotMatch(await jon.page.locator('#closet .cbody').innerText(), /Win the Hard series/, 'no locked tiles after the early end');
   await jon.ctx.close();
@@ -718,6 +742,7 @@ console.log('7.');
   // (Her save as it stands after racing them on her phone: all 8 done, Saturday's 150 paid.)
   const halDone = Object.fromEntries([[sat, doneProg('hard', '2026-12-19', 3100, { zlt: 1 })], ...DAYS.flatMap((d) => MDS.filter((md) => missed7(d, md) && `${PRE[md]}:${d}` !== sat).map((md) => [`${PRE[md]}:${d}`, doneProg(md, d, halT7(d, md), { zlt: 1 })]))]);
   const hal2 = await open({ 'corgidoku:v1': { ...g.halSave, coins: 950, zoomCatchHi: '2026-12-23', progress: { ...g.halSave.progress, ...halDone }, paid: { ...g.halSave.paid, 'zr:2026-12-19:hard': 150 }, owned: [...g.halSave.owned, 'paw:zoomhard', 'paw:zoomext'] } }, '2026-12-23T09:05:00-05:00', { fam: g.halFam });
+  await flier(hal2.page, [/Hard champion: Halina/], '21c-flier-halina');
   assert.ok(await until(hal2.page, '.cparty #zr-ok'), 'her results and the final');
   const fh = await hal2.page.locator('.cparty').innerText();
   assert.match(fh, /Zoomies Week final/); assert.match(fh, /You're the champion!/);
@@ -760,7 +785,7 @@ console.log('8.');
   assert.match(await page.locator('#sheet').innerText(), /The final comes once everyone has raced all 21, or after Fri Dec 25/, 'no racers from an old board');
   await page.click('#zc-later');
   await page.clock.runFor(2000); await page.waitForTimeout(300);
-  assert.equal(await page.locator('.zchamp').count() + await page.locator('#zr-ok').count(), 0, 'no final: the old board\'s "over" means nothing in the grace');
+  assert.equal(await page.locator('.zchamp').count() + await page.locator('#zr-ok').count() + await page.locator('#zflier').count(), 0, 'no flier or final: the old board\'s "over" means nothing in the grace');
   assert.equal((await save(page)).zoomFinal, undefined);
   await page.click('#go-rec'); await page.click('[data-view=fam]');
   await page.locator('#records .rmodes [data-rm=hard]').click();
@@ -771,6 +796,40 @@ console.log('8.');
   assert.match(fc, /Jonathan finished · time hidden/);
   assert.ok(await page.locator('[data-zgo="hz:2026-12-17"]').count(), 'catch up from the card');
   await ctx.close();
+}
+
+// ---------- 8b. v1.73: she finishes her last race, and the week closes there and then ----------
+// Seven of her eight are on the board. She races the eighth on her phone and goes home: the flier, with no waiting.
+// Jonathan's app was left open on home: coming back to it is enough. A final already seen on v1.72 still gets the
+// flier.
+console.log('8b.');
+{
+  const g = await graceBoard('08b'.replace('b', '')), last = 'hz:2026-12-19', L8 = DAYS.flatMap((d) => MDS.filter((md) => missed7(d, md) && `${PRE[md]}:${d}` !== last).map((md) => [d, md]));
+  const jon = await open({ 'corgidoku:v1': { ...g.jonSave, zoomCatchHi: '9999-12-31' } }, '2026-12-22T19:00:00-05:00', { fam: g.jonFam });
+  await jon.page.clock.runFor(3000); await jon.page.waitForTimeout(500);
+  assert.equal(await jon.page.locator('#zflier').count(), 0, 'not yet');
+  assert.equal((await post('/sync', { entries: L8.map(([d, md]) => RUN(md, d, halT7(d, md), { at: '2026-12-22T23:00:00.000Z', cu: 1 })) }, g.Hh.key)).j.added, 7);
+  const prog = Object.fromEntries(L8.map(([d, md]) => [`${PRE[md]}:${d}`, doneProg(md, d, halT7(d, md), { zlt: 1 })])), paid = Object.fromEntries(L8.map(([d, md]) => [`zr:${d}:${md}`, zoomLadder(d, 2)]));
+  const hal = await open({ 'corgidoku:v1': { ...g.halSave, zoomCatchHi: '9999-12-31', progress: { ...g.halSave.progress, ...prog }, paid: { ...g.halSave.paid, ...paid }, owned: [...g.halSave.owned, 'paw:zoomext'] } }, '2026-12-22T19:05:00-05:00', { fam: g.halFam });
+  await hal.page.clock.runFor(3000); await hal.page.waitForTimeout(500); await dismiss(hal.page);
+  assert.equal(await hal.page.locator('#zflier').count(), 0, 'one race to go');
+  await hal.page.click('#go-zoom'); await hal.page.waitForSelector('#zoom.on');
+  await hal.page.locator(`.wtb[data-pid="${last}"]`).click(); await hal.page.click('#zs-go'); await hal.page.waitForSelector('#play.on #board > *');
+  for (let k = 0; k < 3; k++) { await hal.page.clock.fastForward(20000); await solveLap(hal.page, last); await hal.page.clock.runFor(1900); }
+  await hal.page.clock.runFor(1800); await hal.page.waitForSelector('.zwin'); await hal.page.click('#zw-home');
+  await hal.page.waitForSelector('#zp-later'); await hal.page.click('#zp-later'); // the all-7 Hard paw she just earned
+  await flier(hal.page, [/Hard champion: Halina/, /Zoomies Week, that’s a wrap!/], '23-flier-as-she-finishes');
+  assert.ok(await until(hal.page, '#zr-ok'), 'then her coins and the final');
+  await hal.ctx.close();
+  // Jonathan's phone wakes up on home.
+  await jon.page.clock.fastForward(240000);
+  await jon.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await flier(jon.page, [/Hard champion: Halina/]);
+  // Seen the final on v1.72, before the flier existed.
+  const s0 = await save(jon.page); delete s0.zoomFlier; s0.zoomFinal = 2;
+  const jon2 = await open({ 'corgidoku:v1': s0 }, '2026-12-22T20:00:00-05:00', { fam: g.jonFam });
+  await flier(jon2.page, [/Hard champion: Halina/]);
+  await jon.ctx.close(); await jon2.ctx.close();
 }
 
 // ---------- 9. v1.70: the first open of a day, with the daily welcome due too ----------
