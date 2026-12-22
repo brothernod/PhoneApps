@@ -281,14 +281,20 @@
   .cell svg.paw.tinted{opacity:.9}
   /* v1.47: bought paws (and starters with an outline) are drawn in full; specials may reach past the paw, the cell clips them */
   .cell svg.paw.pk{opacity:1;overflow:visible}
-  .swatches{display:flex;gap:10px;justify-content:center;margin-top:12px}
+  /* v1.71: the row is as wide as the board. The Prime Paw is centered on the line between columns 1 and 2, the
+     last brainstorm paw on the line before the last column (--in). On small grids (4x4, narrow phones) both stop
+     short of it so the Prime Paw keeps at least 24px to the others: 214 = five 40px paws' width less the two
+     half paws outside the lines, three 10px gaps and that 24. */
+  .swatches{--n:6;--bw:min(94vw,58vh,520px);--in:max(20px,min((var(--bw) - 4px) / var(--n) + 2px,(var(--bw) - 214px) / 2));
+    width:var(--bw);padding:0 calc(var(--in) - 20px);display:flex;gap:10px;margin-top:12px}
   .sw{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(91,42,110,.12);border:2px solid transparent}
   .sw svg{width:24px;height:24px}
   .sw.on{border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,111,181,.25)}
   .sw svg.pk{overflow:visible}
-  /* the Prime Paw (slot 1). Under the board (v1.50) it sits apart from the four brainstorm paws, no ring
+  /* the Prime Paw (slot 1). Under the board it sits apart on the left (v1.50, further since v1.71), no ring
      (a ring read as "selected"); the Closet loadout keeps its dashed plum ring */
-  .swatches .sw.prime{margin-right:14px}
+  .swatches .sw{flex:none}
+  .swatches .sw.prime{margin-right:auto}
   .pslot .psw{position:relative}
   .pslot.prime .psw::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed var(--edge);opacity:.75;pointer-events:none}
   .bubble{margin-top:8px!important}

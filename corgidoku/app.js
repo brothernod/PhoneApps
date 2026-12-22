@@ -12,7 +12,7 @@ import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTr
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.70'; // bump with CACHE in sw.js on every release
+const VERSION = '1.71'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = 'https://corgidoku-board.brothernod.workers.dev';
@@ -1787,7 +1787,7 @@ function play(pid, opts = {}) {
     <div class="meta">${Z ? '<div class="zlaps" id="zlaps"></div>' : '<div class="treats" id="treats"></div>'}<div id="clock"></div></div>
     ${W ? `<div class="wtop"><div class="wchips${W.maps.length > 3 ? ' four' : ''}" id="wchips"></div><div class="wtimer" id="wtimer"><div class="wbar"><i id="wbar"></i></div><b id="wleft"></b></div></div>` : ''}
     ${frameWrap(wornFrame(), `<div class="board${W ? ' wild' : ''}" id="board" style="--n:${G.n}"></div>${W ? '<div class="wcover" id="wcover"><div>⏸️ Paused<small>The board hides while you rest, so no free peeks.</small></div></div>' : ''}${Z ? '<div class="zbal" id="zbal" hidden></div>' : ''}`, { id: 'bframe' })}
-    <div class="swatches" id="swatches">${db.paws.map((look, k) => `<button class="sw${k ? '' : ' prime'}${(db.settings.pawColor || 0) === k ? ' on' : ''}" data-k="${k}" aria-label="${esc(PAWS[look]?.name || look)} paw${k ? '' : ', the Prime Paw'}">${pawSwatch(look, db.pawEdge[k])}</button>`).join('')}</div>
+    <div class="swatches" id="swatches" style="--n:${G.n}">${db.paws.map((look, k) => `<button class="sw${k ? '' : ' prime'}${(db.settings.pawColor || 0) === k ? ' on' : ''}" data-k="${k}" aria-label="${esc(PAWS[look]?.name || look)} paw${k ? '' : ', the Prime Paw'}">${pawSwatch(look, db.pawEdge[k])}</button>`).join('')}</div>
     <div class="bubble"><div class="face">${cheddarHead()}</div><p id="msg"></p></div>
     <div class="tools">
       <button class="tool" id="undo"><span class="e">↩️</span>Undo</button>
@@ -2217,6 +2217,7 @@ function zoomSlideIn() {
   $('zsplit')?.remove();
   b.classList.remove('zlp');
   b.style.setProperty('--n', G.n);
+  $('swatches')?.style.setProperty('--n', G.n); // the paws line up with the columns (a Zoomies lap changes n)
   buildBoard();
   if (!reduceMotion()) { b.classList.remove('zslide'); void b.offsetWidth; b.classList.add('zslide'); Z.anim = true; setTimeout(() => { Z.anim = false; b.classList.remove('zslide'); }, 380); }
   drawLaps(); drawBallast();
