@@ -312,7 +312,8 @@
       "why": "Java is finally getting a built-in JSON parser in JDK 28 (as an incubator), and this is a tight tour of how it's designed: a sealed JsonValue hierarchy, immutable values, strict parsing, and pattern-matching friendly navigation. It's also a clear lesson in what the JDK chose not to do (no data binding, no streaming), which tells you when Jackson still wins.",
       "tryThis": "Pick one small batch job or utility that pulls in Jackson only to read a few config or API fields, and sketch what it would look like with Json.parse(...).get(...) plus a switch over JsonValue types — a good 'modern Java' example to walk a junior dev through, too.",
       "pickReason": "Java has been landing well and was due; kept it short (~4 min) with concrete code, since 8+ min reads have felt long.",
-      "createdAt": "2026-12-17T10:21:12Z"
+      "createdAt": "2026-12-17T10:21:12Z",
+      "somedayAt": "2026-12-22T10:20:43Z"
     },
     {
       "id": "2026-12-18",
@@ -339,7 +340,20 @@
       "tryThis": "Pick one short-lived batch job, do a training run with -XX:AOTCacheOutput=app.aot on JDK 25+, then time a normal run vs. -XX:AOTCache=app.aot -XX:AOTMode=on — if it helps, add cache generation as a build step in the GitHub Actions workflow.",
       "pickReason": "Java was loved with a 'more' vote; kept to ~7 min with concrete flags so it's practical rather than big-picture.",
       "createdAt": "2026-12-21T10:15:46Z"
+    },
+    {
+      "id": "2026-12-22",
+      "date": "2026-12-22",
+      "title": "Owning the story and outsourcing visuals to AI",
+      "url": "https://martinfowler.com/articles/never-send-slides/owning-the-story.html",
+      "source": "martinfowler.com (Sumeet Gayathri Moghe)",
+      "minutes": 7,
+      "topic": "ai-teach",
+      "why": "A practical workflow for building talks with AI: you write the narrative and script yourself, then hand AI a tight spec to produce minimal slides and visuals. It's a clear answer to why one-shot AI decks come out as generic slop.",
+      "tryThis": "For your next exec or team briefing, write the talk as a script first (about 150 words per minute), then give that script plus your style rules to Claude and ask only for minimal slides — compare it with a one-shot deck.",
+      "pickReason": "ai-teach hadn't come up in a week, and it's a short, practical primary-source piece in the 5–7 minute sweet spot.",
+      "createdAt": "2026-12-22T10:20:43Z"
     }
   ],
-  "updatedAt": "2026-12-21T10:15:46Z"
+  "updatedAt": "2026-12-22T10:20:43Z"
 }
