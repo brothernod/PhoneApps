@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-22T09:30:00Z",
+  "checked": "2026-12-23T09:10:53Z",
   "items": {
     "heater": {
       "best": {
@@ -7,7 +7,7 @@
         "store": "P.C. Richard & Son",
         "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
         "optionId": "heater-hp10",
-        "note": "HP10 clearance $429.97 (was $579.99), in stock, limited quantities. HP10 is $529.99 and out of stock at Dyson and Walmart. HP1 $449.99 at Amazon (price tracker, Dec 22; seller not confirmed); the Best Buy HP1 sale has ended ($659.99)"
+        "note": "HP10 clearance $429.97 (was $579.99), in stock, limited quantities. HP1 $449.99 at Amazon (price tracker, Dec 22; not rechecked today); HP1 is $659.99 at Best Buy and Dyson (Dyson out of stock)"
       },
       "options": {
         "heater-hp1": {
@@ -20,7 +20,7 @@
           "price": 429.97,
           "store": "P.C. Richard & Son",
           "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
-          "seen": "2026-12-22"
+          "seen": "2026-12-23"
         }
       }
     },
@@ -30,7 +30,7 @@
         "store": "Bambu Lab",
         "url": "https://www.techradar.com/pro/bambu-labs-christmas-3d-printer-sale-is-live-here-are-the-best-multi-color-deals-weve-tested",
         "optionId": "printer-x2d",
-        "note": "Bambu US store Christmas & New Year sale: X2D Combo $799 (reg $899), runs until Jan 5. Best Buy $899.99"
+        "note": "Bambu US store Christmas & New Year sale: X2D Combo $799 (reg $899), runs until Jan 5 (from Dec 22; Bambu page didn't load today). Best Buy $899.99"
       },
       "options": {
         "printer-x2d": {
@@ -47,14 +47,14 @@
         "store": "Amazon",
         "url": "https://prices.appleinsider.com/airtag",
         "optionId": "airtags-2",
-        "note": "Amazon 4-pack $79 (AppleInsider price tracker, Dec 21), no end date. B&H $90, Apple $99"
+        "note": "Amazon AirTag 2 4-pack $79 (AppleInsider tracker, Dec 21). B&H $90, Apple $99; Walmart ~$80, Best Buy ~$85 (Dec 6 tracker)"
       },
       "options": {
         "airtags-2": {
           "price": 79.0,
           "store": "Amazon",
           "url": "https://prices.appleinsider.com/airtag",
-          "seen": "2026-12-22"
+          "seen": "2026-12-23"
         }
       }
     },
@@ -64,14 +64,14 @@
         "store": "Newegg",
         "url": "https://www.newegg.com/p/2FT-0008-004B9",
         "optionId": "ups-cp1500",
-        "note": "Sold and shipped by Newegg $359.95 plus $15 promo gift card (limited offer). Same $359.95 at CDW (was $399.95)"
+        "note": "Sold and shipped by Newegg $359.95 plus $15 promo gift card (limited offer; not returnable). Same $359.95 at CDW (was $399.95)"
       },
       "options": {
         "ups-cp1500": {
           "price": 359.95,
           "store": "Newegg",
           "url": "https://www.newegg.com/p/2FT-0008-004B9",
-          "seen": "2026-12-22"
+          "seen": "2026-12-23"
         }
       }
     },
@@ -81,7 +81,7 @@
         "store": "Article",
         "url": "https://havenly.com/products/groups/article-cooperbed-9341",
         "optionId": "d876424b-602",
-        "note": "Cooper King Natural Oak $999 (sold only by Article), no sale price shown; via Havenly's Article catalog since Article's page didn't load"
+        "note": "Cooper King Natural Oak $999 (sold only by Article), no sale price shown (from Dec 22; Article's page didn't load today)"
       },
       "options": {
         "d876424b-602": {
