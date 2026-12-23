@@ -274,6 +274,11 @@
     box-shadow:0 10px 30px rgba(91,42,110,.22)}
   .cell{position:relative;min-width:0;min-height:0;overflow:hidden;border:.5px solid rgba(255,255,255,.75)}
   .cell.bt{border-top:1.25px solid rgba(91,42,110,.42)}.cell.bb{border-bottom:1.25px solid rgba(91,42,110,.42)}.cell.bl{border-left:1.25px solid rgba(91,42,110,.42)}.cell.br{border-right:1.25px solid rgba(91,42,110,.42)}
+  /* picture boards (pictures.js): strong lines round the picture, thin ones between background yards */
+  .board.pic{border-color:rgba(75,35,80,.85)}
+  .board.pic .cell{border:.5px solid rgba(255,255,255,.6)}
+  .board.pic .cell.bt{border-top:1.1px solid rgba(75,35,80,.62)}.board.pic .cell.bb{border-bottom:1.1px solid rgba(75,35,80,.62)}.board.pic .cell.bl{border-left:1.1px solid rgba(75,35,80,.62)}.board.pic .cell.br{border-right:1.1px solid rgba(75,35,80,.62)}
+  .board.pic .cell.pe-t{border-top:1.6px solid #4B2350}.board.pic .cell.pe-b{border-bottom:1.6px solid #4B2350}.board.pic .cell.pe-l{border-left:1.6px solid #4B2350}.board.pic .cell.pe-r{border-right:1.6px solid #4B2350}
   .cell svg{position:absolute;pointer-events:none}
   .cell svg.corgi .mchain{display:none} /* the monocle chain is only for the big Cheddar */
   .cell svg.corgi{left:2%;top:2%;width:96%;height:96%;animation:pop .28s cubic-bezier(.3,1.6,.5,1)}

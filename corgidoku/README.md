@@ -30,6 +30,7 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `tools/sniff.test.mjs` | Tests that every Sniff hint is a valid step and the lowest level available, on every board of all 8 files |
 | `flier.js` | The Zoomies Week closing flier (v1.73) |
 | `replay.js` | Zoomies race replays, open until Dec 30, 2026 (v1.74) |
+| `pictures.js` | Picture boards: dailies whose yards draw a picture (v1.75; see Picture boards) |
 | `twopaws.js` | The No corgi / Maybe switch and its 1-minute lesson (v1.72; see Paws) |
 | `tricks.js` | Cheddar's tricks: the lessons page, Show it / Watch it, practice play, Skip and resume, More practice, coins (see Cheddar's tricks) |
 | `lessons.json` | Cheddar's tricks boards: 10 per lesson, boards 9–10 per track, spare pools, the Show it boards (fetched on launch, saved offline) |
@@ -41,6 +42,7 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `tools/zoom.test.mjs` | Zoomies Week tests: the boards (grades, ramp, turned boards keeping one answer), run states and the catch-up days (v1.70), the race and the best of 7, ballast, prizes, coins paid and redone, the early end, what posts |
 | `tools/zoom.pw.mjs` | Zoomies Week in the browser at 390×844 with the clock set to the event (same setup as `family.pw.mjs`, port 8792): the takeover and home card, a spin-out, the finish card, the Family card, results, prizes, ballast, midnight and the grace period (Halina's catch-ups, Jonathan's coins, the early final, an old board); writes the review mockups |
 | `tools/replay.test.mjs`, `tools/replay.pw.mjs` | Zoomies race replays (v1.74): the rules, and the browser at 390×844 (same setup as `zoom.pw.mjs`, port 8794) |
+| `tools/pictures.test.mjs`, `tools/pictures.pw.mjs` | Picture boards (v1.75): the boards, colors and names, solves left out of the stats; and the browser at 390×844 with the clock on Jan 1, 2027, compared word for word with v1.74 (starts its own server on port 8795) |
 | `tools/coins.test.mjs` | Coin tuning (v1.51): every rate, the hold ramp, the mistake factor, kids' free mistakes, the summit bonus, pay-the-best-once, Restart Climb, the one-time top-up, the weekly 50 |
 | `tools/coins.pw.mjs` | Coin tuning in the browser at 390×844 (needs Playwright, Chrome and `python3 -m http.server 8765` in this folder): win-sheet math, Start over / Snack break / Undo keeping mistakes, the summit and raise parties, Restart Climb, a kid on Cozy |
 | `tools/stats.test.mjs` | Solve log tests: logged once, replays and Start over / Snack break don't log again, re-climbs log `rc`, the paw counts in a scripted play, backfill idempotent, the outfit snapshot |
@@ -532,6 +534,12 @@ Bump `VERSION` in `app.js` and `CACHE` in `sw.js` together. The version shows fa
 **Offline and weak signal (`sw.js`):** every file is saved on install. Requests go to the network first, but if there's no reply within 3 s the saved copy is used and the late reply still refreshes the cache, so a new push shows up on the next open. When the page itself came from the cache, the files it loads in the next 10 s do too, so a release never mixes old and new files. Add new files to `FILES` in `sw.js`.
 
 **The page doesn't scroll, only the screens (v1.39).** `html` and `body` are `overflow:hidden` and the body is `position:fixed; inset:0`, so each `.screen` is the only thing that scrolls. iOS can still nudge the window itself (after the keyboard closes on the name field or the save code box, or when the app comes back from the background), which made every screen sit too high. `unshift()` in `app.js` puts the window back to 0 on `visibilitychange` (shown), `pageshow`, `resize`, `focusout`, `orientationchange` and visual viewport resizes.
+
+## Picture boards (v1.75)
+
+On Jan 1, 2027 every mode's daily is a picture made of its yards (Chill a rubber duck, Cozy a rainbow, Hard a snowman, Extreme a rocket). It's an Easter egg: nothing in the app announces it. The boards live in `pictures.js`; `hangPictures()` in `app.js` puts them in place of that day's entry once the puzzle files load, so the files themselves don't change and Past days keeps the pictures.
+
+A picture board has its own yard colors (no shuffle), the names Sniff uses for them, stronger lines around the picture (`.board.pic`), and a white edge on paws in its dark yards unless the player chose an outline. If someone had already started that day's old, smaller board, it opens empty. Coins, the day streak, Solved, the weekly bonus and the family board's race for that day work as usual, but the solves are left out of Records and the family board's Fastest, Pace and Clean streaks (`ofMode()` in `records.js`, which the Worker shares, so it needs a redeploy when `pictures.js` changes). Tests: `node tools/pictures.test.mjs` and `node tools/pictures.pw.mjs`.
 
 ## Special dates
 

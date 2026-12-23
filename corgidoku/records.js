@@ -13,6 +13,8 @@
 //   - Paw numbers look at No corgi paws only (v1.72, Jonathan): Maybe paws (pwb, pxb, prb) are left out.
 //   - Fastest times are per board size within a mode.
 
+import { isPic } from './pictures.js';
+
 export const LAP = 5; // Climb laps: holds 5, 10, 15...
 export const CLIMB_OF = { chill: 'kc', cozy: 'c', hard: 'hc', extreme: 'xc' };
 const ver = (v) => { const [a, b] = String(v || '0').split('.').map(Number); return (a || 0) * 1000 + (b || 0); };
@@ -21,7 +23,8 @@ const ver = (v) => { const [a, b] = String(v || '0').split('.').map(Number); ret
 export const sniffFree = (e) => !!e.bf || (!(e.sl | 0) && !(e.sa | 0));
 // Clean = no mistakes, no Sniff looks or answers, and the stats were recorded (not backfilled).
 export const isClean = (e) => !e.bf && !(e.m | 0) && !(e.sl | 0) && !(e.sa | 0);
-const ofMode = (log, md) => (log || []).filter((e) => e && e.md === md);
+// Picture boards (pictures.js) are left out of every number here and on the family board (Jonathan, 2026-12-22).
+const ofMode = (log, md) => (log || []).filter((e) => e && e.md === md && !isPic(e.id));
 
 // Clean streaks: the current and best run of clean dailies, in the order they were logged. Only a daily
 // solved on its own date counts (k 'daily', Jonathan v1.58); past days, Climb holds, Bonus Yards and Wild

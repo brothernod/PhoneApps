@@ -11,11 +11,12 @@ import { ZREPLAY, replayOn, replayKey, firstRun, othersOn, wonOn, highlights, re
 import { pawSwitch, pickHalf, initTwoPaws, openPaws, pawsOffer, pawsOfferText, pawsAsked, pawsDone } from './twopaws.js';
 import { PAWS, EDGES, MOTIONS, pawSvg, shadowSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
 import { winStats, weekStats, winText, weekText, drawWinCard, drawWeekCard } from './share.js';
+import { PICS } from './pictures.js';
 import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTrick, trickDone, offerText, linkName, migrateLessons } from './tricks.js';
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.74'; // bump with CACHE in sw.js on every release
+const VERSION = '1.75'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = 'https://corgidoku-board.brothernod.workers.dev';
@@ -1855,6 +1856,7 @@ function play(pid, opts = {}) {
     // peek (answer not paid); otherwise the whole step was paid.
     sn: saved?.sn ? ('a' in saved.sn ? saved.sn : { k: saved.sn.k, a: !saved.sn.f }) : null,
     pal: yardPerm(pid, P.n), // yard letter -> color index
+    picb: PICS[pid] || null, // a picture board (pictures.js): its own colors, yard names and lines
     history: [],
     // Wild Week: the maps, the one on screen, seconds until the next swap, paused, taps locked until.
     wild: P.kind === 'w' ? { tier: P.tier, maps: P.maps, cur: Math.min(saved?.wm ?? 0, P.maps.length - 1), left: saved?.wl > 0 ? saved.wl : SWAP, paused: false, lockUntil: 0,
@@ -1865,6 +1867,8 @@ function play(pid, opts = {}) {
     zoom: P.kind === 'z' ? zoomInit(P, saved, opts, rp) : null,
   };
   if (G.wild) G.reg = G.wild.maps[G.wild.cur];
+  // A picture board can take the place of a smaller board someone had already started: begin it empty.
+  if (G.picb && G.cells.length !== G.n * G.n) G.cells = new Array(G.n * G.n).fill(EMPTY);
   if (G.zoom) { zoomBoardNow(); if (G.cells.length !== G.n * G.n) G.cells = new Array(G.n * G.n).fill(EMPTY); if (!saved) persist(); }
   if (G.solved) { G.cells = G.cells.map((v, i) => (G.sol[Math.floor(i / G.n)] === i % G.n ? CORGI : v === CORGI ? EMPTY : v)); }
   const title = rp ? `↺ ${zmName(P.md)} ${rp.only == null ? 'replay' : `lap ${rp.only + 1}`} · ${dayShort(P.key)}` : P.kind === 'z' ? `🏁 ${zmName(P.md)} run · ${dayShort(P.key)}` : P.kind === 'w' ? `Wild ${wildTier(P.tier).name} · ${dayShort(P.key)}` : P.kind === 'd' ? (P.key === todayISO() ? "Today's puzzle" : pretty(P.key)) : P.kind === 'b' ? `Bonus yard ${P.key}` : `Hold ${P.key}`;
@@ -1875,7 +1879,7 @@ function play(pid, opts = {}) {
     <div class="bar"><button class="back">‹</button><h2>${title}</h2>${Z && !rp ? '<span class="ghost"></span>' : '<button class="back" id="restart" title="Start over">↺</button>'}</div>
     <div class="meta">${Z ? '<div class="zlaps" id="zlaps"></div>' : '<div class="treats" id="treats"></div>'}<div id="clock"></div></div>
     ${W ? `<div class="wtop"><div class="wchips${W.maps.length > 3 ? ' four' : ''}" id="wchips"></div><div class="wtimer" id="wtimer"><div class="wbar"><i id="wbar"></i></div><b id="wleft"></b></div></div>` : ''}
-    ${frameWrap(wornFrame(), `<div class="board${W ? ' wild' : ''}" id="board" style="--n:${G.n}"></div>${W ? '<div class="wcover" id="wcover"><div>⏸️ Paused<small>The board hides while you rest, so no free peeks.</small></div></div>' : ''}${Z ? '<div class="zbal" id="zbal" hidden></div>' : ''}`, { id: 'bframe' })}
+    ${frameWrap(wornFrame(), `<div class="board${W ? ' wild' : ''}${G.picb ? ' pic' : ''}" id="board" style="--n:${G.n}"></div>${W ? '<div class="wcover" id="wcover"><div>⏸️ Paused<small>The board hides while you rest, so no free peeks.</small></div></div>' : ''}${Z ? '<div class="zbal" id="zbal" hidden></div>' : ''}`, { id: 'bframe' })}
     ${pawSwitch({ looks: db.paws, edges: db.pawEdge, sel: db.settings.pawColor || 0, head: cheddarHead(headLook()) })}
     <div class="bubble talk"><p id="msg"></p></div>
     <div class="tools">
@@ -1983,9 +1987,17 @@ function buildBoard() {
 // Yard colors and yard borders for the map on screen (a Wild swap repaints only these, so the
 // corgis and paws on the cells stay as they are).
 function paintYards() {
-  const { n, reg } = G, cells = $('board').children;
+  const { n, reg, picb } = G, cells = $('board').children;
   for (let i = 0; i < n * n; i++) {
     const r = Math.floor(i / n), c = i % n, k = reg[i], d = cells[i];
+    if (picb) { // sides between yards: strong (pe-*) where the picture is, thin (b*) between two background yards
+      for (const [s, on, j] of [['t', r > 0, i - n], ['b', r < n - 1, i + n], ['l', c > 0, i - 1], ['r', c < n - 1, i + 1]]) {
+        const edge = on && reg[j] !== k, strong = edge && (k < picb.pic || reg[j] < picb.pic);
+        d.classList.toggle(`pe-${s}`, strong); d.classList.toggle(`b${s}`, edge && !strong);
+      }
+      d.style.background = picb.col[k];
+      continue;
+    }
     d.classList.toggle('bt', r === 0 || reg[i - n] !== k);
     d.classList.toggle('bb', r === n - 1 || reg[i + n] !== k);
     d.classList.toggle('bl', c === 0 || reg[i - 1] !== k);
@@ -1994,10 +2006,12 @@ function paintYards() {
   }
 }
 
+// The outline a slot's paw gets on cell i: the player's own, else white on a picture board's dark yards.
+const edgeAt = (k, i) => db.pawEdge[k] || (G.picb?.dark.includes(G.reg[i]) ? 'white' : null);
 // A paw mark in the look of its slot, with the board's motion pattern as its delay.
 function slotPaw(k, i, n) {
   const look = db.paws[k], anim = PAWS[look]?.anim;
-  return pawSvg(look, { edge: db.pawEdge[k], pd: anim ? motionDelay(db.pawMotion, Math.floor(i / n), i % n, n) : 0 });
+  return pawSvg(look, { edge: edgeAt(k, i), pd: anim ? motionDelay(db.pawMotion, Math.floor(i / n), i % n, n) : 0 });
 }
 function drawBoard() {
   clearSniff();
@@ -2006,11 +2020,11 @@ function drawBoard() {
   let fresh = false;
   for (let i = 0; i < cells.length; i++) {
     const v = G.cells[i], el = cells[i];
-    const want = v === CORGI ? 'c' : isPaw(v) ? `p${v}${db.paws[slotOf(v)]}${db.pawEdge[slotOf(v)] || ''}` : v === AUTO ? `a${db.paws[0]}${db.pawEdge[0] || ''}` : v === NOPE ? 'n' : '';
+    const want = v === CORGI ? 'c' : isPaw(v) ? `p${v}${db.paws[slotOf(v)]}${edgeAt(slotOf(v), i) || ''}` : v === AUTO ? `a${db.paws[0]}${edgeAt(0, i) || ''}` : v === NOPE ? 'n' : '';
     if (el.dataset.v === want) continue;
     el.dataset.v = want;
     el.classList.toggle('nope', v === NOPE);
-    el.innerHTML = v === CORGI ? boardHead() : v === NOPE ? paw(false) : isPaw(v) ? slotPaw(slotOf(v), i, G.n) : v === AUTO ? shadowSvg(db.paws[0], db.pawEdge[0]) : '';
+    el.innerHTML = v === CORGI ? boardHead() : v === NOPE ? paw(false) : isPaw(v) ? slotPaw(slotOf(v), i, G.n) : v === AUTO ? shadowSvg(db.paws[0], edgeAt(0, i)) : '';
     if (isPaw(v) && PAWS[db.paws[slotOf(v)]]?.anim) fresh = true;
   }
   if (fresh) syncPaws($('play'));
@@ -2578,7 +2592,7 @@ function sniffStep() {
   return snMemo.st;
 }
 const stepKey = (st) => `${st.type}:${st.level}:${st.cells.join(',')}`;
-const yardName = (k) => YARD_NAMES[G?.pal ? G.pal[k] : k] || 'colored';
+const yardName = (k) => G?.picb?.names[k] || YARD_NAMES[G?.pal ? G.pal[k] : k] || 'colored';
 const andList = (a) => (a.length < 3 ? a.join(' and ') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
 const theUnit = (u) => (u.kind === 'yard' ? `the ${yardName(u.i)} yard` : `this ${u.kind}`);
 const spots = (k) => `${k} glowing spot${k === 1 ? '' : 's'}`;
@@ -3873,8 +3887,15 @@ if (reduceMotion()) for (const it of ITEMS) if (it.art.includes('<animate')) it.
 const wildLoad = fetch('wild.json').then((r) => r.json()).then((d) => { WDATA = d; }).catch(() => {});
 // Zoomies Week runs (v1.65). Optional too.
 const zoomLoad = fetch('zoomies.json').then((r) => r.json()).then((d) => { ZDATA = d; }).catch(() => {});
+// Picture boards (pictures.js) take the place of their day's board. Everything reads DATA[mode].daily, so nothing else needs to know.
+function hangPictures() {
+  for (const [pid, { n, r, s, g, lv, st }] of Object.entries(PICS)) {
+    const [pre, date] = pid.split(':'), list = DATA[modeOf(pre)].daily, i = list.findIndex((p) => p.date === date);
+    if (i >= 0) list[i] = { date, n, r, s, g, lv, st };
+  }
+}
 Promise.all([...Object.entries(MODES).map(([k, m]) => fetch(m.file).then((r) => r.json()).then((d) => { DATA[k] = d; })), wildLoad, zoomLoad])
-  .then(() => { useMode(mode()); applyScene(); fillSteps(); renderHome(); homeSwipe(); famSync(); modesFor().forEach((m) => ensureBonus(m)?.then?.(fillSteps)); loadLessons(); })
+  .then(() => { hangPictures(); useMode(mode()); applyScene(); fillSteps(); renderHome(); homeSwipe(); famSync(); modesFor().forEach((m) => ensureBonus(m)?.then?.(fillSteps)); loadLessons(); })
   .catch(() => { $('home').innerHTML = '<p style="margin-top:40vh;font-weight:800">Cheddar couldn\'t find the puzzles. Check your connection and reopen.</p>'; });
 
 document.addEventListener('visibilitychange', () => {
