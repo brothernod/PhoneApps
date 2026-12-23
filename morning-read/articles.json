@@ -326,7 +326,8 @@
       "why": "Claude wrote the first Rust version of a core production API in about a week; the real work was proving it behaved exactly like the old one. This is the most concrete write-up yet of how to verify agent-written code at scale: the old system as the test oracle, shadowed traffic, and bugs grouped by fingerprint. It maps directly onto rewriting or modernizing batch code.",
       "tryThis": "Pick one small batch job you'd like to modernize and sketch its 'oracle' harness first: run old and new on the same input file, diff the outputs, and count mismatches by type. That's the guardrail before letting an agent touch the rewrite.",
       "pickReason": "Friday weekend-length read (two sittings is fine); breaks the usual 5–7 min target because it's a primary source on verification, the work-useful angle that lands best.",
-      "createdAt": "2026-12-18T10:25:56Z"
+      "createdAt": "2026-12-18T10:25:56Z",
+      "somedayAt": "2026-12-23T10:35:00Z"
     },
     {
       "id": "2026-12-21",
@@ -353,7 +354,20 @@
       "tryThis": "For your next exec or team briefing, write the talk as a script first (about 150 words per minute), then give that script plus your style rules to Claude and ask only for minimal slides — compare it with a one-shot deck.",
       "pickReason": "ai-teach hadn't come up in a week, and it's a short, practical primary-source piece in the 5–7 minute sweet spot.",
       "createdAt": "2026-12-22T10:20:43Z"
+    },
+    {
+      "id": "2026-12-23",
+      "date": "2026-12-23",
+      "title": "How to evaluate new models: four best practices from six teams",
+      "url": "https://claude.com/blog/how-teams-evaluate-new-models",
+      "source": "Claude blog (Sara Mote)",
+      "minutes": 8,
+      "topic": "ai-eng",
+      "why": "Opus 5.6 and Sonnet 5.6 landed this week, so the question of whether to switch is live. Six teams explain how they test new models on their own work instead of trusting benchmark headlines — including re-checking effort levels, which can cut cost a lot.",
+      "tryThis": "Pick three real tasks you already gave Claude Code (say, a batch-job fix or an Ansible role change), rerun them on the new model at a lower effort setting, and compare result, time and tokens before changing your default.",
+      "pickReason": "AI-eng was due after Java and teaching picks; chose a concrete, primary-source piece near the short end, since longer reads have felt long.",
+      "createdAt": "2026-12-23T10:35:00Z"
     }
   ],
-  "updatedAt": "2026-12-22T10:20:43Z"
+  "updatedAt": "2026-12-23T10:35:00Z"
 }
