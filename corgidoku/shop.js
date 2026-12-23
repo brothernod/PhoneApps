@@ -4,6 +4,7 @@
 import { OUTFIT } from './art.js';
 import { PAWS, EDGES, MOTIONS, pawArt, motionDelay } from './pawart.js';
 import { SCENE_ART } from './scenes.js';
+import { pounceBonus } from './pounce.js';
 
 // ---------- catalog ----------
 // slot: head | neck | face. art: an SVG fragment in Cheddar's 200x200 space (see OUTFIT in art.js).
@@ -575,13 +576,16 @@ export const bonusOpen = (db, climb) => { const p = BONUS[climb] && db.progress?
 // Pay a just-solved puzzle: the best result pays once. db.paid[pid] holds the coins already paid for it,
 // so a solve pays max(0, new - paid): the same result pays 0, a better one the gap, a worse one 0.
 // Returns { coins, weekly, summit, full, pct, mistakes, prev } (prev = coins paid before this solve).
-export function payout(db, pid, kid) {
+// pounced (v1.76) = the corgis a right Pounce found: 5% of the pay for each, on top, only on a board that has never
+// paid (pounce.js). It's out.pounce, and it isn't added to db.paid, so "+N for improving" works as before.
+export function payout(db, pid, kid, pounced = 0) {
   shopDefaults(db);
   const p = db.progress[pid];
   const out = { coins: 0, weekly: 0, summit: 0, full: 0, pct: 100, mistakes: 0, prev: 0 };
   if (!p?.solved) return out;
   const pay = payFor(pid, p, kid), prev = Number(db.paid[pid]) || 0;
   Object.assign(out, pay, { coins: Math.max(0, pay.coins - prev), prev });
+  if (pounced > 0 && db.paid[pid] == null) out.pounce = pounceBonus(pay.coins, pounced);
   if (pay.coins > prev) db.paid[pid] = pay.coins;
   // The summit bonus: once per player, ever, whatever the mistakes.
   const { pre, key, climb } = parse(pid);
@@ -590,7 +594,7 @@ export function payout(db, pid, kid) {
     const wk = isoWeek(p.solvedAt);
     if (!db.weeks[wk] && weekDays(db.progress, wk) >= RATES.weeklyDays) { db.weeks[wk] = 1; out.weekly = RATES.weekly; }
   }
-  db.coins += out.coins + out.weekly + out.summit;
+  db.coins += out.coins + out.weekly + out.summit + (out.pounce || 0);
   return out;
 }
 

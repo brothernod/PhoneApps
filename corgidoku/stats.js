@@ -107,6 +107,9 @@ export const fitOf = (worn = {}) => Object.fromEntries(FIT.filter((s) => worn[s]
 // st = the 3 laps' steps added up, and g.zoom = { tt (total, tenths), sp (each lap, tenths), sh (spin-outs;
 // m = sh), ns (the 3 sizes), bal (ballast tenths sat out, 0 when off), cu (v1.70: a catch-up, raced after its
 // own day; only set when true) }.
+// g.pounce (v1.76, Extreme) = { po, pch, pwa }: every Pounce on the way to this solve as [Maybes, corgis left, off by
+// (0 = right), seconds since the offer, game clock], how often the player let go early, and 1 if they had every
+// corgi marked and placed them one by one. Each is only written when there's something to say.
 export function solveEntry(g) {
   const ct = newCounts(g.ct), e = { id: g.pid, k: kindOfPid(g.pid, g.solvedAt), md: modeOfPid(g.pid) };
   const d = dateOf(g.pid); if (d) e.d = d;
@@ -120,6 +123,7 @@ export function solveEntry(g) {
   e.fit = fitOf(g.worn);
   e.v = g.v;
   if (g.flips != null) { e.fl = g.flips; if (g.flipsEst) e.fe = 1; }
+  if (g.pounce) { const { po, pch, pwa } = g.pounce; if (po?.length) e.po = po.map((x) => x.slice()); if (pch > 0) e.pch = pch; if (pwa) e.pwa = 1; }
   if (g.partial) e.ps = 1; // started before v1.53: the counters missed the moves made before the update
   if (g.zoom) { const z = g.zoom; e.tt = z.tt; e.sp = z.sp; e.sh = z.sh; e.m = z.sh; e.ns = z.ns; e.bal = z.bal || 0; if (z.cu) e.cu = 1; }
   return e;

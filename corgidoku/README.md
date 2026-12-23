@@ -32,6 +32,7 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `replay.js` | Zoomies race replays, open until Dec 30, 2026 (v1.74) |
 | `pictures.js` | Picture boards: dailies whose yards draw a picture (v1.75; see Picture boards) |
 | `twopaws.js` | The No corgi / Maybe switch and its 1-minute lesson (v1.72; see Paws) |
+| `pounce.js` | The Pounce (v1.76): how far off, the bonus, what Cheddar says, the Records math (pure functions; the screen part is in `app.js`; see The Pounce) |
 | `tricks.js` | Cheddar's tricks: the lessons page, Show it / Watch it, practice play, Skip and resume, More practice, coins (see Cheddar's tricks) |
 | `lessons.json` | Cheddar's tricks boards: 10 per lesson, boards 9–10 per track, spare pools, the Show it boards (fetched on launch, saved offline) |
 | `tools/lessons.mjs` | Builds `lessons.json` from fresh boards; `--sheet out.html` draws the contact sheet |
@@ -43,6 +44,7 @@ Cheddar's puzzle yard for Halina. A corgi take on Queens-style logic puzzles: on
 | `tools/zoom.pw.mjs` | Zoomies Week in the browser at 390×844 with the clock set to the event (same setup as `family.pw.mjs`, port 8792): the takeover and home card, a spin-out, the finish card, the Family card, results, prizes, ballast, midnight and the grace period (Halina's catch-ups, Jonathan's coins, the early final, an old board); writes the review mockups |
 | `tools/replay.test.mjs`, `tools/replay.pw.mjs` | Zoomies race replays (v1.74): the rules, and the browser at 390×844 (same setup as `zoom.pw.mjs`, port 8794) |
 | `tools/pictures.test.mjs`, `tools/pictures.pw.mjs` | Picture boards (v1.75): the boards, colors and names, solves left out of the stats; and the browser at 390×844 with the clock on Jan 1, 2027, compared word for word with v1.74 (starts its own server on port 8795) |
+| `tools/pounce.test.mjs`, `tools/pounce.pw.mjs` | The Pounce (v1.76): when it's offered on every shipped board and against a check written from SPEC (`--quick` samples), off, bonus, log and Records; and the browser at 390×844 (same setup as `coins.pw.mjs`): offer, hold, right, miss, closing the app, letting go, seven screen sizes |
 | `tools/coins.test.mjs` | Coin tuning (v1.51): every rate, the hold ramp, the mistake factor, kids' free mistakes, the summit bonus, pay-the-best-once, Restart Climb, the one-time top-up, the weekly 50 |
 | `tools/coins.pw.mjs` | Coin tuning in the browser at 390×844 (needs Playwright, Chrome and `python3 -m http.server 8765` in this folder): win-sheet math, Start over / Snack break / Undo keeping mistakes, the summit and raise parties, Restart Climb, a kid on Cozy |
 | `tools/stats.test.mjs` | Solve log tests: logged once, replays and Start over / Snack break don't log again, re-climbs log `rc`, the paw counts in a scripted play, backfill idempotent, the outfit snapshot |
@@ -161,6 +163,18 @@ Built from Halina's Hard field report (86 boards, all rated 2–5 out of 10, med
 | X4 | Score 12+ | Holds 101–120 (the summit), some Sundays |
 
 Only 9×9 and 10×10. Boards already in `puzzles-hard.json` are never reused. The daily file starts 2026-11-05, the day Halina started playing, so Past days reaches back to her first day. The kids don't see Extreme. The first time someone opens Extreme, a short sheet explains what-ifs. Field reports now end with `chains,depth`, so Extreme ratings can be matched against the chain score.
+
+## The Pounce (v1.76)
+
+Extreme dailies, past days, the Climb and Bonus Yards only. When only what-ifs are left **and** 3 or more Maybes are down, Cheddar glows and dares the player in his bubble. Hold him (or the bubble) for a second and he pounces on every Maybe at once, all or nothing.
+
+- **Only what-ifs left** (`onlyWhatIfs` in `engine.js`): from the confirmed corgis and red paws, levels 1–5 never place another corgi. The player's No corgi paws are left out on purpose: if they counted, the offer going away after a paw would say the paw was right. On the shipped boards this never happens on Cozy or Hard, and on Extreme always with 4 to 10 corgis left.
+- **Right** = every corgi still missing is marked Maybe and nothing else is. The board is solved, with fireworks. **Bonus:** 5% of the board's pay for each corgi pounced, after the mistake cut, at least 1 coin, only the first time the board pays. It isn't added to `db.paid`.
+- **A miss** costs what losing every treat would: the mistakes go up by the treats left (always 3 in Relaxed), the board empties, then the Snack break sheet. Every Maybe turns red, right ones too. Cheddar says how many it was off by, `max(left − right, Maybes − right)`, so one wrong, one short and one extra all read the same. He never says that there aren't enough Maybes.
+- **Saved first:** the result is worked out and saved when the hold completes, before anything moves, and the next 0.6 s looks the same either way. Closing the app can't dodge a quake.
+- **Letting go** early, or sliding off him, calls it off. So do a second finger and leaving the app. Reduce Motion: no shaking, flying or fireworks.
+- **The bubble takes turns:** other messages first, then the dare. A Sniff clue or a lesson card hides the offer; a red message goes on the next board tap.
+- **Stats** (progress, copied into the solve's log entry; not sent to the family board): `po` = one `[Maybes, corgis left, off by, seconds since the offer, game clock]` per pounce, `pch` = times let go early, `pwa: 1` = had every corgi marked during an offer but placed them one by one. `pof` (progress only) = when the offer came up. Records → Extreme → **Pounces** shows them once the board is solved.
 
 ## Players
 

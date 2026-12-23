@@ -108,7 +108,8 @@ const LOG = [
   const hard = await page.locator('#records').innerText();
   assert.match(hard, /0 Hard solves logged[\s\S]*starts with your next daily[\s\S]*Solve a daily[\s\S]*see your pace[\s\S]*Climb a hold[\s\S]*after your next solve/);
   await page.click('[data-rm="extreme"]');
-  assert.match(await card(page, 1).innerText(), /10×10[\s\S]*15:00[\s\S]*1 mistake/);
+  assert.match(await card(page, 1).innerText(), /Pounces/); // v1.76: Extreme has one more card, after the clean streak
+  assert.match(await card(page, 2).innerText(), /10×10[\s\S]*15:00[\s\S]*1 mistake/);
   await page.click('#records .back');
   await page.waitForSelector('#home.on');
   await ctx.close();

@@ -123,6 +123,7 @@
   .rlaps th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);text-align:right;padding:2px 6px}
   .rlaps td{text-align:right;padding:4px 6px;border-top:1px solid #F1E6F7}
   .rlaps th:first-child,.rlaps td:first-child{text-align:left}
+  .rlaps.pdepth{margin-bottom:10px}
   .rlaps sup{font-size:10px;color:var(--ink-soft)}
   .rlaps .ahead{color:#178A5E}.rlaps .behind{color:#C2336F}
   .rtiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -304,6 +305,39 @@
   @media (max-height:720px){.pswitch{--ph:84px;--pill:50px;--ps:104px;margin-top:8px}}
   @media (max-width:359px){.pswitch{--ps:92px}.pswitch .sw{gap:5px}.pswitch .pi{width:24px;height:24px}.pswitch b{font-size:14px}}
   @media (prefers-reduced-motion: reduce){.pswitch .sw.want{animation:none;box-shadow:inset 0 0 0 2.5px var(--purple)}}
+  /* v1.76, the Pounce (Extreme): Cheddar glows while he's daring you, a ring fills round him while he's petted, the
+     Maybes light up and the board trembles; a miss turns every Maybe red, then everything flies off (.zfly) */
+  .pglow{position:absolute;left:50%;top:calc(var(--ph) / 2 + 2px);width:calc(var(--ps) * .93);height:calc(var(--ps) * .93);transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;opacity:0;transition:opacity .3s}
+  .pglow::before{content:"";position:absolute;inset:-13%;border-radius:50%;background:radial-gradient(circle,rgba(255,190,40,.95) 38%,rgba(255,150,60,.55) 56%,rgba(255,95,168,0) 71%)}
+  .pglow svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+  .pglow circle{fill:none;stroke:rgba(255,255,255,.9);stroke-width:7}
+  .pglow .pring{stroke:#FF3F8E;stroke-width:8;stroke-linecap:round;stroke-dasharray:0 200;opacity:0}
+  .poffer .pglow{opacity:1}
+  .poffer .pglow::before{animation:pglow 1.5s ease-in-out infinite}
+  @keyframes pglow{0%,100%{transform:scale(.93);opacity:.75}50%{transform:scale(1.06);opacity:1}}
+  .pglow circle:first-child{opacity:0;transition:opacity .15s}
+  .phold .pglow circle{opacity:1}
+  .phold .pring{animation:pring var(--hold,1s) linear both}
+  @keyframes pring{0%{stroke-dasharray:0 200}100%{stroke-dasharray:100 200}}
+  .poffer .pched,.poffer~.bubble>#msg[data-po]{touch-action:none;-webkit-touch-callout:none;cursor:pointer}
+  .pswitch .pched{z-index:2}.pswitch .sw .pi,.pswitch .sw b{position:relative;z-index:1} /* the names stay on top of the glow */
+  .poffer .pched svg{animation:pwig 2.6s ease-in-out infinite!important}
+  .phold .pched svg{animation:pscrunch .16s ease-in-out infinite!important}
+  @keyframes pwig{0%,72%,100%{transform:translate(-50%,-50%)}78%{transform:translate(-50%,-53%) rotate(-5deg)}85%{transform:translate(-50%,-53%) rotate(5deg)}92%{transform:translate(-50%,-51%) rotate(-3deg)}}
+  @keyframes pscrunch{0%,100%{transform:translate(-50%,-49%) scale(1.02,.98) rotate(-1.2deg)}50%{transform:translate(-50%,-49%) scale(1.02,.98) rotate(1.2deg)}}
+  .cell.plit::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.45);box-shadow:inset 0 0 0 3px #FFB21E;animation:plit .5s ease-in-out infinite alternate}
+  @keyframes plit{to{opacity:.45}}
+  .cell.pred::after{content:"";position:absolute;inset:0;background:rgba(224,24,72,.62);box-shadow:inset 0 0 0 3px #C2124A;animation:pred .18s ease-out}
+  @keyframes pred{0%{opacity:0}100%{opacity:1}}
+  #bframe.ptremble{animation:ptremble .13s linear infinite}
+  #bframe.pbeat{animation:pbeat .11s linear infinite}
+  @keyframes ptremble{0%,100%{transform:none}25%{transform:translate(-1.2px,.6px)}75%{transform:translate(1.2px,-.6px)}}
+  @keyframes pbeat{0%,100%{transform:none}25%{transform:translate(-3px,1.4px) rotate(-.4deg)}75%{transform:translate(3px,-1.4px) rotate(.4deg)}}
+  .board.pfade .cell>*,.board.pfade .cell::after{opacity:0!important;transition:opacity .5s}
+  .pblock{position:fixed;inset:0;z-index:9;touch-action:none}
+  .pfw{position:fixed;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
+  html.hid .pglow::before,html.hid .pched svg{animation-play-state:paused!important}
+  @media (prefers-reduced-motion: reduce){.poffer .pglow::before,.poffer .pched svg,.phold .pched svg,.cell.plit::after,.cell.pred::after,#bframe.ptremble,#bframe.pbeat{animation:none!important}}
   .pslot .psw{position:relative}
   .bubble{margin-top:8px!important}
   .cell.nope svg.paw{fill:#E0306A;opacity:.85}
@@ -348,6 +382,11 @@
   .bubble.talk .lcard::before{top:-11px;border-bottom-color:var(--purple)}
   .bubble.talk~.tools{margin-top:8px}
   @media (max-height:720px){.bubble.talk{min-height:36px}.bubble.talk>p{padding:7px 14px}.bubble.talk~.tools{margin-top:6px}}
+  /* v1.76: the Pounce's lines never move the buttons: two lines (three for the very first dare) fit the row as it is */
+  .bubble.talk>p.po{text-wrap:balance;line-height:1.25;padding:8px 14px;margin-bottom:-8px}
+  .bubble.talk>p.pfirst{font-size:13px;line-height:1.22;padding:6px 14px}
+  @media (max-height:720px){.bubble.talk>p.po{font-size:13px;line-height:1.18;padding:4px 12px}.bubble.talk>p.pfirst{font-size:12px}}
+  @media (max-width:359px){.bubble.talk>p.po{font-size:12.5px}.bubble.talk>p.pfirst{font-size:11px;line-height:1.15;padding:3px 6px}}
   .pwrow{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;margin-top:8px;border-radius:16px;background:#FBF3FF;font-weight:700;font-size:14.5px;line-height:1.3}
   .pwrow b{display:block;font-size:16px;font-weight:900}
   #play>*{flex-shrink:0} /* a long Sniff answer scrolls the screen instead of squashing the board */
@@ -434,7 +473,7 @@
   .row .pill.gear{flex:none;width:56px;font-size:22px}
   .earn{margin:10px 0 4px;padding:10px;border-radius:16px;background:#FFF5D6;color:#8A5A00;font-weight:900;font-size:20px}
   .earn span{display:block;font-size:14px;font-weight:800;margin-top:2px}
-  .earn .pl{display:block;font-style:normal}
+  .earn .pl{display:block;padding:0;border-radius:0;background:none;font:inherit;font-style:normal} /* v1.76: not the player buttons' .pl */
   .cpreview{width:150px;margin:6px 0 4px}
   .ctabs{display:flex;gap:4px;background:rgba(255,255,255,.75);border-radius:999px;padding:4px;width:100%;max-width:440px;box-shadow:0 2px 8px rgba(155,107,255,.15)}
   .ctab{flex:1;padding:8px 0;border-radius:999px;font-weight:900;font-size:13px;color:var(--ink-soft)}
