@@ -1,4 +1,4 @@
-import { decodeRegions, decodeSolution, transformBoard, sniff, rng, grade } from './engine.js';
+import { decodeRegions, decodeSolution, transformBoard, sniff, rng, grade, onlyWhatIfs } from './engine.js';
 import { logDefaults, backfillLog, fillLog, logSolve, newCounts, pawDiff, tapOffGrace, notePaws, undoPaws, fitOf } from './stats.js';
 import { cheddarHead, cheddarLoaf, partyHat, paw, treat, artDefs, coinIcon, closetIcon, sniffIcon, still, kartSvg } from './art.js';
 import { ITEMS, SLOTS, item, outfit, colorsOf, baseId, ownsLine, priceFor, shopDefaults, payout, backPay, topUp, payFor, holdPay, summitBonus, CLIMB_HOLDS, buy, SCENES, FRAMES, CLIMBS, scene, frame, earnable, unlockAt, milestones, syncUnlocks, resetClimb, weekPlan, raiseReplay, PAW_TIERS, PAW_STARTERS, PAW_NAMES, pawColors, ownsPaw, ownsEdge, ownsMotion, setPaw, setEdge, setMotion, resetPaws, EDGE_IDS, MOTION_IDS, BONUS, bonusOpen, sniffPrice, paySniff, WILD, WILD_TIERS, WILD_CLEAN, wildTier, wildDates, wildOn, wildOver, wildOpen, wildCount,
@@ -12,11 +12,12 @@ import { pawSwitch, pickHalf, initTwoPaws, openPaws, pawsOffer, pawsOfferText, p
 import { PAWS, EDGES, MOTIONS, pawSvg, shadowSvg, pawSwatch, pawArt, pawDefs, pawCss, motionDelay } from './pawart.js';
 import { winStats, weekStats, winText, weekText, drawWinCard, drawWeekCard } from './share.js';
 import { PICS } from './pictures.js';
+import { POUNCE, POUNCE_SAY, pounceBoard, pounceCheck, pounceDare, pounceRight, pounceMiss } from './pounce.js';
 import { initTricks, loadLessons, openLesson, renderTricks, trickOffer, snoozeTrick, trickDone, offerText, linkName, migrateLessons } from './tricks.js';
 
 // ---------- constants ----------
 const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-const VERSION = '1.75'; // bump with CACHE in sw.js on every release
+const VERSION = '1.76'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 const FAMILY_API = 'https://corgidoku-board.brothernod.workers.dev';
@@ -290,7 +291,7 @@ function specialBanner(iso) {
 
 // ---------- helpers ----------
 const $ = (id) => document.getElementById(id);
-const show = (id) => { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); document.body.dataset.screen = id; };
+const show = (id) => { if (id !== 'play') pounceEnd(); document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); document.body.dataset.screen = id; };
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- scenes & frames ----------
@@ -1282,6 +1283,15 @@ function renderRecords(md) {
     }
   }
   climbCard += '</div>';
+  // The Pounce (v1.76, Extreme only)
+  const pc = r.pounce, secs = (x) => (x == null ? '–' : x < 60 ? `${one(x)} s` : clock(x));
+  const pounceCard = md !== 'extreme' ? '' : `<div class="rcard" id="rpounce"><h4>🐾 Pounces</h4>${pc ? `
+    <div class="rpair"><div><b>${pc.deepest || '–'}</b><span>Deepest right</span></div><div><b>${pc.run}</b><span>Right in a row</span></div><div><b>${pc.best}</b><span>Best run</span></div></div>
+    ${pc.depth.length ? `<table class="rlaps pdepth"><tr><th>Maybes</th><th>Right</th><th>Wrong</th></tr>${pc.depth.map((d) => `<tr><td>${d.c}</td><td class="${d.right ? 'ahead' : ''}">${d.right || '–'}</td><td class="${d.wrong ? 'behind' : ''}">${d.wrong || '–'}</td></tr>`).join('')}</table>` : ''}
+    <div class="rtiles"><div><b>${secs(pc.quick)}</b><span>Nerve: quickest right one</span></div><div><b>${secs(pc.usual)}</b><span>Nerve: usually</span></div>
+      <div><b>${pc.close}</b><span>So close: 1 off</span></div><div><b>${pc.walked}</b><span>Walked away with it</span></div></div>
+    <small>Nerve is the time from Cheddar's offer to your pounce. Walked away = you had every corgi marked and placed them one by one. A board counts once it's solved.</small>`
+    : '<p class="rnone">When only what-ifs are left and you have 3 or more Maybes down, Cheddar dares you. Hold to pet him and he pounces on all of them.</p>'}</div>`;
   // Play style (unranked)
   const s = r.play, acc = (a) => (a.solves ? pct(a.pct) : '–');
   const tiles = [['Taps per corgi', one(s.tapsPerCorgi)], ['No corgi paws per corgi', one(s.pawsPerCorgi)],
@@ -1294,7 +1304,7 @@ function renderRecords(md) {
   $('records').innerHTML = `<div class="bar"><button class="back">‹</button><h2>🏆 Records</h2><span class="ghost"></span></div>${famSwitch('me')}
     <div class="rhero">${cheddarHead(headLook())}<div><b>${esc(nm())}</b><span>${r.total} ${MODES[md].label.split(' ')[1]} solve${r.total === 1 ? '' : 's'} logged</span></div></div>
     <div class="modes${ms.length > 2 ? ' three' : ''} rmodes">${tabs}</div>
-    ${timed ? streakCard + fastCard + paceCard + climbCard + styleCard : streakCard + climbCard}`;
+    ${timed ? streakCard + pounceCard + fastCard + paceCard + climbCard + styleCard : streakCard + climbCard}`;
   $('records').querySelector('.back').onclick = renderHome;
   $('records').querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { renderRecords(b.dataset.rm); $('records').scrollTop = 0; }));
   wireSwitch();
@@ -1829,6 +1839,7 @@ function play(pid, opts = {}) {
     if (!['open', 'catch', 'resume'].includes(st)) return zoomLockedSheet(pid, st);
   }
   db.settings.pawColor = 0; save();
+  pounceEnd();
   const P = load(pid);
   // A replay of a Zoomies run, or of one of its laps (v1.74): its own saved progress (db.zrep), never the race's.
   const rp = opts.replay ? { key: replayKey(pid, opts.only ?? null), only: opts.only ?? null } : null;
@@ -1849,6 +1860,9 @@ function play(pid, opts = {}) {
     // logged. ps = progress from before v1.53, so the counters missed the moves made before the update.
     ct: newCounts(saved?.ct),
     lg: saved?.lg ? 1 : 0,
+    // The Pounce (v1.76): po = every pounce so far, pch = let go early, pwa = had them all marked, pof = [confirmed
+    // marks, game clock] when the offer on screen first came up. pn = what's going on right now (never saved).
+    po: Array.isArray(saved?.po) ? saved.po : [], pch: saved?.pch | 0, pwa: saved?.pwa ? 1 : 0, pof: Array.isArray(saved?.pof) ? saved.pof : null, pn: {},
     ps: saved?.ps || (saved && !saved.ct && !saved.lg && !saved.solved && (saved.elapsed > 0 || /[^0]/.test(String(saved.cells || '')))) ? 1 : 0,
     rating: saved?.rating,
     solvedAt: saved?.solvedAt,
@@ -1893,6 +1907,7 @@ function play(pid, opts = {}) {
   $('undo').onclick = undo;
   // Tapping Cheddar or his bubble also puts a Sniff clue away.
   $('play').querySelector('.bubble').onclick = $('play').querySelector('.pched').onclick = () => { if (sniffShown()) dismissSniff(); };
+  if (pounceBoard(pid)) pounceInput();
   // Tap a paw to mark with it; double-tap it to clear its marks.
   let lastSw = { k: -1, t: 0 };
   document.querySelectorAll('#swatches .sw').forEach((b) => (b.onclick = () => {
@@ -1949,6 +1964,7 @@ function hideTrickCard(snooze, id = G?.offer) {
   if (!$('lcard')) return;
   $('lcard').remove();
   $('play').querySelector('.bubble')?.classList.remove('offer');
+  pounceShow();
   if (snooze && id != null) id === 'paws' ? pawsAsked() : snoozeTrick(id);
   if (G) G.offer = null;
 }
@@ -2028,6 +2044,7 @@ function drawBoard() {
     if (isPaw(v) && PAWS[db.paws[slotOf(v)]]?.anim) fresh = true;
   }
   if (fresh) syncPaws($('play'));
+  pounceShow();
 }
 // Animated paws all beat on one shared clock: every paw animation starts at time 0 of the page's
 // timeline, and the motion pattern's per-cell delay (--pd) does the rest. Run after new paws appear,
@@ -2037,10 +2054,10 @@ function syncPaws(root) {
   try { for (const a of root.getAnimations({ subtree: true })) if (a.startTime !== 0 && a.effect?.target?.closest?.('.pw')) a.startTime = 0; } catch {}
 }
 
-function drawTreats(justLost = false) {
+function drawTreats(justLost = false, left = G.treats) {
   if (G.zoom) return drawLaps(); // a run has one treat: a wrong corgi is a spin-out
-  $('treats').innerHTML = db.settings.relaxed ? '<span>🌈 Relaxed</span>' : [0, 1, 2].map((i) => treat(i < G.treats)).join('');
-  if (justLost) $('treats').children[G.treats]?.classList.add('lost');
+  $('treats').innerHTML = db.settings.relaxed ? '<span>🌈 Relaxed</span>' : [0, 1, 2].map((i) => treat(i < left)).join('');
+  if (justLost) $('treats').children[left]?.classList.add('lost');
 }
 
 function drawClock() { $('clock').textContent = db.settings.timer || G.zoom ? '⏱ ' + clock(G.solved ? G.best : G.elapsed) : ''; } // a race always shows its clock
@@ -2269,9 +2286,13 @@ function spinFly() {
   if (!board) return;
   board.querySelector('.wrong')?.classList.remove('wrong');
   if (!$('zbang')) fr?.insertAdjacentHTML('beforeend', '<div class="zsplit zbang" id="zbang"><b>💥 Spin-out!</b><small>Hold on…</small></div>');
-  const clear = (c) => { c.innerHTML = ''; c.dataset.v = ''; c.classList.remove('nope', 'glow'); };
-  if (reduceMotion()) { [...board.children].forEach(clear); board.classList.add('zdim'); return; }
+  if (reduceMotion()) { [...board.children].forEach(emptyCell); board.classList.add('zdim'); return; }
   fr?.classList.add('zshake');
+  flyOff(board);
+}
+// Everything on the board flies off the screen, each piece within `late` seconds (a spin-out, and a missed Pounce).
+const emptyCell = (c) => { c.innerHTML = ''; c.dataset.v = ''; c.classList.remove('nope', 'glow', 'pred'); };
+function flyOff(board, late = 1.5) {
   const R = board.getBoundingClientRect(), cx = R.left + R.width / 2, cy = R.top + R.height / 2;
   const layer = document.createElement('div');
   layer.className = 'zfly';
@@ -2281,9 +2302,9 @@ function spinFly() {
     const f = document.createElement('div');
     f.className = `zf${c.classList.contains('nope') ? ' nope' : ''}`;
     f.innerHTML = c.innerHTML;
-    f.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d - 140).toFixed(0)}px;--r:${(Math.random() > 0.5 ? 1 : -1) * (360 + Math.random() * 540)}deg;--t:${(0.9 + Math.random() * 0.5).toFixed(2)}s;animation-delay:${(Math.random() * 1.5).toFixed(2)}s`;
+    f.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d - 140).toFixed(0)}px;--r:${(Math.random() > 0.5 ? 1 : -1) * (360 + Math.random() * 540)}deg;--t:${(0.9 + Math.random() * 0.5).toFixed(2)}s;animation-delay:${(Math.random() * late).toFixed(2)}s`;
     layer.appendChild(f);
-    clear(c);
+    emptyCell(c);
   }
   document.body.appendChild(layer);
   setTimeout(() => layer.remove(), 3600);
@@ -2402,7 +2423,7 @@ function shareSheet(title, build, text, name) {
 function persist() {
   if (G.zoom?.closed) return; // a run that closed at 3 am stays as it was
   const Z = G.zoom;
-  const p = { cells: G.cells.join(''), treats: G.treats, elapsed: Math.round(G.elapsed), solved: G.solved, best: G.best, mistakes: G.mistakes, hints: G.hints, rating: G.rating, solvedAt: G.solvedAt, ct: G.ct, ...(G.lg ? { lg: 1 } : {}), ...(G.ps ? { ps: 1 } : {}), ...(G.sn ? { sn: G.sn } : {}), ...(G.kind === 'b' ? { bk: G.r } : {}), ...(G.wild ? { wm: G.wild.cur, wl: Math.round(G.wild.left * 10) / 10, fl: G.wild.flips, ...(G.wild.fe ? { fe: 1 } : {}) } : {}),
+  const p = { cells: G.cells.join(''), treats: G.treats, elapsed: Math.round(G.elapsed), solved: G.solved, best: G.best, mistakes: G.mistakes, hints: G.hints, rating: G.rating, solvedAt: G.solvedAt, ct: G.ct, ...(G.lg ? { lg: 1 } : {}), ...(G.ps ? { ps: 1 } : {}), ...(G.sn ? { sn: G.sn } : {}), ...(G.kind === 'b' ? { bk: G.r } : {}), ...(G.po.length ? { po: G.po } : {}), ...(G.pch ? { pch: G.pch } : {}), ...(G.pwa ? { pwa: 1 } : {}), ...(G.pof ? { pof: G.pof } : {}), ...(G.wild ? { wm: G.wild.cur, wl: Math.round(G.wild.left * 10) / 10, fl: G.wild.flips, ...(G.wild.fe ? { fe: 1 } : {}) } : {}),
     // Zoomies run: time in tenths, lap, splits, spin-outs, turn and shift, ballast, what's left of a fade-in or a spin-out, start time.
     ...(Z ? { ze: Math.round(G.elapsed * 10), zl: Z.lap, zsp: Z.splits, zsh: Z.sh, zt: Z.turn, zf: Z.shift, zb: Z.bal, zbw: Math.round(Z.bw * 10) / 10, zw: Math.round(Z.wait * 10) / 10, zst: Z.started, ...(Z.late ? { zlt: 1 } : {}) } : {}) };
   if (!Z?.rep) db.progress[G.pid] = p;
@@ -2455,6 +2476,8 @@ function attachInput(board) {
   board.onpointerdown = (e) => {
     if ($('lcard')) hideTrickCard(true); // playing on counts as "Not now"
     if (G.solved || wLock() || zLock()) { start = null; return; }
+    if (G.pn.over) { G.pn.over = false; drawTreats(); startClock(); } // the Snack break sheet after a missed Pounce was tapped away
+    if ($('msg').classList.contains('alert') && pounceOffer()) say(''); // a red message makes room for the waiting offer
     start = cellAt(e); dragging = false; painted = new Set(); down = { x: e.clientX, y: e.clientY };
     board.setPointerCapture(e.pointerId);
   };
@@ -2563,13 +2586,179 @@ function placeCorgi(i) {
   else say('');
 }
 
-function outOfTreats() {
+function outOfTreats(off = 0) { // off = how far off a missed Pounce was (the board is already empty and saved then)
   stopClock(); stopWild();
   sheet(`<div style="width:120px;margin:0 auto">${cheddarLoaf(dressed())}</div><h3>Snack break!</h3>
-    <p>Cheddar ate all the treats. Want to try this puzzle again from the start?</p>
+    <p>${off ? `${off === 1 ? 'So close: 1 off.' : `${off} off.`} Everything went flying${db.settings.relaxed ? '' : ', and Cheddar ate all the treats he found in the mess'}.` : 'Cheddar ate all the treats.'} Want to try this puzzle again from the start?</p>
     <button class="cta" id="again">Try again</button><button class="cta alt" id="home2">Home</button>`);
-  $('again').onclick = () => { closeSheet(); G.cells.fill(EMPTY); G.treats = 3; G.history = []; wildReset(); persist(); plumPaws(); drawBoard(); drawTreats(); say('Fresh start! You\'ve got this.'); startClock(); startWild(); };
+  $('again').onclick = () => { closeSheet(); G.pn.over = false; G.cells.fill(EMPTY); G.treats = 3; G.history = []; wildReset(); persist(); plumPaws(); drawBoard(); drawTreats(); say('Fresh start! You\'ve got this.'); startClock(); startWild(); };
   $('home2').onclick = () => { closeSheet(); G.treats = 3; G.cells.fill(EMPTY); wildReset(); persist(); G.wild ? renderWild() : renderHome(); };
+}
+
+// ---------- the Pounce (v1.76, pounce.js) ----------
+// Extreme only: when only what-ifs are left and 3 or more Maybes are down, Cheddar glows and dares the player in
+// his bubble. He and the dare are the button: hold for a second, and every Maybe is played at once, all or nothing.
+// The offer depends on the corgis and red paws only (engine.js onlyWhatIfs), so it's worked out when those change.
+let pnMemo = { key: '', only: false };
+function pounceOffer() { // { maybes, corgis, k } while he's offering, else null
+  if (!G || G.solved || G.wild || G.zoom || isKid() || !pounceBoard(G.pid)) return null;
+  const maybes = [], corgis = [], out = [];
+  G.cells.forEach((v, i) => { if (v >= MAYBE) maybes.push(i); else if (v === CORGI) corgis.push(i); else if (v === NOPE) out.push(i); });
+  const k = corgis.length + out.length;
+  if (G.pof && k < G.pof[0]) G.pof = null; // the board was started over
+  if (maybes.length < POUNCE.min) return null;
+  const key = `${G.pid}|${corgis}|${out}`;
+  if (pnMemo.key !== key) pnMemo = { key, only: onlyWhatIfs(G.n, G.reg, { corgis, out }) };
+  return pnMemo.only ? { maybes, corgis, k } : null;
+}
+// Draws the offer as things stand. Everything else Cheddar has to say goes first: the dare only fills an empty
+// bubble, and it's gone altogether while a Sniff clue or a lesson card is up.
+function pounceShow() {
+  const m = $('msg'), sw = $('swatches');
+  if (!m || !sw || !G || G.pn.held || G.pn.busy) return;
+  const o = pounceOffer(), live = !!o && !$('lcard') && !sniffShown();
+  G.pn.live = live;
+  sw.classList.toggle('poffer', live);
+  const dog = sw.querySelector('.pched');
+  if (live) { dog.setAttribute('role', 'button'); dog.setAttribute('aria-label', 'Hold to pounce on every Maybe'); }
+  else { dog.removeAttribute('role'); dog.removeAttribute('aria-label'); }
+  if (live) {
+    if (!G.pof || G.pof[0] !== o.k) G.pof = [o.k, Math.round(G.elapsed)];
+    if (!pounceCheck(G.n, G.sol, o.maybes, o.corgis).off) G.pwa = 1; // had them all; it only counts if they never pounce
+  }
+  if (m.textContent && !m.dataset.po) return; // someone else is talking
+  if (!live) { if (m.dataset.po) { m.textContent = ''; delete m.dataset.po; m.classList.remove('po', 'pfirst'); } return; }
+  if (!db.seenPounce) { db.seenPounce = 1; G.pn.first = true; save(); }
+  m.textContent = pounceDare(o.maybes.length, G.pn.first);
+  m.dataset.po = '1'; m.classList.remove('alert', 'long'); m.classList.add('po'); m.classList.toggle('pfirst', !!G.pn.first);
+}
+const pounceSay = (text, alert = false, sticky = false) => { say(text, alert, sticky); $('msg')?.classList.add('po'); };
+
+// Hold Cheddar (or his dare). Letting go, sliding off him, a second finger or leaving the app calls it off.
+function pounceInput() {
+  const sw = $('swatches'), dog = sw.querySelector('.pched'), bub = $('play').querySelector('.bubble');
+  sw.insertAdjacentHTML('afterbegin', '<div class="pglow" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="55"/><circle class="pring" cx="60" cy="60" r="55" pathLength="100"/></svg></div>');
+  for (const el of [dog, bub]) {
+    el.addEventListener('pointerdown', (e) => { if (el === dog || e.target.closest('#msg[data-po]')) pounceHold(e, el); });
+    el.addEventListener('pointermove', (e) => {
+      const h = G?.pn.held;
+      if (h?.id !== e.pointerId) return;
+      const r = h.box, slack = 14;
+      if (e.clientX < r.left - slack || e.clientX > r.right + slack || e.clientY < r.top - slack || e.clientY > r.bottom + slack) pounceLetGo('slide');
+    });
+    el.addEventListener('pointerup', (e) => { if (G?.pn.held?.id === e.pointerId) pounceLetGo('up'); });
+    el.addEventListener('pointercancel', (e) => { if (G?.pn.held?.id === e.pointerId) pounceLetGo('quiet'); });
+    el.addEventListener('contextmenu', (e) => { if (G?.pn.live || G?.pn.busy) e.preventDefault(); });
+  }
+}
+const pounceSecond = () => pounceLetGo('quiet'); // another finger came down
+function pounceHold(e, el) {
+  const P = G?.pn;
+  if (!P?.live || P.held || P.busy || !e.isPrimary || e.button > 0) return;
+  P.held = { id: e.pointerId, t: performance.now(), box: (el.id || el.classList.contains('pched') ? el : $('msg')).getBoundingClientRect(), timer: setTimeout(pounceGo, POUNCE.hold) };
+  try { el.setPointerCapture(e.pointerId); } catch {}
+  document.addEventListener('pointerdown', pounceSecond, true);
+  $('swatches').style.setProperty('--hold', `${POUNCE.hold}ms`);
+  $('swatches').classList.add('phold');
+  $('bframe').classList.add('ptremble');
+  G.cells.forEach((v, i) => { if (v >= MAYBE) $('board').children[i].classList.add('plit'); });
+  if (navigator.vibrate) navigator.vibrate([15, 180, 15, 160, 20, 130, 25, 100, 30]);
+  pounceSay(POUNCE_SAY.hold, false, true);
+}
+// how: 'up' (let go), 'slide' (off his face) or 'quiet' (interrupted: nobody chickened out)
+function pounceLetGo(how) {
+  const h = G?.pn?.held;
+  if (!h) return;
+  const dt = performance.now() - h.t;
+  clearTimeout(h.timer);
+  if (how === 'up' && dt >= POUNCE.hold) return pounceGo(); // the timer was a hair late
+  G.pn.held = null;
+  document.removeEventListener('pointerdown', pounceSecond, true);
+  $('swatches')?.classList.remove('phold');
+  $('bframe')?.classList.remove('ptremble');
+  document.querySelectorAll('.cell.plit').forEach((c) => c.classList.remove('plit'));
+  if (navigator.vibrate) navigator.vibrate(0);
+  if (how === 'quiet') return say('');
+  if (dt < POUNCE.tap) return how === 'up' ? pounceSay(POUNCE_SAY.tap) : say('');
+  G.pch++; G.pn.first = false; persist(); // (the first dare explains itself until it's been tried)
+  pounceSay(POUNCE_SAY.letGo);
+}
+// The hold is done. The result is worked out and saved right here, before anything moves, so closing the app can't
+// dodge a quake; then the screen catches up: one beat that looks the same either way, and the news.
+const POUNCE_T = { beat: 600, red: 1150, quake: 1900, fade: 600 };
+let pnTimers = [];
+const pounceIn = (ms, fn) => { const g = G; pnTimers.push(setTimeout(() => { if (G === g && $('play').classList.contains('on')) fn(); }, ms)); };
+function pounceGo() {
+  const P = G.pn, o = pounceOffer();
+  if (!P.held || !o) return pounceLetGo('quiet');
+  clearTimeout(P.held.timer);
+  P.held = null; P.live = false; P.busy = true;
+  document.removeEventListener('pointerdown', pounceSecond, true);
+  document.body.insertAdjacentHTML('beforeend', '<div class="pblock" id="pblock"></div>'); // no taps until it's over
+  $('bframe').classList.add('pbeat');
+  const { c, left, off } = pounceCheck(G.n, G.sol, o.maybes, o.corgis);
+  if (tick) clearInterval(tick);
+  tick = null;
+  if (!G.lg) G.po.push([c, left, off, Math.max(0, Math.round(G.elapsed) - (G.pof?.[1] ?? G.elapsed)), Math.round(G.elapsed)]);
+  G.history = []; G.recent = {}; G.pof = null; G.pwa = 0;
+  lastTap = { i: -1, t: 0, x: 0, y: 0 };
+  if (!off) {
+    for (const i of o.maybes) G.cells[i] = CORGI;
+    G.ct.cp += left; P.deep = left;
+    const won = winSave(left);
+    return pounceIn(POUNCE_T.beat, () => {
+      pounceCalm();
+      if (!reduceMotion()) {
+        document.body.insertAdjacentHTML('beforeend', '<canvas class="pfw" id="pfw"></canvas>');
+        P.stop = fireworks($('pfw'));
+        pnTimers.push(setTimeout(pounceDark, 14000));
+      }
+      if (navigator.vibrate) navigator.vibrate([40, 40, 40, 40, 160]);
+      winShow(won);
+    });
+  }
+  // A miss costs what losing every treat would: 3 mistakes on a clean board (and always in Relaxed).
+  const lost = db.settings.relaxed ? 3 : Math.max(1, G.treats);
+  G.mistakes += lost; G.treats = 3; G.cells = new Array(G.n * G.n).fill(EMPTY);
+  persist();
+  pounceIn(POUNCE_T.beat, () => pounceQuake(o.maybes, off, lost));
+}
+// Every Maybe turns red at once, right ones too, so nothing says which were wrong; then everything goes flying.
+function pounceQuake(maybes, off, lost) {
+  const board = $('board'), fr = $('bframe'), still = reduceMotion();
+  fr.classList.remove('ptremble', 'pbeat');
+  $('swatches').classList.remove('phold', 'poffer');
+  for (const i of maybes) { board.children[i].classList.remove('plit'); board.children[i].classList.add('pred'); }
+  pounceSay(pounceMiss(off), true, true);
+  if (navigator.vibrate) navigator.vibrate(120);
+  if (!db.settings.relaxed) for (let k = 0; k < lost; k++) pounceIn(150 + k * 260, () => drawTreats(true, lost - 1 - k));
+  pounceIn(POUNCE_T.red, () => {
+    if (still) board.classList.add('pfade');
+    else { fr.classList.add('zshake'); flyOff(board, 0.6); if (navigator.vibrate) navigator.vibrate([200, 60, 200, 60, 300]); }
+  });
+  pounceIn(POUNCE_T.red + (still ? POUNCE_T.fade : POUNCE_T.quake), () => {
+    [...board.children].forEach(emptyCell);
+    pounceCalm();
+    G.pn = { over: true };
+    drawBoard();
+    outOfTreats(off);
+  });
+}
+// The screen back to normal after a hold, a beat or a quake.
+function pounceCalm() {
+  $('pblock')?.remove();
+  $('bframe')?.classList.remove('ptremble', 'pbeat', 'zshake');
+  $('board')?.classList.remove('pfade');
+  $('swatches')?.classList.remove('phold', 'poffer');
+  document.querySelectorAll('.cell.plit,.cell.pred').forEach((c) => c.classList.remove('plit', 'pred'));
+}
+function pounceDark() { G?.pn?.stop?.(); if (G?.pn) G.pn.stop = null; $('pfw')?.remove(); }
+// Leaving the board (or opening another): nothing of a pounce stays behind. Its result is already saved.
+function pounceEnd() {
+  if (!G) return;
+  if (G.pn?.held) pounceLetGo('quiet');
+  pnTimers.forEach(clearTimeout); pnTimers = [];
+  pounceDark(); pounceCalm();
 }
 
 // ---------- Sniff (hints) ----------
@@ -2741,19 +2930,27 @@ function hint() {
   spendSheet('look', look, go);
 }
 
-function win() {
+// pounced (v1.76) = the corgis a right Pounce found at once. It saves the solve first (winSave) and shows it a beat
+// later, so closing the app in between changes nothing.
+function win() { winShow(winSave()); }
+function winSave(pounced = 0) {
   // Before the solve is saved: were this mode's Bonus Yards already open? (bonusOpen reads progress.)
   const wasOpen = bonusUnlocked();
   G.solved = true;
   if (!G.solvedAt) G.solvedAt = todayISO();
   G.best = G.best ? Math.min(G.best, G.elapsed) : G.elapsed;
+  G.pof = null;
   logWin();
-  stopWild(); stopClock(); persist(); drawClock();
+  stopWild(); stopClock(); persist();
   setTimeout(famSync, 1500); // the family board (v1.59): send it once the party has started; queued if offline
   // The best result pays once (v1.51): a replay pays only if it beats what was paid before.
-  const earned = payout(db, G.pid, isKid());
+  const earned = payout(db, G.pid, isKid(), pounced);
   const got = syncUnlocks(db); // a milestone hold unlocks a scene, a summit also a frame
   save();
+  return { wasOpen, earned, got, pounced };
+}
+function winShow({ wasOpen, earned, got, pounced }) {
+  drawClock();
   // Clear paws so the finished board shows just the corgis.
   G.cells = G.cells.map((v) => (v === CORGI ? v : EMPTY)); drawBoard();
   if (G.wild) return wildWin(earned, got);
@@ -2761,7 +2958,7 @@ function win() {
   boardParty();
   celebrate();
   twinkle();
-  say(isKid() ? `You did it, ${nm()}! 🎉` : 'Every corgi is cozy! 🎉');
+  if (pounced) pounceSay(pounceRight(pounced)); else say(isKid() ? `You did it, ${nm()}! 🎉` : 'Every corgi is cozy! 🎉');
   const isClimb = G.kind === 'c', isBonus = G.kind === 'b', nextLvl = Number(G.key) + 1;
   const hasNext = isClimb && nextLvl <= PUZ.campaign.length;
   const opened = !wasOpen && bonusUnlocked(); // this was the summit: Bonus Yards just opened
@@ -2817,7 +3014,7 @@ function logWin() {
   const zoom = Z ? { tt: Math.round(G.elapsed * 10), sp: Z.splits.map((c, k) => c - (Z.splits[k - 1] || 0)), sh: Z.sh, ns: Z.laps.map((b) => b.n), bal: Z.bal, cu: Z.late } : null;
   const p = { lg: 0 };
   G.logged = logSolve(db, p, { pid: G.pid, solvedAt: G.solvedAt, at: new Date().toISOString(), n: G.n, st, elapsed: G.elapsed, mistakes: G.mistakes, hints: G.hints, ct: G.ct,
-    autoPaws: db.settings.autoPaws, relaxed: Z ? false : db.settings.relaxed, worn: db.worn, v: VERSION, flips: G.wild ? G.wild.flips : null, flipsEst: G.wild?.fe, partial: G.ps, zoom });
+    autoPaws: db.settings.autoPaws, relaxed: Z ? false : db.settings.relaxed, worn: db.worn, v: VERSION, flips: G.wild ? G.wild.flips : null, flipsEst: G.wild?.fe, partial: G.ps, zoom, pounce: { po: G.po, pch: G.pch, pwa: G.pwa } });
   G.lg = p.lg;
 }
 
@@ -2858,7 +3055,7 @@ function payMath(e, pid = G.pid) {
 function earnBlock(e) {
   const math = payMath(e);
   if (!e.coins && !e.weekly && !e.summit) return math ? `<div class="earn small" id="earn">${math}</div>` : '';
-  return `<div class="earn" id="earn">${coinIcon()} +${fmtN(e.coins + e.weekly + e.summit)} coins<span>${math}</span>${e.summit ? `<span>🏔️ Summit bonus +${fmtN(e.summit)}</span>` : ''}${e.weekly ? `<span>+${e.weekly} weekly bonus! 5 days this week 🌟</span>` : ''}</div>`;
+  return `<div class="earn" id="earn">${coinIcon()} +${fmtN(e.coins + e.weekly + e.summit + (e.pounce || 0))} coins<span>${math}</span>${e.pounce ? `<span id="pbonus">🐾 Pounce +${fmtN(e.pounce)} (${G.pn.deep} corgis × ${POUNCE.pct}%)</span>` : ''}${e.summit ? `<span>🏔️ Summit bonus +${fmtN(e.summit)}</span>` : ''}${e.weekly ? `<span>+${e.weekly} weekly bonus! 5 days this week 🌟</span>` : ''}</div>`;
 }
 
 // ---------- coin parties (v1.51) ----------
@@ -3374,11 +3571,13 @@ function say(text, alert = false, sticky = false, sniff = false) {
   if (!m) return;
   m.textContent = text;
   if (sniff && text) m.dataset.sn = '1'; else delete m.dataset.sn;
+  delete m.dataset.po; m.classList.remove('po', 'pfirst');
   m.classList.toggle('alert', alert);
   m.classList.toggle('long', text.length > 120);
   clearTimeout(msgTimer);
   // Alerts stay until the next message; friendly chatter fades.
-  if (text && !alert && !sticky) msgTimer = setTimeout(() => { if (m.textContent === text && !G?.solved) m.textContent = ''; }, 6000);
+  if (text && !alert && !sticky) msgTimer = setTimeout(() => { if (m.textContent === text && !G?.solved) { m.textContent = ''; pounceShow(); } }, 6000);
+  pounceShow(); // Cheddar's dare waits its turn, and comes back when the bubble is free (v1.76)
 }
 function sheet(html) { $('sheet').innerHTML = html; $('overlay').classList.add('on'); document.body.classList.add('sheeted'); }
 function closeSheet() { $('overlay').classList.remove('on', 'top'); document.body.classList.remove('sheeted'); requestAnimationFrame(() => syncPaws(document.querySelector('.screen.on'))); }
@@ -3403,6 +3602,7 @@ function help(pid) {
     <p>Tap a spot to mark it, tap again to take the mark off, and <b>double-tap</b> to place a corgi. Drag to mark lots of spots; start a drag on a paw to erase instead.</p>
     <p>You have two paws. <b>No corgi</b>: you're sure there isn't one here. <b>Maybe</b>: there might be, so try the idea out. Double-tap a paw under the board to clear all its marks.</p>
     <p>${isKid() ? 'Ready for more? Try <b>🌈 Cozy</b> on the home screen.' : mode() === 'extreme' ? '<b>⚡ Extreme</b> boards need a "what if": picture a corgi on a spot, follow the corgis it forces, and if a row, column or yard runs out of room, that spot is out. No guessing needed, just looking ahead.' : mode() === 'hard' ? 'Breezing through? Switch to <b>⚡ Extreme</b> on the home screen.' : 'Want more challenge? Switch to <b>🔥 Hard</b> or <b>⚡ Extreme</b> on the home screen.'}</p>
+    ${!isKid() && mode() === 'extreme' ? `<p><b>The Pounce:</b> when only what-ifs are left and 3 or more Maybes are down, Cheddar glows. Hold to pet him and he pounces on every Maybe at once. Find every corgi that's left and the board is done, with ${POUNCE.pct}% extra coins for each one. Miss anything and it all goes flying, like losing all 3 treats.</p>` : ''}
     <p>A wrong corgi costs a treat. Stuck? Tap <b>Sniff</b>: Cheddar shows where to look, and tap again for the answer. Tap <b>Undo</b> to put a clue away. Solving earns coins: higher Climb holds pay more${isKid() && mode() !== 'hard' ? '' : ', and each mistake costs a share of them'}.${mode() === 'hard' || mode() === 'extreme' ? ` In ${MODES[mode()].label} the where-to-look tap costs ${coin(mode() === 'hard' ? 5 : 10)} and the answer ${coin(mode() === 'hard' ? 20 : 40)} more (free on a puzzle you already solved).` : ''}</p>
     ${tour ? `<p>New here? <b>Cheddar's tour</b> walks you through the rules, your two paws and your first trick, with practice boards. About 10 minutes, and it pays ${coin(isKid() ? 50 : 25)}.</p>
     <button class="cta" id="g-tour">Take the tour 🎓</button>` : ''}
@@ -3899,8 +4099,9 @@ Promise.all([...Object.entries(MODES).map(([k, m]) => fetch(m.file).then((r) => 
   .catch(() => { $('home').innerHTML = '<p style="margin-top:40vh;font-weight:800">Cheddar couldn\'t find the puzzles. Check your connection and reopen.</p>'; });
 
 document.addEventListener('visibilitychange', () => {
-  document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden && G && !G.solved && $('play').classList.contains('on')) persist();
+  document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden) pounceLetGo('quiet'); if (document.hidden && G && !G.solved && $('play').classList.contains('on')) persist();
   if (!document.hidden) { unshift(); requestAnimationFrame(() => syncPaws(document.querySelector('.screen.on'))); famSync(); if ($('home').classList.contains('on')) zoomFetch(); } }); // v1.73: back on home, ask if the week just ended
+window.addEventListener('blur', () => pounceLetGo('quiet'));
 window.addEventListener('online', () => famSync());
 // The window itself never scrolls (only .screen does). iOS can still nudge it, after the keyboard
 // closes or when the app comes back, and every screen then sits too high. Put it back.

@@ -344,6 +344,22 @@ export function sniff(n, reg, sol, { corgis = [], out = [] } = {}) {
   return s || { type: 'reveal', cells: [todo[0]], level: 0, look: [todo[0]], area: [todo[0]] };
 }
 
+// Only what-ifs left (v1.76, the Pounce): from the confirmed corgis and the red paws alone, no trick below What if
+// (levels 1-5) ever places another corgi. The player's own No corgi paws are left out on purpose: if they counted,
+// the offer going away after a paw would tell the player that the paw was right.
+export function onlyWhatIfs(n, reg, { corgis = [], out = [] } = {}) {
+  const B = makeBoard(n, reg), cand = new Uint8Array(B.N).fill(1), placed = new Uint8Array(B.N);
+  for (const i of out) cand[i] = 0;
+  for (const i of corgis) applyStep(B, cand, placed, { type: 'place', cells: [i] });
+  if (corgis.length >= n) return false;
+  for (;;) {
+    const s = findStep(B, cand, placed, { maxLevel: 5 });
+    if (!s) return true;
+    if (s.type === 'place') return false;
+    applyStep(B, cand, placed, s);
+  }
+}
+
 export const gradeName = (lv) => (lv <= 2 ? 'easy' : lv <= 4 ? 'medium' : lv <= 5 ? 'hard' : 'extreme');
 
 // ---------- generator ----------

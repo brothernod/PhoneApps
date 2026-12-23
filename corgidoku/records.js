@@ -14,6 +14,7 @@
 //   - Fastest times are per board size within a mode.
 
 import { isPic } from './pictures.js';
+import { pounceStats } from './pounce.js';
 
 export const LAP = 5; // Climb laps: holds 5, 10, 15...
 export const CLIMB_OF = { chill: 'kc', cozy: 'c', hard: 'hc', extreme: 'xc' };
@@ -147,5 +148,6 @@ export function playStats(log, md) {
 // Everything the Records screen shows for one mode.
 export function recordsFor(log, md) {
   return { md, streak: streaks(log, md), fastest: fastest(log, md), pace: pace(log, md), climb: climbPasses(log, CLIMB_OF[md]), play: playStats(log, md),
+    pounce: md === 'extreme' ? pounceStats(ofMode(log, md)) : null, // v1.76
     total: ofMode(log, md).length };
 }
