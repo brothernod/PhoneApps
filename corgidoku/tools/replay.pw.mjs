@@ -10,6 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { testPage } from './page.mjs';
 import { startWorker } from './family-seed.mjs';
 import { transformBoard } from '../engine.js';
 
@@ -54,7 +55,7 @@ async function pause(page) { for (const room of [20, 250, 1000]) { const t = awa
 let tag = 0;
 async function open(store, at, { fam = null, offline = false, kid = false, height = 844 } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height }, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: 'America/New_York' });
-  await ctx.route('https://corgidoku-board.brothernod.workers.dev/**', (r) => { errors.push('reached the live board'); r.abort(); });
+  await testPage(ctx, errors);
   if (offline) await ctx.route(`${API}/**`, (r) => r.abort());
   await ctx.addInitScript(([s, f, k]) => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.clear(); for (const [a, b] of Object.entries(s)) localStorage.setItem(a, JSON.stringify(b)); if (f) localStorage.setItem('corgidoku:fam', JSON.stringify(f)); if (k) localStorage.setItem('corgidoku:player', 'holden'); }, [store, fam, kid]);
   const page = await ctx.newPage(), n = ++tag;

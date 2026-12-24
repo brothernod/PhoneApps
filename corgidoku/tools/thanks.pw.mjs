@@ -6,6 +6,7 @@
 import { mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { testPage } from './page.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const URL = arg('url', 'http://localhost:8765/'), OUT = arg('out', '/tmp/thanks');
@@ -16,8 +17,7 @@ const base = (x = {}) => ({ weekHi: '9999-12-31', zoomCatchHi: '9999-12-31', see
 async function open(store) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: 'America/New_York' });
   await ctx.addInitScript((s) => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.clear(); localStorage.setItem('corgidoku:v1', JSON.stringify(s)); }, store);
-  await ctx.route('**/app.js', async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace(/const FAMILY_API = '[^']*';/, "const FAMILY_API = '';") }); });
-  await ctx.route('https://corgidoku-board.brothernod.workers.dev/**', (r) => r.abort());
+  await testPage(ctx, errors);
   const page = await ctx.newPage();
   page.setDefaultTimeout(10000);
   await page.clock.install({ time: new Date('2026-12-22T15:00:00-05:00') });

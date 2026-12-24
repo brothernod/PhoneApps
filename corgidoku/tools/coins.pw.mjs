@@ -10,6 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { testPage } from './page.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
@@ -28,6 +29,7 @@ const base = (extra = {}) => ({ weekHi: '9999-12-31', zoomCatchHi: '9999-12-31',
 
 async function open(store, player = null) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  await testPage(ctx, errors, { blank: false });
   await ctx.addInitScript(([s, p]) => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
@@ -176,6 +178,7 @@ const earnText = (page) => page.locator('#earn').innerText();
 {
   // Reduced motion: the same card, no burst or falling coins, the total shown at once.
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', reducedMotion: 'reduce' });
+  await testPage(ctx, errors, { blank: false });
   const p = {}, paid = {};
   for (let h = 1; h <= 40; h++) p[`kc:${h}`] = solved(), paid[`kc:${h}`] = 1; // the Chill summit: a kid's raise
   await ctx.addInitScript((s) => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.clear(); localStorage.setItem('corgidoku:player', 'holden'); localStorage.setItem('corgidoku:v1:holden', JSON.stringify(s)); } },
@@ -209,6 +212,7 @@ const earnText = (page) => page.locator('#earn').innerText();
   const p = {}, paid = {};
   for (let h = 1; h <= 60; h++) p[`c:${h}`] = solved(1), paid[`c:${h}`] = 1;
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  await testPage(ctx, errors, { blank: false });
   await ctx.addInitScript((s) => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.clear(); localStorage.setItem('corgidoku:v1', JSON.stringify(s)); } },
     base({ weekHi: '', shopV: 1, coins: 400, progress: p, paid, settings: { mode: 'cozy', timer: false, name: 'Halina' } }));
   const page = await ctx.newPage(); page.on('pageerror', (e) => errors.push(String(e)));

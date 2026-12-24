@@ -15,42 +15,46 @@
 // own record and coins: '6a' When to use it ("Stuck or not?"), '6b' One forced corgi, '6c' Longer
 // chains. Their boards are lessons.json lessons[6].parts.{a,b,c}. Lesson ids are 0-5 and '6a'-'6c';
 // "lesson 6" (a puzzle's lv, a Sniff step's level) means What if as a whole: done when all 3 parts are.
-import { decodeRegions, decodeSolution, makeBoard, allSteps } from './engine.js';
-import { cheddarHead, cheddarLoaf, paw, coinIcon } from './art.js';
-import { lessonPay, LESSON_PAY } from './shop.js';
-import { openPaws, pawsDone, pawsPayNow } from './twopaws.js';
+import { cheddarHead, cheddarLoaf, paw, coinIcon } from '../art.js';
+import { decodeRegions, decodeSolution, makeBoard, allSteps } from '../engine.js';
+import { LESSON_PAY, lessonPay } from '../shop.js';
+import { YARD_COLORS, YARD_NAMES } from '../config.js';
+import { esc, todayISO, addDays, plural, andList } from '../util.js';
+import { $, show, reduceMotion, sheet, closeSheet } from './dom.js';
+import { isKid, db, save, tapWindow, tapSlop } from './store.js';
+import { dressed } from './looks.js';
+import { yardPerm, modesFor, mode } from './puzzles.js';
+import { renderHome } from './home.js';
+import { pawsDone, pawsPayNow, openPaws } from './twopaws.js';
 
-export const TRICKS = ['The rules', 'Last spot', 'Confined', 'Would block', 'Pair lock', 'Group lock', 'What if'];
+const TRICKS = ['The rules', 'Last spot', 'Confined', 'Would block', 'Pair lock', 'Group lock', 'What if'];
 // Track = the lessons a mode needs. Kids' Chill is the Chill track.
-export const TRACKS = { chill: 3, cozy: 4, hard: 5, extreme: 6 };
+const TRACKS = { chill: 3, cozy: 4, hard: 5, extreme: 6 };
 const TRACK_OF = { kids: 'chill', cozy: 'cozy', hard: 'hard', extreme: 'extreme' };
 const TRACK_LABEL = { chill: '🐣 Chill', cozy: '🌈 Cozy', hard: '🔥 Hard', extreme: '⚡ Extreme' };
 const TRACK_NAME = { chill: 'Chill', cozy: 'Cozy', hard: 'Hard', extreme: 'Extreme' };
 const SNOOZE_DAYS = 7;
-export const PARTS = ['6a', '6b', '6c'];
+const PARTS = ['6a', '6b', '6c'];
 const PART_NAME = { '6a': 'When to use it', '6b': 'One forced corgi', '6c': 'Longer chains' };
 const isPart = (id) => typeof id === 'string';
 const lvOf = (id) => (isPart(id) ? 6 : id); // the ladder level a lesson teaches
 // Every lesson a track has, in order: 0..5, then What if's three parts on the Extreme track.
 const idsTo = (top) => [...Array(Math.min(top, 5) + 1).keys(), ...(top >= 6 ? PARTS : [])];
 // "What if: When to use it" (the page row, the bar), or the trick's name.
-export const trickName = (id) => (isPart(id) ? `What if: ${PART_NAME[id]}` : TRICKS[id]);
+const trickName = (id) => (isPart(id) ? `What if: ${PART_NAME[id]}` : TRICKS[id]);
 const dataOf = (id) => (isPart(id) ? D.lessons[6].parts[id[1]] : D.lessons[id]);
 const nextPart = (id) => (isPart(id) ? PARTS[PARTS.indexOf(id) + 1] || null : null);
 
-let X = null; // the app's helpers (initTricks)
 let D = null; // lessons.json
 let Dp = null;
-export function initTricks(ctx) { X = ctx; }
 export function loadLessons() {
   if (D) return Promise.resolve(D);
   return (Dp ||= fetch('lessons.json').then((r) => r.json()).then((d) => (D = d)).catch(() => { Dp = null; return null; }));
 }
 
 // ---------- progress ----------
-const db = () => X.db();
-const kid = () => X.isKid();
-const recs = () => (db().lessons ||= {});
+const kid = () => isKid();
+const recs = () => (db.lessons ||= {});
 const rec = (id) => (recs()[id] ||= {});
 const peek = (id) => recs()[id] || {};
 // trickDone(6) = What if as a whole (all three parts).
@@ -59,9 +63,9 @@ const known = (id) => !!(peek(id).seen || peek(id).done);
 // The highest level with a lesson done or seen (any What if part counts as 6).
 const highestSeen = () => { let h = -1; for (const [k, r] of Object.entries(recs())) if (r.seen || r.done) h = Math.max(h, lvOf(/^\d+$/.test(k) ? Number(k) : k)); return h; };
 // What if's first unfinished part (6a, then 6b, then 6c), so the order is always kept.
-export const firstPart = () => PARTS.find((p) => !peek(p).done) || PARTS[0];
-const trackOfMode = () => TRACK_OF[X.mode()] || 'cozy';
-const tracksFor = () => X.modesFor().map((m) => TRACK_OF[m]);
+const firstPart = () => PARTS.find((p) => !peek(p).done) || PARTS[0];
+const trackOfMode = () => TRACK_OF[mode()] || 'cozy';
+const tracksFor = () => modesFor().map((m) => TRACK_OF[m]);
 const inTrack = (id, t) => lvOf(id) <= TRACKS[t];
 // The lesson's first track (where its main boards 9-10 fit), or the one asked for if it has the lesson.
 const firstTrack = (id) => ['chill', 'cozy', 'hard', 'extreme'].find((t) => inTrack(id, t) && (lvOf(id) <= 3 || t !== 'chill'));
@@ -76,11 +80,11 @@ export function trickOffer(lv) {
   if (lv < 6 ? lv <= highestSeen() : PARTS.every(known)) return null;
   if (!tracksFor().some((t) => inTrack(lv, t))) return null;
   const id = lv === 6 ? firstPart() : lv;
-  const s = (db().lessonSnooze || {})[id];
-  if (s && X.addDays(s, SNOOZE_DAYS) > X.todayISO()) return null;
+  const s = (db.lessonSnooze || {})[id];
+  if (s && addDays(s, SNOOZE_DAYS) > todayISO()) return null;
   return id;
 }
-export function snoozeTrick(id) { (db().lessonSnooze ||= {})[id] = X.todayISO(); X.save(); }
+export function snoozeTrick(id) { (db.lessonSnooze ||= {})[id] = todayISO(); save(); }
 // The pop-up card's line (app.js draws the card).
 export function offerText(id) {
   const K = kid();
@@ -91,28 +95,10 @@ export function offerText(id) {
 // The Sniff link's trick name: What if names the part it opens.
 export const linkName = (lv) => (lv === 6 ? `What if, part ${PARTS.indexOf(firstPart()) + 1}` : TRICKS[lv]);
 
-// v1.36: What if became three parts. A player who learned the v1.35 What if (db.lessons[6].done)
-// gets 6b ✓ with its coins kept (paid, so 6b never pays twice); 6a and 6c start fresh. Anything short
-// of a ✓ doesn't carry over (Jonathan, 2026-11-27). The old record goes either way; a snooze moves
-// to 6a (the part the card would offer next); the Extreme badge can show again once all 3 are done.
-// Returns true if the db changed. Idempotent: runs on every load.
-export function migrateLessons(d) {
-  const L = d.lessons, old = L && L[6];
-  if (!old) return false;
-  if (old.done) L['6b'] = { seen: 1, done: 1, at: old.at, board: 10, help: old.help || [], skipped: [], paid: 1, more: old.more || 0, mb: 0 };
-  delete L[6];
-  const sn = d.lessonSnooze;
-  if (sn && sn[6]) { sn['6a'] ||= sn[6]; delete sn[6]; }
-  if (d.lessonBadges) delete d.lessonBadges.extreme;
-  return true;
-}
-
 // ---------- wording ----------
 // K = kid. Grown-ups get the exact idea; kids get shorter, simpler lines (colors, not "yards").
-const plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
-const andList = (a) => (a.length < 3 ? a.join(' and ') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
 function namer(S) {
-  const yard = (k) => X.YARD_NAMES[S.pal[k]] || 'colored';
+  const yard = (k) => YARD_NAMES[S.pal[k]] || 'colored';
   const K = kid();
   // "the blue yard" (kids: "the blue color") / "this row"
   const unit = (u, the = 'this') => (u.kind === 'yard' ? `the ${yard(u.i)} ${K ? 'color' : 'yard'}` : `${the} ${u.kind}`);
@@ -244,7 +230,6 @@ let toolGuard = 0; // the lesson buttons ignore taps until then: a quick double 
 // Draw the eye to the main button (Next board): a short pulse.
 function nudgeNext() { const n = $('l-next'); if (!n) return; n.classList.remove('nudge'); void n.offsetWidth; n.classList.add('nudge'); }
 let fxTok = 0; // the latest drawing; an older one's timer leaves a newer one alone
-const $ = (id) => document.getElementById(id);
 
 function setFor(id, kind, track) {
   const L = dataOf(id);
@@ -259,10 +244,10 @@ function setFor(id, kind, track) {
 // id 6 (the pop-up card, the Sniff link) opens What if's first unfinished part.
 export function openLesson(id, { start = 'auto', track, back = null, backLabel = '', tour = false } = {}) {
   return loadLessons().then((d) => {
-    if (!d) return X.sheet('<h3>Hmm</h3><p>Cheddar couldn\'t fetch the tricks. Check your connection and try again.</p><button class="cta" id="okt">OK</button>'), ($('okt').onclick = X.closeSheet);
+    if (!d) return sheet('<h3>Hmm</h3><p>Cheddar couldn\'t fetch the tricks. Check your connection and try again.</p><button class="cta" id="okt">OK</button>'), ($('okt').onclick = closeSheet);
     if (id === 6) id = firstPart();
     const r = rec(id);
-    r.seen = 1; X.save();
+    r.seen = 1; save();
     const t = trackFor(id, track || trackOfMode());
     const more = start === 'more' || (start === 'intro' && r.done);
     S = { id, lv: lvOf(id), part: isPart(id) ? id[1] : null, track: t, kind: more ? 'more' : 'main', set: setFor(id, more ? 'more' : 'main', t), k: 0, stage: 'show', frame: 0, P: null, back, backLabel, tour };
@@ -292,14 +277,13 @@ function frameHtml(title, sub) {
     <div class="tools" id="l-tools"></div>
     ${from ? `<button class="lback2" id="l-mine">${esc(S.backLabel)} ›</button>` : ''}`;
 }
-const esc = (t) => X.esc(t);
 function mount(title, sub) {
   const el = $('lesson');
   el.innerHTML = frameHtml(title, sub);
   $('l-back').onclick = () => { savePos(); leave(); };
   $('l-skip').onclick = skip;
   if ($('l-mine')) $('l-mine').onclick = () => { savePos(); leave(); };
-  X.show('lesson');
+  show('lesson');
 }
 function msg(t, kind = '') { const m = $('l-msg'); if (!m) return; m.textContent = t; m.className = kind; m.classList.toggle('long', t.length > 120); }
 function tools(btns) {
@@ -314,7 +298,7 @@ function skip() {
     const r = rec(S.id);
     const from = r.done ? 10 : Math.min(r.board || 0, 10);
     r.skipped = [...Array(10).keys()].filter((k) => k >= from);
-    r.seen = 1; X.save();
+    r.seen = 1; save();
   } else savePos();
   leave();
 }
@@ -322,7 +306,7 @@ function savePos() {
   if (!S) return;
   const r = rec(S.id);
   if (S.kind === 'more') r.mb = S.stage === 'practice' ? S.k + (S.P?.done ? 1 : 0) : r.mb || 0;
-  X.save();
+  save();
 }
 
 // ---------- Show it ----------
@@ -331,7 +315,7 @@ function showIt() {
   const L = dataOf(S.id), b = L.show;
   mount(trickName(S.id), `Show it${S.kind === 'more' ? ' · replay' : ''}`);
   S.P = boardState(S, b);
-  S.pal = X.yardPerm(`t:${b.src}`, S.P.n);
+  S.pal = yardPerm(`t:${b.src}`, S.P.n);
   buildBoard(S.P, false);
   paint(S.P, { notation: true });
   $('l-ask').innerHTML = '';
@@ -420,7 +404,7 @@ function startPractice(k, remind = false) {
   const b = S.set[S.k];
   mount(trickName(S.id), '');
   S.P = boardState(S, b);
-  S.pal = X.yardPerm(`t:${b.src}`, S.P.n);
+  S.pal = yardPerm(`t:${b.src}`, S.P.n);
   $('l-sub').textContent = S.kind === 'more' ? `More practice · board ${S.k + 1} of 10` : `Practice · board ${S.k + 1} of 10`;
   prints();
   buildBoard(S.P, true);
@@ -492,7 +476,7 @@ function boardDone(withHelp) {
     if (withHelp) S.helped.add(S.k);
     rec(S.id).mb = S.k + 1;
   }
-  X.save();
+  save();
   prints(); ask(); practiceTools();
   toolGuard = performance.now() + 350;
   nudgeNext();
@@ -516,14 +500,14 @@ function finish() {
   let coins = 0, first = false;
   if (S.kind === 'main') {
     first = !r.done;
-    r.done = 1; r.at ||= X.todayISO(); r.board = 10; r.skipped = [];
-    coins = lessonPay(db(), id, kid());
+    r.done = 1; r.at ||= todayISO(); r.board = 10; r.skipped = [];
+    coins = lessonPay(db, id, kid());
   } else { r.more = (r.more || 0) + 1; r.mb = 0; }
-  X.save();
+  save();
   const K = kid(), tour = S.tour && id === 0 && !trickDone(1);
   const badge = trackBadges().find((t) => t.newly);
   const leaveBtn = S.back && S.backLabel ? S.backLabel : 'Cheddar\'s tricks';
-  X.sheet(`<div style="width:130px;margin:0 auto">${cheddarLoaf(X.dressed())}</div>
+  sheet(`<div style="width:130px;margin:0 auto">${cheddarLoaf(dressed())}</div>
     <h3>${S.kind === 'more' ? 'Practice done! 🐾' : first ? `${name} ✓` : `${name} again ✓`}</h3>
     <p>${S.kind === 'more' ? (K ? 'Ten more boards! You\'re getting so good at this.' : 'Ten more boards done. That trick is sticking.') : first ? (id === 0 ? (K ? 'You know the rules! Cheddar is so proud.' : 'You know the rules. Next up: the tricks that solve every board.') : DONE_LINE[id] ? DONE_LINE[id][K ? 1 : 0] : K ? `You learned ${name}! Cheddar is so proud.` : `You know ${name} now. Watch for it in your puzzles.`) : 'All 10 boards done again.'}</p>
     ${coins ? `<div class="earn">${coinIcon()} +${coins} coins<span>for finishing the lesson</span></div>` : ''}
@@ -536,12 +520,12 @@ function finish() {
   const back = S.back, label = S.backLabel;
   if ($('lf-next')) $('lf-next').onclick = () => {
     const last = () => openLesson(1, { start: 'intro', back, backLabel: label, tour: true });
-    X.closeSheet();
+    closeSheet();
     if (pawsDone()) last(); else openPaws({ back, backLabel: label, next: last });
   };
-  if ($('lf-part')) $('lf-part').onclick = () => { X.closeSheet(); openLesson(nextUp, { start: 'auto', track: S?.track, back, backLabel: label }); };
-  $('lf-more').onclick = () => { X.closeSheet(); openLesson(id, { start: 'more', track: S?.track, back, backLabel: label }); };
-  $('lf-out').onclick = () => { X.closeSheet(); leave(); };
+  if ($('lf-part')) $('lf-part').onclick = () => { closeSheet(); openLesson(nextUp, { start: 'auto', track: S?.track, back, backLabel: label }); };
+  $('lf-more').onclick = () => { closeSheet(); openLesson(id, { start: 'more', track: S?.track, back, backLabel: label }); };
+  $('lf-out').onclick = () => { closeSheet(); leave(); };
 }
 
 // ---------- practice input ----------
@@ -564,7 +548,7 @@ function onTap(i) {
   if (P.given.has(i) || autoSet(P).has(i)) return msg(kid() ? 'That spot already has a paw.' : 'That spot is already ruled out.');
   if (S.part === 'a') return tapA(i);
   if (L === 1) {
-    const now = performance.now(), quick = lastTap.i === i && now - lastTap.t < X.tapWindow();
+    const now = performance.now(), quick = lastTap.i === i && now - lastTap.t < tapWindow();
     lastTap = quick ? { i: -1, t: 0 } : { i, t: now };
     if (!quick) {
       P.hist.push({ scratch: new Set(P.scratch), miss: new Set(P.miss) });
@@ -597,7 +581,7 @@ function undo() {
   paint(P);
 }
 
-const rm = () => X.reduceMotion();
+const rm = () => reduceMotion();
 // v: a stand-in board (6a: the easier step the tap belongs to, with its level as lv).
 function rightFx(i, v = null) {
   const P = S.P, b = v || P.b, L = b.lv ?? S.lv, st = b.step;
@@ -819,7 +803,7 @@ function buildBoard(P, input) {
     if (r === P.n - 1 || P.reg[i + P.n] !== k) d.classList.add('bb');
     if (c === 0 || P.reg[i - 1] !== k) d.classList.add('bl');
     if (c === P.n - 1 || P.reg[i + 1] !== k) d.classList.add('br');
-    d.style.background = X.YARD_COLORS[S.pal[k]];
+    d.style.background = YARD_COLORS[S.pal[k]];
     b.appendChild(d);
   }
   b.onpointerdown = null; b.onpointerup = null;
@@ -830,7 +814,7 @@ function buildBoard(P, input) {
     if (!down) return;
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.cell');
     const i = el && b.contains(el) ? Number(el.dataset.i) : null;
-    if (i === down.i || Math.hypot(e.clientX - down.x, e.clientY - down.y) <= X.tapSlop() + 6) onTap(down.i);
+    if (i === down.i || Math.hypot(e.clientX - down.x, e.clientY - down.y) <= tapSlop() + 6) onTap(down.i);
     down = null;
   };
 }
@@ -898,10 +882,10 @@ const statusOf = (id) => {
 };
 // Which tracks have every lesson done (and whether that's news since the page last showed it).
 function trackBadges() {
-  const seen = db().lessonBadges || {};
+  const seen = db.lessonBadges || {};
   return tracksFor().map((t) => { const all = idsTo(TRACKS[t]).every(trickDone); return { t, all, newly: all && !seen[t] }; });
 }
-function markBadges() { const b = (db().lessonBadges ||= {}); for (const x of trackBadges()) if (x.all) b[x.t] = 1; X.save(); }
+function markBadges() { const b = (db.lessonBadges ||= {}); for (const x of trackBadges()) if (x.all) b[x.t] = 1; save(); }
 export function renderTricks() {
   const K = kid(), cur = trackOfMode();
   const order = [cur, ...tracksFor().filter((t) => t !== cur)];
@@ -925,10 +909,10 @@ export function renderTricks() {
     <div class="tcard"><button class="trow s-${pawsDone() ? 'done' : 'new'}" id="t-paws"><span class="tn">🐾</span><div><b>Your two paws</b><small>${pawsDone() ? '✓ Learned' : `About 1 min${pawsPayNow() ? ` · ${pawsPayNow()} coins` : ''}`}</small></div><span class="tgo">›</span></button></div>
     ${cards}`;
   $('t-paws').onclick = () => openPaws();
-  $('tricks').querySelector('.back').onclick = () => X.renderHome();
+  $('tricks').querySelector('.back').onclick = () => renderHome();
   $('tricks').querySelectorAll('.trow[data-id]').forEach((b) => (b.onclick = () => lessonSheet(/^\d+$/.test(b.dataset.id) ? Number(b.dataset.id) : b.dataset.id, b.dataset.t)));
   markBadges();
-  X.show('tricks');
+  show('tricks');
   loadLessons();
 }
 // Tapping a lesson: new ones start at Show it; others offer where to pick up, a replay, More practice.
@@ -936,14 +920,14 @@ function lessonSheet(id, t) {
   const r = peek(id), K = kid();
   if (!r.seen && !r.done && !r.board) return openLesson(id, { start: 'intro', track: t });
   const s = statusOf(id), at = (r.board || 0) + 1;
-  X.sheet(`<h3>${trickName(id)}</h3><p>${esc(s.text)}</p>
+  sheet(`<h3>${trickName(id)}</h3><p>${esc(s.text)}</p>
     ${r.done ? '' : `<button class="cta" id="ls-go">${r.board ? `Pick up at board ${at}` : 'Start practice'}</button>`}
     ${r.done ? `<button class="cta" id="ls-more">More practice · 10 new boards</button>` : ''}
     <button class="cta alt" id="ls-intro">${K ? 'Watch the lesson again' : 'Replay Show it and Watch it'}</button>
     <button class="cta alt" id="ls-no">Close</button>`);
-  if ($('ls-go')) $('ls-go').onclick = () => { X.closeSheet(); openLesson(id, { start: 'practice', track: t }); };
-  if ($('ls-more')) $('ls-more').onclick = () => { X.closeSheet(); openLesson(id, { start: 'more', track: t }); };
-  $('ls-intro').onclick = () => { X.closeSheet(); openLesson(id, { start: 'intro', track: t }); };
-  $('ls-no').onclick = X.closeSheet;
+  if ($('ls-go')) $('ls-go').onclick = () => { closeSheet(); openLesson(id, { start: 'practice', track: t }); };
+  if ($('ls-more')) $('ls-more').onclick = () => { closeSheet(); openLesson(id, { start: 'more', track: t }); };
+  $('ls-intro').onclick = () => { closeSheet(); openLesson(id, { start: 'intro', track: t }); };
+  $('ls-no').onclick = closeSheet;
 }
 export { TRACK_OF };

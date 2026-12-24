@@ -12,6 +12,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { testPage } from './page.mjs';
 import { decodeRegions, decodeSolution, grade, makeBoard, onlyWhatIfs } from '../engine.js';
 import { pounceDare, pounceMiss, pounceRight, POUNCE_SAY } from '../pounce.js';
 
@@ -48,8 +49,7 @@ async function open(store, { w = 390, h = 844, player = null, others = {}, motio
     for (const [k, v] of Object.entries(o)) localStorage.setItem(k, JSON.stringify(v));
     if (p) localStorage.setItem('corgidoku:player', p);
   }, [store, player, others]);
-  await ctx.route('**/app.js', async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace(/const FAMILY_API = '[^']*';/, "const FAMILY_API = '';") + '\nwindow.__t = { play, say, G: () => G, db: () => db };' }); });
-  await ctx.route('https://corgidoku-board.brothernod.workers.dev/**', (r) => r.abort());
+  await testPage(ctx, errors, { hooks: true });
   const page = await ctx.newPage();
   page.setDefaultTimeout(10000);
   await page.clock.install({ time: new Date(now) });

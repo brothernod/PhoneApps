@@ -1,6 +1,6 @@
 // Upgrade safety (v1.59, Jonathan: "make 10000% sure my sister's game doesn't wipe"):
 //   node tools/upgrade.pw.mjs [--from 8e924f2] [--chrome /path] [--port 8766]
-// Puts the old release (git archive of --from, default v1.75 = dfac101; it was v1.74 = d82e7c6 for v1.75, v1.73 = 0741f36 for v1.74, v1.72 = d68a7cf for v1.73, v1.71 = 0c1cf1e for v1.72, v1.69 = e22f8cd for v1.70, v1.66 = 8e924f2 for v1.67, v1.64 = b9b055e for v1.65, v1.62 = 06befe7 for the Zoomies branch, v1.58 = c8199f6 for v1.59) and this folder side by side on ONE origin
+// Puts the old release (git archive of --from, default v1.76 = 85308d5; it was v1.75 = dfac101 for v1.76, v1.74 = d82e7c6 for v1.75, v1.73 = 0741f36 for v1.74, v1.72 = d68a7cf for v1.73, v1.71 = 0c1cf1e for v1.72, v1.69 = e22f8cd for v1.70, v1.66 = 8e924f2 for v1.67, v1.64 = b9b055e for v1.65, v1.62 = 06befe7 for the Zoomies branch, v1.58 = c8199f6 for v1.59) and this folder side by side on ONE origin
 // (http://localhost:8766/old/ and /new/, so they share localStorage like a real update), then:
 //   (v1.67: the save is named Marc, not Halina: a save named Halina gets the special-delivery takeover and
 //   its two items on purpose; tools/thanks.pw.mjs covers that.)
@@ -19,10 +19,11 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { testPage, versionOf } from './page.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
-const FROM = arg('from', 'dfac101'), PORT = Number(arg('port', 8766)), BASE = `http://localhost:${PORT}`;
+const FROM = arg('from', '85308d5'), PORT = Number(arg('port', 8766)), BASE = `http://localhost:${PORT}`;
 const pad = (x) => String(x).padStart(2, '0');
 const d0 = new Date(), TODAY = `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`;
 const daily = JSON.parse(readFileSync(join(ROOT, 'puzzles.json'))).daily.find((x) => x.date === TODAY);
@@ -33,8 +34,7 @@ const tar = execFileSync('git', ['-C', ROOT, 'archive', FROM, '.'], { maxBuffer:
 mkdirSync(join(dir, 'old'));
 execFileSync('tar', ['-x', '-C', join(dir, 'old')], { input: tar });
 symlinkSync(ROOT, join(dir, 'new'));
-const oldVer = readFileSync(join(dir, 'old', 'app.js'), 'utf8').match(/const VERSION = '([\d.]+)'/)[1];
-const newVer = readFileSync(join(ROOT, 'app.js'), 'utf8').match(/const VERSION = '([\d.]+)'/)[1];
+const oldVer = versionOf(join(dir, 'old')), newVer = versionOf(ROOT);
 const http = spawn('python3', ['-m', 'http.server', String(PORT)], { cwd: dir, stdio: 'ignore', detached: true });
 const stop = () => { try { process.kill(-http.pid); } catch {} rmSync(dir, { recursive: true, force: true }); };
 process.on('exit', stop);
@@ -44,10 +44,8 @@ for (let i = 0; i < 40 && !(await up()); i++) await new Promise((r) => setTimeou
 const browser = await chromium.launch({ executablePath: arg('chrome', '/usr/bin/google-chrome') });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
 const page = await ctx.newPage();
-// Never reach the live family board from a test (v1.63 baked its URL into FAMILY_API).
-const liveHits = [];
-await ctx.route('https://corgidoku-board.brothernod.workers.dev/**', (r) => { liveHits.push(r.request().url()); r.abort(); });
 const errors = [];
+await testPage(ctx, errors, { blank: false }); // the live board's address stays in both, like a real update; reaching it is an error
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
 page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) errors.push(`${r.status()} ${r.url()}`); });
@@ -101,7 +99,7 @@ await page.click('#go-rec'); await page.waitForSelector('#records.on .rcard');
 // Since v1.63 the board is on (FAMILY_API), so the switch shows; not joined, nothing is fetched or written.
 assert.equal(await page.locator('.rview').count(), 1, 'the Records switch (Me · Family · Climbs)');
 assert.equal(await page.evaluate(() => localStorage.getItem('corgidoku:fam')), null, 'nothing written for the board');
-assert.deepEqual(liveHits, [], 'nothing sent to the live board');
+assert.deepEqual(errors, [], 'no errors, nothing sent to the live board');
 await page.click('#records .bar .back');
 // Switch to the kid and back: still nothing changes.
 await page.click('#go-set'); await page.click('.players [data-p=holden]');
