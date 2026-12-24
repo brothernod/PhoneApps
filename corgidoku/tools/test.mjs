@@ -19,20 +19,23 @@ const jobs = [
   ...(quick ? [] : tools.filter((f) => f.endsWith('.pw.mjs')).map((f) => [f.replace('.mjs', ''), [`tools/${f}`, ...(chrome ? ['--chrome', chrome] : [])]])),
 ].filter(([n]) => want(n));
 
+let test = null, server = null;
+process.on('exit', () => { test?.kill(); server?.kill(); });
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1)); // stopped halfway: nothing stays running
 const run = (argv) => new Promise((done) => {
-  let out = ''; const t = Date.now(), p = spawn(process.execPath, argv, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = ''; const t = Date.now(), p = test = spawn(process.execPath, argv, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
   p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d)); p.on('close', (code) => done({ code, out, s: (Date.now() - t) / 1000 }));
 });
 const browser = jobs.some(([n]) => n.endsWith('.pw'));
-let server = null, skip = '';
+let skip = '';
 if (browser) {
   if (!(await import('playwright').catch(() => null))) skip = 'no Playwright here (npm install playwright, outside this repository)';
   else if (!existsSync(join(ROOT, 'server/node_modules'))) skip = 'run npm install in server/ first';
   else {
+    const answers = () => fetch(`http://localhost:${PORT}/config.js`).then(() => true, () => false);
+    if (await answers()) { console.log(`port ${PORT} is taken: stop what's running there first`); process.exit(1); }
     server = spawn('python3', ['-m', 'http.server', String(PORT)], { cwd: ROOT, stdio: 'ignore' });
-    process.on('exit', () => server.kill());
-    let up = false; for (let i = 0; i < 40 && !up; i++) { await new Promise((r) => setTimeout(r, 100)); up = await fetch(`http://localhost:${PORT}/config.js`).then((r) => r.ok, () => false); }
-    if (server.exitCode != null) throw new Error(`port ${PORT} is taken: stop what's running there first`);
+    for (let i = 0; i < 40 && !(await answers()); i++) await new Promise((r) => setTimeout(r, 100));
   }
 }
 let bad = 0; const t0 = Date.now();
