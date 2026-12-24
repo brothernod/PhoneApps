@@ -340,7 +340,8 @@
       "why": "Batch jobs pay JVM startup and warm-up cost on every run, and the AOT cache (JDK 24–26) cuts that with a training run instead of a GraalVM native-image rewrite. This is a hands-on walkthrough of the record/create/run flags, the one-step shortcut, and the gotchas that silently disable the cache.",
       "tryThis": "Pick one short-lived batch job, do a training run with -XX:AOTCacheOutput=app.aot on JDK 25+, then time a normal run vs. -XX:AOTCache=app.aot -XX:AOTMode=on — if it helps, add cache generation as a build step in the GitHub Actions workflow.",
       "pickReason": "Java was loved with a 'more' vote; kept to ~7 min with concrete flags so it's practical rather than big-picture.",
-      "createdAt": "2026-12-21T10:15:46Z"
+      "createdAt": "2026-12-21T10:15:46Z",
+      "somedayAt": "2026-12-24T10:20:43Z"
     },
     {
       "id": "2026-12-22",
@@ -367,7 +368,20 @@
       "tryThis": "Pick three real tasks you already gave Claude Code (say, a batch-job fix or an Ansible role change), rerun them on the new model at a lower effort setting, and compare result, time and tokens before changing your default.",
       "pickReason": "AI-eng was due after Java and teaching picks; chose a concrete, primary-source piece near the short end, since longer reads have felt long.",
       "createdAt": "2026-12-23T10:35:00Z"
+    },
+    {
+      "id": "2026-12-24",
+      "date": "2026-12-24",
+      "title": "How Generative and Agentic AI Shift Concern from Technical Debt to Cognitive Debt",
+      "url": "https://margaretstorey.com/blog/2026/02/09/cognitive-debt/",
+      "source": "Margaret-Anne Storey (UVic software engineering researcher)",
+      "minutes": 5,
+      "topic": "focus",
+      "why": "A software-engineering researcher argues the real risk of fast AI-assisted work isn't messy code but a team losing its shared understanding of what the system does and why. It's short, gives a name to a problem you've probably felt, and lists warning signs to watch for.",
+      "tryThis": "Pick one recent AI-assisted change on your team and ask a junior dev to explain why it works that way in two minutes. If nobody can, add a one-line 'why' to the PR or a short knowledge-share to your next standup.",
+      "pickReason": "Focus hasn't come up since Dec 16; kept it ~5 min, primary source, and useful for managing your team.",
+      "createdAt": "2026-12-24T10:20:43Z"
     }
   ],
-  "updatedAt": "2026-12-23T10:35:00Z"
+  "updatedAt": "2026-12-24T10:20:43Z"
 }
