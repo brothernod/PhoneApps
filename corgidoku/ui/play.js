@@ -8,13 +8,13 @@ import { pounceBoard } from '../pounce.js';
 import { EMPTY, PAW, CORGI, NOPE, MAYBE } from '../config.js';
 import { todayISO, pretty, clock, dayShort, nowLocal } from '../util.js';
 import { $, show, confirmSheet } from './dom.js';
-import { isKid, db, save, tapWindow, prog } from './store.js';
+import { isKid, db, save, saveSoon, tapWindow, prog } from './store.js';
 import { headLook, wornFrame, frameWrap, twinkle } from './looks.js';
 import { yardPerm, kindOf, wildSet, zoomRun, load } from './puzzles.js';
 import { renderHome } from './home.js';
 import { renderClimb } from './climb.js';
 import { help } from './help.js';
-import { G, setGame, drawClock, startClock, stopClock, persist, snapshot, say } from './game.js';
+import { G, setGame, drawClock, startClock, stopClock, persist, persistSoon, snapshot, say } from './game.js';
 import { plumPaws, greeting, buildBoard, drawBoard, drawTreats, undo } from './board.js';
 import { sniffShown, dismissSniff, hint } from './sniff.js';
 import { pounceShow, pounceInput, pounceEnd } from './pounce-play.js';
@@ -117,7 +117,7 @@ export function play(pid, opts = {}) {
   let lastSw = { k: -1, t: 0 };
   document.querySelectorAll('#swatches .sw').forEach((b) => (b.onclick = () => {
     const k = Number(b.dataset.k), now = performance.now();
-    db.settings.pawColor = k; save();
+    db.settings.pawColor = k; saveSoon();
     pickHalf($('swatches'), k);
     if (lastSw.k === k && now - lastSw.t < tapWindow() && !G.solved) {
       lastSw = { k: -1, t: 0 };
@@ -127,7 +127,7 @@ export function play(pid, opts = {}) {
       const was = G.cells;
       G.cells = G.cells.map((v) => (v === val ? EMPTY : v));
       pawDiff(G.ct, was, G.cells, G.sol, G.n, { adds: false }); G.recent = {};
-      persist(); drawBoard();
+      persistSoon(); drawBoard();
       say(`Cleared the ${PAW_NAMES[k]} paws. Undo brings them back.`);
       return;
     }
@@ -136,7 +136,7 @@ export function play(pid, opts = {}) {
   if ($('hint')) $('hint').onclick = hint;
   if ($('wpause')) $('wpause').onclick = () => (G.solved ? shareWin(G.wild.tier, G.key) : setWildPause(!G.wild.paused));
   if ($('zinfo')) $('zinfo').onclick = zoomRules;
-  $('clearpaws').onclick = () => { if (zLock()) return; snapshot(); const was = G.cells; G.cells = G.cells.map((v) => (v === CORGI || v === NOPE ? v : EMPTY)); pawDiff(G.ct, was, G.cells, G.sol, G.n, { adds: false }); G.recent = {}; persist(); drawBoard(); };
+  $('clearpaws').onclick = () => { if (zLock()) return; snapshot(); const was = G.cells; G.cells = G.cells.map((v) => (v === CORGI || v === NOPE ? v : EMPTY)); pawDiff(G.ct, was, G.cells, G.sol, G.n, { adds: false }); G.recent = {}; persistSoon(); drawBoard(); };
   buildBoard();
   drawTreats();
   say(G.solved ? `You solved this one in ${clock(G.best)}! 🎉` : W ? `${W.maps.length} yard maps take turns every ${SWAP} seconds. Your paws and corgis stay put!`

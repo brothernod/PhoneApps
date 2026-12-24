@@ -166,7 +166,6 @@ export const ZOOM_LADDER = { '2026-12-14': [50, 50], '2026-12-15': [60, 40], '20
 const ZOOM_PRE = new Set(ZOOM_MODES.map((m) => m.pre));
 const nextDay = (iso) => new Date(Date.parse(iso + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
 export const zoomMode = (id) => ZOOM_MODES.find((m) => m.id === id || m.pre === id) || null;
-export const zoomPid = (md, date) => `${zoomMode(md).pre}:${date}`;
 export const zoomDates = () => { const out = []; for (let d = ZOOM.start; d <= ZOOM.end; d = nextDay(d)) out.push(d); return out; };
 // A day's results come out at this local time (3 am the next morning): the phones pay then. Before v1.70 it
 // was also the last moment a run of that day could be finished.
@@ -314,7 +313,6 @@ export function payFor(pid, p = {}, kid) {
   const coins = full ? Math.max(1, Math.round((full * pct) / 100)) : 0;
   return { full, pct, coins, mistakes: m };
 }
-export const coinsFor = (pid, p, kid) => payFor(pid, p, kid).coins;
 // The summit bonus for a climb, or 0 (kids have no Extreme, grown-ups no Chill).
 export const summitBonus = (climb, kid) => (kid ? KID_SUMMIT_BONUS : SUMMIT_BONUS)[climb] || 0;
 
@@ -610,7 +608,7 @@ export function lessonPay(db, id, kid) {
   return c;
 }
 
-// The two-paws lesson (v1.72, twopaws.js) takes a minute, so it pays less. Once per player.
+// The two-paws lesson (v1.72, ui/twopaws.js) takes a minute, so it pays less. Once per player.
 export const PAWS_PAY = { grown: 5, kid: 10 };
 export function pawsPay(db, kid) {
   const r = (db.twoPaws ||= {});

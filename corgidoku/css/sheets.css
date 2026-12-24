@@ -44,3 +44,6 @@ button.toggle.srow{width:100%;background:none;font:inherit;color:inherit;cursor:
 .backup .two .cta{font-size:16px;padding:12px 6px;margin-top:8px}
 .sheet textarea.code{width:100%;height:110px;margin-top:8px;padding:8px;border-radius:12px;border:2px solid #F1E6F3;font:12px ui-monospace,monospace;word-break:break-all;-webkit-user-select:text;user-select:text}
 .sheet p.bad{color:#A3214D}
+/* saving doesn't work (a bar on top of everything), and the game open in another tab */
+#nosave{position:fixed;left:12px;right:12px;bottom:calc(var(--safe-b) + 12px);z-index:50;padding:12px;border-radius:16px;background:#A3214D;color:#fff;font-weight:900;font-size:15px;box-shadow:0 6px 20px rgba(75,35,80,.4)}
+#elsewhere{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgba(75,35,80,.6)}

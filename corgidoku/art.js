@@ -2,7 +2,6 @@
 // All inline SVG strings so everything works offline.
 
 const RED = '#DE9A52', LINE = '#7A4A22', CREAM = '#FFF9F1', EAR_PINK = '#F4CFC6', EYE = '#2B1A10';
-export const ART = { RED, LINE, CREAM, EYE }; // shared palette for items drawn elsewhere
 
 // ---------- Sticker Cheddar ----------
 // Chibi proportions, bold brown outline, flat fills, white die-cut edge (an SVG filter).

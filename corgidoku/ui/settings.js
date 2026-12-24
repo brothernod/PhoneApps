@@ -4,31 +4,30 @@ import { ZREPLAY } from '../replay.js';
 import { VERSION, PLAYERS, MODES } from '../config.js';
 import { esc, todayISO } from '../util.js';
 import { $, sheet, closeSheet, confirmSheet } from './dom.js';
-import { kidNames, setKidNames, playerLabel, player, isKid, nm, db, save, setPlayer } from './store.js';
+import { kidNames, setKidNames, playerLabel, player, isKid, nm, db, setPlayer, save } from './store.js';
 import { applyScene } from './looks.js';
 import { mode, bonusUnlocked, useMode, climbLevel, puzzleInfo, rawPuzzle, fillSteps } from './puzzles.js';
 import { renderHome } from './home.js';
-import { copyBackup, restoreSheet } from './backup.js';
 import { openFamily } from './records-family.js';
 import { fam, famOn, famIn, famSync } from './family-sync.js';
 import { raiseParty } from './party.js';
 import { showReplay, renderReplay } from './events/zoomies-replay.js';
+import { copyBackup, restoreSheet } from './saves.js';
 
 // ---------- the field report ----------
 // v1.53: the solve log's first-solve stats for a puzzle, as extra report columns (blank if not logged
 // or backfilled from before v1.53).
 const LOG_COLS = ['taps', 'corgis', 'paws', 'wrongpaws', 'brainstormwrong', 'pawsback', 'undos', 'answers', 'autopaws', 'relaxed'];
-function logCols(pid) {
-  const e = (db.log || []).find((x) => x.id === pid && !x.bf);
-  return e ? [e.tp, e.cp, e.pw, e.pwx, e.pxb, e.pwr, e.un, e.sa, e.ap, e.rx] : LOG_COLS.map(() => '');
-}
+const logCols = (e) => (e ? [e.tp, e.cp, e.pw, e.pwx, e.pxb, e.pwr, e.un, e.sa, e.ap, e.rx] : LOG_COLS.map(() => ''));
 function report() {
+  const first = new Map(); // each puzzle's first logged solve
+  for (const e of db.log || []) if (!e.bf && !first.has(e.id)) first.set(e.id, e);
   const rows = Object.entries(db.progress)
     .filter(([, p]) => p.solved)
     .map(([pid, p]) => ({ pid, p, raw: rawPuzzle(pid) }))
     .filter((x) => x.raw)
     .sort((a, b) => (a.p.solvedAt || '').localeCompare(b.p.solvedAt || ''));
-  const lines = rows.map(({ pid, p, raw }) => [raw.m, pid, raw.n, raw.lv, raw.st, p.best != null ? Math.round(p.best) : '', p.mistakes ?? '', p.hints ?? '', p.rating ?? '', p.solvedAt ?? '', raw.ch ?? '', raw.cd ?? '', raw.maps ?? '', p.fl ?? '', ...logCols(pid)].join(','));
+  const lines = rows.map(({ pid, p, raw }) => [raw.m, pid, raw.n, raw.lv, raw.st, p.best != null ? Math.round(p.best) : '', p.mistakes ?? '', p.hints ?? '', p.rating ?? '', p.solvedAt ?? '', raw.ch ?? '', raw.cd ?? '', raw.maps ?? '', p.fl ?? '', ...logCols(first.get(pid))].join(','));
   return { count: rows.length, rated: rows.filter((x) => x.p.rating).length,
     text: `Corgidoku field report v${VERSION} · ${nm()} · ${todayISO()} · ${rows.length} solved\nmode,id,size,lv,steps,secs,mistakes,hints,rating,date,chains,depth,maps,flips,${LOG_COLS.join(',')}\n${lines.join('\n')}` };
 }
@@ -44,7 +43,7 @@ async function sendReport() {
 // ---------- settings ----------
 const replayRaise = () => raiseReplay(db, isKid());
 export function settings() {
-  const s = db.settings;
+  const s = db.settings, r = report();
   sheet(`<h3>Settings</h3>
     <div class="who"><b>Who's playing?</b>
       <div class="players">${Object.entries(PLAYERS).map(([k, p]) => `<button class="pl${k === player ? ' on' : ''}" data-p="${k}">${playerLabel(k)}</button>`).join('')}</div>
@@ -63,7 +62,7 @@ export function settings() {
     <button class="toggle srow" id="s-motion"><div>✨ Sparkles and motion<small>Frame sparkles, paw motion</small></div><span class="chev">›</span></button>
     <label class="toggle"><div>Field research mode 🔬<small>Rate how hard each puzzle felt, 1–10, to help tune the game</small></div><input type="checkbox" id="s-research" ${s.research ? 'checked' : ''}></label>
     ${replayRaise().coins > 0 ? '<button class="cta alt" id="s-raise">🪙 Replay my coin raise</button>' : ''}
-    <button class="cta alt" id="s-report">📤 Send report <small>(${report().count} solved, ${report().rated} rated)</small></button>
+    <button class="cta alt" id="s-report">📤 Send report <small>(${r.count} solved, ${r.rated} rated)</small></button>
     <div class="backup"><b>Backup</b><small>Keeps coins and progress safe if Safari clears the site. Adding Corgidoku to the Home Screen helps too.</small>
       <div class="two"><button class="cta alt" id="s-copy">📋 Copy backup code</button><button class="cta alt" id="s-restore">📥 Restore from code</button></div></div>
     <button class="cta" id="s-done">Done</button>`);

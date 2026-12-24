@@ -2,7 +2,7 @@
 // onlyWhatIfs) and 3 or more Maybes are down, holding Cheddar bets the board on them. Right = every corgi still
 // missing is marked Maybe and nothing else is: the board is solved. Anything else is a miss: the board goes
 // flying, like losing all 3 treats.
-// Pure functions only (no DOM, no storage): node tools/pounce.test.mjs. The screen part is in app.js.
+// Pure functions only (no DOM, no storage): node tools/pounce.test.mjs. The screen part is ui/pounce-play.js.
 
 export const POUNCE = {
   min: 3, // Maybes on the board before he offers

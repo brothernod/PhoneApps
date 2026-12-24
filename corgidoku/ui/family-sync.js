@@ -6,7 +6,7 @@ import { climbsOf } from '../race.js';
 import { FAMILY_API } from '../config.js';
 import { esc, nowLocal } from '../util.js';
 import { $ } from './dom.js';
-import { isKid, nm, db } from './store.js';
+import { isKid, nm, db, savingStopped } from './store.js';
 import { zoomFetch } from './events/zoomies.js';
 
 // Safety: everything here lives in corgidoku:fam (fam below). The player's save is only read (db.log, db.worn).
@@ -42,6 +42,7 @@ async function famFetch(path, body, api = famApi()) {
 // "Your name" changed. Only for the grown-up player; a kid playing on the same phone just leaves it for
 // later. Never writes the player's save.
 export function famSync() {
+  if (savingStopped()) return; // open in another tab: that one does the talking
   if (!famIn() || isKid() || famBusy) return famBusy || Promise.resolve();
   famBusy = (async () => {
     const want = boardName(nm());

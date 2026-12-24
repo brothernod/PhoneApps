@@ -11,18 +11,63 @@
 <meta name="theme-color" content="#FFE3F1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/home.css">
-<link rel="stylesheet" href="css/records.css">
-<link rel="stylesheet" href="css/play.css">
-<link rel="stylesheet" href="css/climb.css">
-<link rel="stylesheet" href="css/sheets.css">
-<link rel="stylesheet" href="css/closet.css">
-<link rel="stylesheet" href="css/scenes.css">
-<link rel="stylesheet" href="css/party.css">
-<link rel="stylesheet" href="css/wild.css">
-<link rel="stylesheet" href="css/tricks.css">
-<link rel="stylesheet" href="css/zoomies.css">
+<!-- release:modules -->
+<script type="importmap">{ "imports": {
+  "./main.js": "./main.js?v=1.77", "./art.js": "./art.js?v=1.77", "./pawart.js": "./pawart.js?v=1.77", "./shop.js": "./shop.js?v=1.77",
+  "./ui/dom.js": "./ui/dom.js?v=1.77", "./ui/store.js": "./ui/store.js?v=1.77", "./ui/looks.js": "./ui/looks.js?v=1.77",
+  "./ui/puzzles.js": "./ui/puzzles.js?v=1.77", "./ui/home.js": "./ui/home.js?v=1.77", "./ui/records-family.js": "./ui/records-family.js?v=1.77",
+  "./ui/family-sync.js": "./ui/family-sync.js?v=1.77", "./ui/game.js": "./ui/game.js?v=1.77", "./ui/pounce-play.js": "./ui/pounce-play.js?v=1.77",
+  "./ui/tricks.js": "./ui/tricks.js?v=1.77", "./ui/events/zoomies.js": "./ui/events/zoomies.js?v=1.77", "./ui/saves.js": "./ui/saves.js?v=1.77",
+  "./ui/update.js": "./ui/update.js?v=1.77", "./scenes.js": "./scenes.js?v=1.77", "./pounce.js": "./pounce.js?v=1.77",
+  "./stats.js": "./stats.js?v=1.77", "./config.js": "./config.js?v=1.77", "./util.js": "./util.js?v=1.77", "./engine.js": "./engine.js?v=1.77",
+  "./replay.js": "./replay.js?v=1.77", "./pictures.js": "./pictures.js?v=1.77", "./ui/climb.js": "./ui/climb.js?v=1.77",
+  "./ui/help.js": "./ui/help.js?v=1.77", "./ui/settings.js": "./ui/settings.js?v=1.77", "./ui/closet.js": "./ui/closet.js?v=1.77",
+  "./ui/closet-paws.js": "./ui/closet-paws.js?v=1.77", "./ui/unlocks.js": "./ui/unlocks.js?v=1.77", "./ui/records-me.js": "./ui/records-me.js?v=1.77",
+  "./ui/play.js": "./ui/play.js?v=1.77", "./ui/party.js": "./ui/party.js?v=1.77", "./ui/events/wild.js": "./ui/events/wild.js?v=1.77",
+  "./ui/events/zoomies-results.js": "./ui/events/zoomies-results.js?v=1.77", "./family.js": "./family.js?v=1.77",
+  "./ui/records-race.js": "./ui/records-race.js?v=1.77", "./race.js": "./race.js?v=1.77",
+  "./ui/events/zoomies-play.js": "./ui/events/zoomies-play.js?v=1.77", "./ui/board.js": "./ui/board.js?v=1.77",
+  "./ui/sniff.js": "./ui/sniff.js?v=1.77", "./ui/win.js": "./ui/win.js?v=1.77", "./ui/twopaws.js": "./ui/twopaws.js?v=1.77",
+  "./ui/events/zoomies-replay.js": "./ui/events/zoomies-replay.js?v=1.77", "./ui/events/wild-play.js": "./ui/events/wild-play.js?v=1.77",
+  "./records.js": "./records.js?v=1.77", "./share.js": "./share.js?v=1.77", "./flier.js": "./flier.js?v=1.77"
+} }</script>
+<link rel="modulepreload" href="main.js?v=1.77"> <link rel="modulepreload" href="art.js?v=1.77"> <link rel="modulepreload" href="pawart.js?v=1.77">
+<link rel="modulepreload" href="shop.js?v=1.77"> <link rel="modulepreload" href="ui/dom.js?v=1.77">
+<link rel="modulepreload" href="ui/store.js?v=1.77"> <link rel="modulepreload" href="ui/looks.js?v=1.77">
+<link rel="modulepreload" href="ui/puzzles.js?v=1.77"> <link rel="modulepreload" href="ui/home.js?v=1.77">
+<link rel="modulepreload" href="ui/records-family.js?v=1.77"> <link rel="modulepreload" href="ui/family-sync.js?v=1.77">
+<link rel="modulepreload" href="ui/game.js?v=1.77"> <link rel="modulepreload" href="ui/pounce-play.js?v=1.77">
+<link rel="modulepreload" href="ui/tricks.js?v=1.77"> <link rel="modulepreload" href="ui/events/zoomies.js?v=1.77">
+<link rel="modulepreload" href="ui/saves.js?v=1.77"> <link rel="modulepreload" href="ui/update.js?v=1.77">
+<link rel="modulepreload" href="scenes.js?v=1.77"> <link rel="modulepreload" href="pounce.js?v=1.77">
+<link rel="modulepreload" href="stats.js?v=1.77"> <link rel="modulepreload" href="config.js?v=1.77"> <link rel="modulepreload" href="util.js?v=1.77">
+<link rel="modulepreload" href="engine.js?v=1.77"> <link rel="modulepreload" href="replay.js?v=1.77">
+<link rel="modulepreload" href="pictures.js?v=1.77"> <link rel="modulepreload" href="ui/climb.js?v=1.77">
+<link rel="modulepreload" href="ui/help.js?v=1.77"> <link rel="modulepreload" href="ui/settings.js?v=1.77">
+<link rel="modulepreload" href="ui/closet.js?v=1.77"> <link rel="modulepreload" href="ui/closet-paws.js?v=1.77">
+<link rel="modulepreload" href="ui/unlocks.js?v=1.77"> <link rel="modulepreload" href="ui/records-me.js?v=1.77">
+<link rel="modulepreload" href="ui/play.js?v=1.77"> <link rel="modulepreload" href="ui/party.js?v=1.77">
+<link rel="modulepreload" href="ui/events/wild.js?v=1.77"> <link rel="modulepreload" href="ui/events/zoomies-results.js?v=1.77">
+<link rel="modulepreload" href="family.js?v=1.77"> <link rel="modulepreload" href="ui/records-race.js?v=1.77">
+<link rel="modulepreload" href="race.js?v=1.77"> <link rel="modulepreload" href="ui/events/zoomies-play.js?v=1.77">
+<link rel="modulepreload" href="ui/board.js?v=1.77"> <link rel="modulepreload" href="ui/sniff.js?v=1.77">
+<link rel="modulepreload" href="ui/win.js?v=1.77"> <link rel="modulepreload" href="ui/twopaws.js?v=1.77">
+<link rel="modulepreload" href="ui/events/zoomies-replay.js?v=1.77"> <link rel="modulepreload" href="ui/events/wild-play.js?v=1.77">
+<link rel="modulepreload" href="records.js?v=1.77"> <link rel="modulepreload" href="share.js?v=1.77">
+<link rel="modulepreload" href="flier.js?v=1.77">
+<!-- release:end -->
+<link rel="stylesheet" href="css/base.css?v=1.77">
+<link rel="stylesheet" href="css/home.css?v=1.77">
+<link rel="stylesheet" href="css/records.css?v=1.77">
+<link rel="stylesheet" href="css/play.css?v=1.77">
+<link rel="stylesheet" href="css/climb.css?v=1.77">
+<link rel="stylesheet" href="css/sheets.css?v=1.77">
+<link rel="stylesheet" href="css/closet.css?v=1.77">
+<link rel="stylesheet" href="css/scenes.css?v=1.77">
+<link rel="stylesheet" href="css/party.css?v=1.77">
+<link rel="stylesheet" href="css/wild.css?v=1.77">
+<link rel="stylesheet" href="css/tricks.css?v=1.77">
+<link rel="stylesheet" href="css/zoomies.css?v=1.77">
 </head>
 <body>
   <div id="scene" aria-hidden="true"></div>
@@ -38,9 +83,28 @@
   <section id="tricks" class="screen"></section>
   <section id="lesson" class="screen"></section>
   <div id="overlay" class="overlay"><div class="sheet" id="sheet"></div></div>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="main.js?v=1.77"></script>
   <script>
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    // The offline copy (sw.js). Once the game is up, ui/update.js looks after new releases. Before that this answers for
+    // the page, and if the game can't start, it lets any newer release in at once.
+    (function () {
+      var sw = navigator.serviceWorker, STUCK = 20000;
+      if (!sw) return;
+      if (location.hostname === 'localhost') { // here you want the file you just saved, not a copy of it
+        sw.getRegistrations().then(function (l) { l.forEach(function (r) { r.unregister(); }); });
+        return;
+      }
+      sw.addEventListener('message', function (e) {
+        if (e.data === 'anyone?' && (window.corgiUp || performance.now() < STUCK)) e.source.postMessage('me');
+        if (e.data && e.data.version && !window.corgiUp && performance.now() > STUCK) location.reload();
+      });
+      sw.startMessages();
+      addEventListener('load', function () {
+        sw.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+          setTimeout(function () { if (!window.corgiUp && reg.waiting) reg.waiting.postMessage('go'); }, STUCK);
+        }).catch(function () {});
+      });
+    })();
   </script>
 </body>
 </html>

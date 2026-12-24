@@ -8,7 +8,7 @@ import { db, prog } from '../store.js';
 import { dressed, headLook, shadesHead, pips } from '../looks.js';
 import { renderHome } from '../home.js';
 import { shadesSheet } from '../unlocks.js';
-import { G, stopClock, persist, say } from '../game.js';
+import { G, stopClock, persist, persistSoon, say } from '../game.js';
 import { paintYards } from '../board.js';
 import { play } from '../play.js';
 import { ratingRow } from '../win.js';
@@ -46,7 +46,7 @@ function wildSwap() {
   W.left = SWAP;
   if (G.best == null) W.flips++; // Start over and Snack break don't reset it (the clock doesn't either)
   W.lockUntil = performance.now() + 300;
-  persist();
+  persistSoon();
   const paintNow = () => { if (!G?.wild) return; G.reg = W.maps[W.cur]; paintYards(); drawChips(); };
   const b = $('board');
   if (reduceMotion()) paintNow();

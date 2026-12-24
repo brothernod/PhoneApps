@@ -2,7 +2,7 @@
 // Plain constants, no code: anything can import it.
 
 export const NAME = 'Halina'; // the Default player's name until they set their own in Settings
-export const VERSION = '1.76'; // bump with CACHE in sw.js on every release
+export const VERSION = '1.77'; // bump with CACHE in sw.js on every release
 // The family board's Worker URL (server/README.md). Empty = the Family switch stays hidden, unless an invite
 // link carried &api=... (kept in corgidoku:fam). Either way the board never writes a player's save.
 export const FAMILY_API = 'https://corgidoku-board.brothernod.workers.dev';

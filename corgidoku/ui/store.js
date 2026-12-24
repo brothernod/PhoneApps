@@ -1,5 +1,5 @@
 // Who's playing and their save. Everyone sharing the phone has their own (localStorage), and `db` is the current
-// player's, in memory. Change it, then call save().
+// player's, in memory. Change it, then call save(), or saveSoon() for a paw mark.
 import { shopDefaults, syncUnlocks, backPay, topUp } from '../shop.js';
 import { logDefaults, backfillLog } from '../stats.js';
 import { NAME, PLAYERS } from '../config.js';
@@ -58,7 +58,7 @@ export function loadDb(info) {
   // memory, so a launch that never reached home (puzzles didn't load, app closed mid-load) paid it silently.
   if (tu && tu.coins > 0) db.raiseDue = tu;
   unlocked = got;
-  if (bp || tu || got.length || mig || bf || !hadLog) { try { localStorage.setItem(me().key, JSON.stringify(db)); } catch {} }
+  if (bp || tu || got.length || mig || bf || !hadLog) save();
 }
 // v1.36: What if became three parts. A player who learned the v1.35 What if (db.lessons[6].done)
 // gets 6b ✓ with its coins kept (paid, so 6b never pays twice); 6a and 6c start fresh. Anything short
@@ -80,9 +80,34 @@ export let unlocked = []; // scenes/frames found by the launch sync, waiting for
 // Each is shown once: taking it empties it.
 export function takeWelcome() { const w = welcome; welcome = null; return w; }
 export function takeUnlocked() { const u = unlocked; unlocked = []; return u; }
-export const save = () => { try { localStorage.setItem(me().key, JSON.stringify(db)); } catch {} };
 // Someone else is playing: remember who, and load their save.
-export function setPlayer(p, info) { player = p; try { localStorage.setItem(PLAYER_KEY, p); } catch {} loadDb(info); }
+export function setPlayer(p, info) { flushSave(); player = p; try { localStorage.setItem(PLAYER_KEY, p); } catch {} loadDb(info); }
+
+// ---------- saving ----------
+// The save is written whole, and it grows by about 600 characters with every puzzle solved. So a paw mark doesn't write
+// it each time: saveSoon() waits for a pause in the taps (SOON), at most LATEST. Everything that counts (a corgi, a
+// treat, coins, a solve, leaving the board) calls save(), which writes at once; so does the app going to the background.
+const SOON = 400, LATEST = 2000; // ms
+let soon = null, since = 0, stopped = false, ok = true, tell = null;
+export function save() {
+  clearTimeout(soon); soon = null;
+  if (stopped) return;
+  let done = true;
+  try { localStorage.setItem(me().key, JSON.stringify(db)); } catch { done = false; } // no room, or storage is off
+  if (done !== ok) { ok = done; tell?.(ok); }
+}
+export function saveSoon() {
+  const now = performance.now();
+  if (soon) clearTimeout(soon); else since = now;
+  soon = setTimeout(save, Math.min(SOON, Math.max(0, since + LATEST - now)));
+}
+export const flushSave = () => { if (soon) save(); };
+// fn(true/false) when saving starts to fail, and when it works again (ui/saves.js shows it).
+export function onSaveTrouble(fn) { tell = fn; if (!ok) fn(ok); }
+// From here on this page writes no save: a backup was just put back, or the game is open in another tab. Until a reload.
+export function stopSaving() { clearTimeout(soon); soon = null; stopped = true; }
+export const savingStopped = () => stopped;
+
 // Double-tap timing: kids get a longer window and a little finger wiggle room.
 export const tapWindow = () => (db.settings.easyTap ? 560 : 380);
 export const tapSlop = () => (db.settings.easyTap ? 16 : 0); // px of movement still counted as a tap

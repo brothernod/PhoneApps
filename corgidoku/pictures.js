@@ -1,5 +1,5 @@
 // Picture boards: a daily whose yards draw a picture. Each entry takes the place of that day's board when the
-// puzzle files load (app.js). Pure data plus isPic(), with no DOM: records.js and the Worker import it too.
+// puzzle files load (ui/puzzles.js). Pure data plus isPic(), with no DOM: records.js and the Worker import it too.
 // col = each yard's color, names = what Sniff calls it, pic = how many yards draw the picture (they come first;
 // the rest are background), dark = yards where a paw without an outline gets the white edge.
 export const PICS = {

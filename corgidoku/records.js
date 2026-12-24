@@ -4,7 +4,7 @@
 // Jonathan's calls (2026-12-08):
 //   - Clean streaks are dailies only, solved on their date (v1.58).
 //   - Kids have no Chill Records; Cozy shows no times (streak and Climb passes, ghost faster/slower);
-//     Hard shows times (v1.58, in app.js).
+//     Hard shows times (v1.58, in ui/records-me.js).
 //   - Relaxed solves count everywhere (mistakes are still logged, so clean streaks stay honest).
 //   - Backfilled solves (bf: 1, from before v1.53) count for times only (fastest, pace, Climb laps),
 //     marked "before stats"; never for streaks or paw stats.

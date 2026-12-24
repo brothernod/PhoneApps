@@ -102,8 +102,8 @@
 .xdotp{fill:#fff;fill-opacity:.45}
 .xlane{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .xglowl{fill:none;stroke-width:11;stroke-opacity:.28;stroke-linecap:round;stroke-linejoin:round}
-.xtw{animation:twinkle 3.2s ease-in-out infinite}
-@keyframes twinkle{50%{opacity:.12}}
+.xtw{animation:xtwinkle 3.2s ease-in-out infinite}
+@keyframes xtwinkle{50%{opacity:.12}}
 .xcloud{animation:drift 40s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translateX(26px)}}
 .xaurora{animation:aur 7s ease-in-out infinite alternate}

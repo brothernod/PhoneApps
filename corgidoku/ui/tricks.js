@@ -85,7 +85,7 @@ export function trickOffer(lv) {
   return id;
 }
 export function snoozeTrick(id) { (db.lessonSnooze ||= {})[id] = todayISO(); save(); }
-// The pop-up card's line (app.js draws the card).
+// The pop-up card's line (play.js draws the card).
 export function offerText(id) {
   const K = kid();
   if (id === '6a') return 'New trick in this one: <b>What if</b>. It has three short parts. Start with part 1: When to use it? About 5 minutes.';

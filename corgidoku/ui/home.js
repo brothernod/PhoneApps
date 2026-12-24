@@ -23,6 +23,7 @@ import { renderTricks } from './tricks.js';
 import { showWild, wildCard, renderWild, wildIntro } from './events/wild.js';
 import { zoomFlierDue, zoomFlier, zoomResultsDue, zoomResults, zoomCatchDue, zoomCatchSheet } from './events/zoomies-results.js';
 import { showZoom, zb, zoomFetch, zoomCard, renderZoom, zoomIntro } from './events/zoomies.js';
+import { freshCopy } from './update.js';
 
 // ---------- special days ----------
 function specialBanner(iso) {
@@ -147,11 +148,7 @@ export function renderHome() {
   if ($('go-piggy')) $('go-piggy').onclick = () => { const g = item(db.goal); g && !db.owned.includes(g.id) ? renderCloset(PAW_KINDS.includes(g.slot) ? 'paws' : g.slot, g.id) : renderCloset(); };
   document.querySelectorAll('.mode').forEach((b) => (b.onclick = () => pickMode(b.dataset.m)));
   // Tap the version to drop any cached copy and reload fresh.
-  $('ver').onclick = async () => {
-    $('ver').textContent = 'refreshing…';
-    try { for (const k of await caches.keys()) await caches.delete(k); } catch {}
-    location.reload();
-  };
+  $('ver').onclick = () => { $('ver').textContent = 'refreshing…'; freshCopy(); };
   show('home');
   zoomFetch(); // Zoomies Week: keep the race board fresh for the card and the morning results
   if (partyStop) return; // a coin party is up (home redrew under it): the next sheet waits for its Later

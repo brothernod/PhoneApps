@@ -115,11 +115,11 @@ function showAnswer(st) {
 export function sniffButton() {
   const btn = $('hint'), lbl = $('hintlbl');
   if (!btn || !G) return;
-  const st = G.solved ? null : sniffStep();
+  const st = G.solved || !G.sn ? null : sniffStep(); // only a clue already paid for needs the engine: is it still the next step?
   const look = sniffPrice(db, G.pid, 'look'), ans = sniffPrice(db, G.pid, 'answer');
-  const mine = st && G.sn && G.sn.k === stepKey(st) && st.type !== 'wrong';
+  const mine = st && G.sn.k === stepKey(st) && st.type !== 'wrong';
   const free = mine && (G.sn.a || !ans);
-  const price = !st || free ? 0 : mine ? ans : look;
+  const price = G.solved || free ? 0 : mine ? ans : look;
   btn.classList.toggle('poor', price > 0 && db.coins < price);
   lbl.innerHTML = free ? 'Show me' : mine ? `Answer <small>${coin(ans)}</small>` : price ? `Sniff <small>${coin(look)}</small>` : 'Sniff';
   btn.setAttribute('aria-label', free ? 'Show me the answer' : mine ? `Show the answer for ${ans} coins` : price ? `Sniff for ${look} coins` : 'Sniff for a hint');

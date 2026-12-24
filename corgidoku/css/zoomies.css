@@ -177,10 +177,6 @@ body.scened.dark .zrph{background:rgba(28,26,58,.7);color:#F3EAFF}
 .zladder b .ic{height:.8em;width:.8em}
 .zprog .zpawt{width:48px;height:48px}
 .zprog small+small{margin-top:2px;color:#8A5A00}
-.wfly .zz{display:flex;align-items:center}
-.wfly .zz .ztrail{position:absolute;right:70%;top:20%;width:90px;height:60%}
-.wfly .zz .ztrail i{height:5px}
-.wfly .zz svg{position:relative;z-index:1}
 /* play: laps, ballast, spin-outs, lap changes */
 .zlaps{display:flex;gap:4px;align-items:center;min-width:0}
 .zlap{padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.75);font-weight:900;font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}

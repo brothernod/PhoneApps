@@ -24,7 +24,6 @@ export const PAW_D = 'M11.5 26a8.5 7 0 1 0 17 0a8.5 7 0 1 0-17 0Z'
   + 'M19.9 11a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0Z'
   + 'M26.4 17a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0Z';
 // Pad and toe centers, for paws that decorate each pad (Jelly's shine, Polka's dots...).
-export const PADS = { pad: { cx: 20, cy: 26, rx: 8.5, ry: 7 }, toes: [[10, 17], [16.5, 11], [23.5, 11], [30, 17]], r: 3.6 };
 
 const use = (attrs = '') => `<use href="#pw-d" ${attrs}/>`;
 const PLUM = '#5B2A6E';

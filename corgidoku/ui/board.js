@@ -7,7 +7,7 @@ import { $, syncPaws, sheet, closeSheet } from './dom.js';
 import { isKid, nm, db, save, tapWindow, tapSlop } from './store.js';
 import { dressed, boardHead } from './looks.js';
 import { renderHome } from './home.js';
-import { G, startClock, stopClock, persist, snapshot, say } from './game.js';
+import { G, startClock, stopClock, persist, persistSoon, snapshot, say } from './game.js';
 import { hideTrickCard } from './play.js';
 import { sniffShown, dismissSniff, clearSniff, sniffButton } from './sniff.js';
 import { pounceOffer, pounceShow } from './pounce-play.js';
@@ -145,7 +145,7 @@ export function undo() {
   // An Undo within 2 s of putting paws down cancels them, like a quick tap-off (v1.56); older ones are take-backs.
   G.ct.un++; undoPaws(G.ct, G.recent ||= {}, now, next, G.sol, G.n, performance.now());
   G.cells = next;
-  persist(); drawBoard();
+  persistSoon(); drawBoard();
 }
 
 // ---------- input: tap to cycle, drag to paint paws ----------
@@ -184,7 +184,7 @@ function attachInput(board) {
   };
   board.onpointerup = (e) => {
     if (start === null) return;
-    if (dragging) { G.ct.tp++; const h = G.history.at(-1); if (h) { pawDiff(G.ct, h.cells, G.cells, G.sol, G.n); notePaws(G.recent ||= {}, h.cells, G.cells, performance.now()); } persist(); drawBoard(); }
+    if (dragging) { G.ct.tp++; const h = G.history.at(-1); if (h) { pawDiff(G.ct, h.cells, G.cells, G.sol, G.n); notePaws(G.recent ||= {}, h.cells, G.cells, performance.now()); } persistSoon(); drawBoard(); }
     else if (wLock() || zLock()) {} // a tap that ends around a Wild swap (or a Zoomies spin-out) is ignored
     else if (cellAt(e) === start || moved(e) <= tapSlop()) { G.ct.tp++; tap(start, down.x, down.y); }
     start = null; dragging = false;
@@ -222,7 +222,7 @@ function tap(i, x = 0, y = 0) {
   // Tapping off a paw put down (by a tap or a swipe) in the last 2 s cancels it: a misclick (v1.55).
   if (!(isPaw(was[i]) && tapOffGrace(G.ct, G.recent, i, G.sol, G.n, now))) pawDiff(G.ct, was, G.cells, G.sol, G.n);
   notePaws(G.recent, was, G.cells, now);
-  persist(); drawBoard();
+  persistSoon(); drawBoard();
 }
 
 // Everything a corgi on i rules out. On a Wild board: its yard in every map (the union), which is
