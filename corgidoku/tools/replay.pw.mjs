@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { testPage } from './page.mjs';
+import { readSave, testPage } from './page.mjs';
 import { startWorker } from './family-seed.mjs';
 import { transformBoard } from '../engine.js';
 
@@ -67,7 +67,7 @@ async function open(store, at, { fam = null, offline = false, kid = false, heigh
   return { ctx, page };
 }
 const until = async (page, sel, n = 60) => { for (let i = 0; i < n && !(await page.locator(sel).count()); i++) { await page.clock.runFor(300); await page.waitForTimeout(120); } return page.locator(sel).count(); };
-const save = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('corgidoku:v1')));
+const save = (page) => readSave(page);
 const settle = async (page) => { await page.clock.runFor(3000); await page.waitForTimeout(400); };
 const list = async (page) => { await page.click('#go-set'); await page.click('#s-zrep'); await page.waitForSelector('#zreplay.on'); };
 const tile = (page, pid) => page.locator(`#zreplay .zrpt[data-pid="${pid}"]`);

@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { testPage } from './page.mjs';
+import { readSave, testPage } from './page.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
@@ -46,7 +46,7 @@ async function open(store, player = null) {
   await page.waitForSelector('#go-climb');
   return { ctx, page };
 }
-const db = (page, key = 'corgidoku:v1') => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+const db = readSave;
 const tapTwice = (page, i) => page.locator('#board > *').nth(i).dblclick();
 async function playHold(page, i) {
   await page.click('#go-climb');

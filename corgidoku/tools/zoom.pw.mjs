@@ -13,7 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { testPage } from './page.mjs';
+import { readSave, testPage } from './page.mjs';
 import { startWorker } from './family-seed.mjs';
 import { transformBoard } from '../engine.js';
 import { SCENES, FRAMES, zoomLadder } from '../shop.js';
@@ -89,7 +89,7 @@ async function reopen(page, at) {
   await pause(page);
   await page.clock.runFor(400);
 }
-const save = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('corgidoku:v1')));
+const save = (page) => readSave(page);
 const cell = (page, i) => page.locator('#board > *').nth(i);
 const tap2 = (page, i) => cell(page, i).dblclick();
 // The board on screen right now, from the save: the lap's board turned and shifted as saved.

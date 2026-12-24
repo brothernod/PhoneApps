@@ -1,5 +1,5 @@
 // Two paws (v1.72) in the browser at 390×844: node tools/twopaws.pw.mjs [--chrome /path] [--out /tmp/twopaws]
-// Needs Playwright, Chrome and `python3 -m http.server 8765` in this folder. app.js is served with FAMILY_API
+// Needs Playwright, Chrome and `python3 -m http.server 8765` in this folder. The app is served with FAMILY_API
 // blank and the live Worker is blocked, so nothing reaches the real board.
 // Checks: a pre-v1.72 save (five slots, marks 1 and 5-8) opens with both paws and every mark, and other puzzles'
 // saves aren't touched; the switch (No corgi first on every level, tap puts down / takes off, a tap on the other
@@ -13,7 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { testPage } from './page.mjs';
+import { readSave, testPage } from './page.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
@@ -48,7 +48,7 @@ async function open(store, { w = 390, h = 844, player = null, others = {} } = {}
 }
 const play = (page, pid) => page.evaluate((x) => window.__t.play(x), pid);
 const cells = (page) => page.evaluate(() => window.__t.G().cells.slice());
-const saved = (page, key = 'corgidoku:v1') => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+const saved = readSave;
 const tick = (page, ms = 700) => page.clock.runFor(ms);
 const tap = async (page, i, root = '#board') => { await page.click(`${root} .cell:nth-child(${i + 1})`); await tick(page); };
 const msg = (page) => page.textContent('#msg');

@@ -1,6 +1,6 @@
 // Picture boards (v1.75) in the browser at 390×844, page clock set: node tools/pictures.pw.mjs [--chrome /path] [--out /tmp/pictures] [--from d82e7c6] [--port 8795]
 // Starts its own static server with the release before them (git archive of --from) in /old/ and this folder in /new/,
-// so "a normal day" can be checked word for word. app.js is served with FAMILY_API blank and the live Worker is
+// so "a normal day" can be checked word for word. The app is served with FAMILY_API blank and the live Worker is
 // blocked, so nothing reaches the real board. Needs Playwright and Chrome.
 // Checks: on Jan 1, 2027 each mode's daily is its picture (colors, lines, white edge on the dark yards, a player's own
 // outline wins), solved by taps with the usual win sheet, coins and home, no new words, Records unchanged; Sniff
@@ -14,7 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { testPage } from './page.mjs';
+import { readSave, testPage } from './page.mjs';
 import { PICS } from '../pictures.js';
 import { recordsFor } from '../records.js';
 
@@ -64,7 +64,7 @@ async function open(ver, now, store, kid = false) {
   page.kid = kid;
   return { ctx, page };
 }
-const save = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k ? 'corgidoku:v1:holden' : 'corgidoku:v1')), page.kid);
+const save = (page) => readSave(page, page.kid ? 'corgidoku:v1:holden' : 'corgidoku:v1');
 const tick = (page, ms = 700) => page.clock.runFor(ms);
 const cell = (page, i) => page.locator('#board > .cell').nth(i);
 const bgs = (page) => page.evaluate(() => [...document.querySelectorAll('#board > .cell')].map((c) => getComputedStyle(c).backgroundColor));
