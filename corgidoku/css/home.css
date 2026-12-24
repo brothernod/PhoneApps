@@ -1,0 +1,81 @@
+/* The home screen: title, mode tabs, the cards, the daily welcome, the piggy bank. */
+.title{font-size:44px;font-weight:900;letter-spacing:-1px;margin-top:8px;
+  background:linear-gradient(90deg,#FF5FA8,#FF9F45,#FFD23C,#3FD98B,#46B3FF,#9B6BFF,#FF5FA8);background-size:200% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 6s linear infinite}
+@keyframes shimmer{to{background-position:200% 0}}
+.subtitle{color:var(--ink-soft);font-weight:700;margin-top:2px}
+.hero{width:170px;margin:10px 0 2px;animation:bob 3s ease-in-out infinite}
+.hero-row{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;max-width:440px}
+.hero.kid{width:150px}
+.kidname{position:relative;font-size:32px;font-weight:900;color:#fff;background:var(--kc);padding:10px 18px;border-radius:24px;transform:rotate(-5deg);
+  text-shadow:0 2px 0 rgba(0,0,0,.15);box-shadow:0 6px 0 rgba(0,0,0,.12),0 10px 22px rgba(91,42,110,.18);border:3px solid #fff;animation:bob 3s ease-in-out infinite reverse}
+.kidname.long{font-size:22px;padding:10px 14px;max-width:190px;overflow-wrap:anywhere;text-align:center}
+.kidname::after{content:"";position:absolute;right:-13px;top:50%;margin-top:-9px;border:9px solid transparent;border-left:13px solid var(--kc);border-right:0}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.banner{width:100%;max-width:440px;border-radius:20px;padding:12px 16px;margin:6px 0 4px;font-weight:800;text-align:center;
+  background:linear-gradient(90deg,#FFE0F0,#E9DDFF,#D9F3FF);border:2px solid #fff;box-shadow:0 4px 14px rgba(155,107,255,.18)}
+.banner small{display:block;font-weight:700;color:var(--ink-soft);margin-top:2px}
+.modes{display:flex;gap:4px;background:rgba(255,255,255,.75);border-radius:999px;padding:4px;margin-top:10px;box-shadow:0 2px 8px rgba(155,107,255,.15)}
+.mode{padding:8px 20px;border-radius:999px;font-weight:900;color:var(--ink-soft)}
+.mode.on{background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff}
+.modes.three .mode{padding:8px 14px}
+.mode{position:relative}
+.mode .dn{position:absolute;top:-6px;right:-4px;width:17px;height:17px;border-radius:50%;background:var(--mint);color:#fff;font-style:normal;
+  font-size:10px;font-weight:900;line-height:17px;text-align:center;box-shadow:0 0 0 2px #fff;pointer-events:none}
+#home{touch-action:pan-y;overflow-x:hidden}
+@keyframes slin{from{transform:translateX(var(--sx,70px));opacity:0}}
+.slin{animation:slin .22s ease-out}
+.menu{width:100%;max-width:440px;display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.big{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border-radius:22px;background:var(--card);
+  box-shadow:0 6px 0 rgba(91,42,110,.12),0 10px 24px rgba(91,42,110,.10);text-align:left}
+.big:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(91,42,110,.12)}
+.big .ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:28px;flex:none}
+.big b{display:block;font-size:20px}
+.big span{color:var(--ink-soft);font-weight:700;font-size:15px}
+/* v1.42: a solved Today's puzzle goes mint with the Climb's ✓ badge on its icon */
+.big.done{background:#E5FAEF}
+.big.done .ico{position:relative}
+.big.done .ico::after{content:"✓";position:absolute;right:-6px;top:-6px;background:var(--mint);color:#fff;border-radius:50%;
+  width:22px;height:22px;font-size:13px;font-weight:900;display:grid;place-items:center;box-shadow:0 0 0 2px #E5FAEF}
+/* v1.41: Today's puzzle subtitle stays on one line, like the Climb card's */
+#go-daily>div:last-child{min-width:0}#go-daily span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;gap:10px;width:100%;max-width:440px;margin-top:12px}
+.pill{flex:1;padding:12px;border-radius:16px;background:rgba(255,255,255,.75);font-weight:800;text-align:center}
+.stats{display:flex;gap:10px;width:100%;max-width:440px;margin-top:12px}
+.stat{flex:1;background:rgba(255,255,255,.7);border-radius:16px;padding:10px;text-align:center}
+.stat b{display:block;font-size:24px}
+.stat span{font-size:12px;font-weight:800;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.5px}
+
+.ver{margin-top:auto;padding:18px 12px 0;font-size:11px;font-weight:700;color:var(--ink-soft);opacity:.35}
+
+/* weekly welcome (v1.58) */
+.wkpips{display:flex;justify-content:center;gap:6px;margin:8px 0 10px}
+.wkp{display:flex;flex-direction:column;align-items:center;gap:3px}
+.wkp i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;color:#fff;background:#F1E6F7}
+.wkp small{font-size:11px;font-weight:900;color:var(--ink-soft)}
+.wkp.done i{background:var(--mint)}
+.wkp.today i{background:#fff;box-shadow:inset 0 0 0 3px var(--pink)}
+.wkp.missed i{background:#E4DCE8;opacity:.6}
+.wksmall{font-size:13px;color:var(--ink-soft);font-weight:700}
+
+/* Home after a summit: the Climb and Bonus Yards share one row so the bottom pills stay on screen. */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair .big{padding:12px;gap:10px;align-items:center}
+.pair .big .ico{width:40px;height:40px;border-radius:13px;font-size:22px}
+.pair .big b{font-size:16px;line-height:1.15}
+.pair .big span{font-size:13px;display:block;margin-top:2px}
+
+/* kids' piggy bank: a bar that fills toward the item they're saving for */
+.piggy{display:flex;align-items:center;gap:12px;width:100%;max-width:440px;margin-top:8px;padding:10px 14px;border-radius:20px;background:#fff;text-align:left;
+  box-shadow:0 6px 0 rgba(91,42,110,.12),0 10px 24px rgba(91,42,110,.10)}
+.piggy>div{flex:1;min-width:0}
+.piggy b{display:block;font-size:16px;line-height:1.2}
+.piggy small{display:block;color:var(--ink-soft);font-weight:700}
+.piggy .pthumb{width:50px;height:50px;flex:none;display:grid;place-items:center;background:#FFF5D6;border-radius:14px}
+.piggy .pthumb svg{width:42px;height:42px}
+.piggy>.ic{height:30px;width:30px;flex:none}
+.pbar{height:18px;border-radius:999px;background:#F3EAF6;margin-top:6px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(91,42,110,.18)}
+.pbar i{display:block;height:100%;min-width:18px;border-radius:999px;background:linear-gradient(90deg,#FFD23C,#FF9F45);transition:width .6s}
+.piggy.ready{animation:readyglow 1.6s ease-in-out infinite}
+@keyframes readyglow{50%{box-shadow:0 6px 0 rgba(91,42,110,.12),0 0 0 4px #FFD23C,0 0 22px #FFD23C}}
+@media (prefers-reduced-motion: reduce){.piggy.ready{animation:none;box-shadow:0 0 0 4px #FFD23C}}

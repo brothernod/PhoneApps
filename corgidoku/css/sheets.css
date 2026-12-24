@@ -1,0 +1,46 @@
+/* The pop-up sheet and what goes in it: buttons, switches, lists, Settings, backup. */
+.list{width:100%;max-width:440px;display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.item{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:16px;padding:14px 16px;font-weight:800}
+.item span{color:var(--ink-soft);font-weight:700}
+.overlay{position:fixed;inset:0;background:rgba(75,35,80,.35);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.on{display:flex}
+.sheet{background:#fff;border-radius:26px;padding:22px;width:100%;max-width:420px;text-align:center;box-shadow:0 20px 50px rgba(75,35,80,.3);max-height:90vh;overflow:auto}
+.sheet h3{font-size:26px;font-weight:900;margin-bottom:6px}
+.sheet p{font-weight:700;color:var(--ink-soft);line-height:1.4;margin:6px 0}
+.sheet ol{text-align:left;font-weight:700;line-height:1.45;margin:10px 0 10px 22px}
+.sheet .cta{display:block;width:100%;margin-top:10px;padding:14px;border-radius:16px;font-weight:900;font-size:18px;color:#fff;background:linear-gradient(90deg,var(--pink),var(--purple))}
+.sheet .cta.alt{background:#F3EAF6;color:var(--ink)}
+.rate{margin:12px 0 4px;background:#FAF3FC;border-radius:16px;padding:10px}
+.rate b{display:block;margin-bottom:8px}
+.rate div{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.rate button{padding:9px 0;border-radius:12px;background:#fff;font-weight:900;font-size:17px;box-shadow:0 2px 0 rgba(91,42,110,.12)}
+.rate button.on{background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff}
+.rate small{display:block;margin-top:6px;color:var(--ink-soft);font-weight:700}
+.cta small{font-weight:700;opacity:.7;font-size:13px}
+.toggle{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border-bottom:1px solid #F1E6F3;font-weight:800;text-align:left;gap:12px}
+.toggle small{display:block;color:var(--ink-soft);font-weight:700}
+.toggle input{width:26px;height:26px;accent-color:var(--pink);flex:none}
+button.toggle.srow{width:100%;background:none;font:inherit;color:inherit;cursor:pointer}
+.srow .chev{font-size:26px;font-weight:900;color:var(--ink-soft);flex:none}
+.sbar{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.sbar h3{flex:1;margin:0 40px 0 0;font-size:22px}
+.sback{width:40px;height:40px;border-radius:12px;background:#F3EAF6;font-size:22px;font-weight:900;display:grid;place-items:center;flex:none;color:var(--ink)}
+.snote{font-size:14px;margin-top:12px!important}
+.who{padding:6px 0 12px;border-bottom:1px solid #F1E6F3}
+.who b{display:block;margin-bottom:8px}
+.who small{display:block;margin-top:6px;color:var(--ink-soft);font-weight:700}
+.who .kidnm{padding:8px 4px}
+.who .kidnm:last-child{border-bottom:0;padding-bottom:0}
+.who .kidnm small{margin-top:0}
+.players{display:flex;gap:6px}
+.pl{flex:1;padding:10px 4px;border-radius:14px;background:#F3EAF6;font-weight:900;font-size:15px}
+.pl.on{background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff}
+
+.toggle input.name{width:150px;height:auto;padding:8px 10px;border-radius:12px;border:2px solid #F1E6F3;font:inherit;font-weight:800;color:var(--ink);text-align:right;-webkit-user-select:text;user-select:text}
+.backup{padding:12px 4px;border-bottom:1px solid #F1E6F3;text-align:left}
+.backup b{display:block}
+.backup small{display:block;color:var(--ink-soft);font-weight:700}
+.backup .two{display:flex;flex-direction:column}
+.backup .two .cta{font-size:16px;padding:12px 6px;margin-top:8px}
+.sheet textarea.code{width:100%;height:110px;margin-top:8px;padding:8px;border-radius:12px;border:2px solid #F1E6F3;font:12px ui-monospace,monospace;word-break:break-all;-webkit-user-select:text;user-select:text}
+.sheet p.bad{color:#A3214D}

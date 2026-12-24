@@ -1,0 +1,132 @@
+/* The play screen: the board, paws, the switch with Cheddar in it, his bubble, the Pounce, Sniff, the buttons. */
+.meta{width:100%;max-width:520px;display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px;font-weight:800;color:var(--ink-soft)}
+.treats{display:flex;gap:4px}
+.treat{width:34px;height:18px;fill:#E7A869;stroke:#B9773C;stroke-width:1.5}
+.treat.gone{fill:#EBDDE6;stroke:#D8C6D2}
+.treat.lost{animation:lost .7s ease-out}
+@keyframes lost{0%{transform:scale(1.6) rotate(-15deg);fill:#E0306A}100%{transform:none}}
+.bubble p.alert{background:#FFE4EC;color:#A3214D}
+.board{--n:6;width:min(94vw,58vh,520px);aspect-ratio:1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:repeat(var(--n),minmax(0,1fr));
+  border:2px solid rgba(91,42,110,.55);border-radius:16px;overflow:hidden;background:#fff;touch-action:none;
+  box-shadow:0 10px 30px rgba(91,42,110,.22)}
+.cell{position:relative;min-width:0;min-height:0;overflow:hidden;border:.5px solid rgba(255,255,255,.75)}
+.cell.bt{border-top:1.25px solid rgba(91,42,110,.42)}.cell.bb{border-bottom:1.25px solid rgba(91,42,110,.42)}.cell.bl{border-left:1.25px solid rgba(91,42,110,.42)}.cell.br{border-right:1.25px solid rgba(91,42,110,.42)}
+/* picture boards (pictures.js): strong lines round the picture, thin ones between background yards */
+.board.pic{border-color:rgba(75,35,80,.85)}
+.board.pic .cell{border:.5px solid rgba(255,255,255,.6)}
+.board.pic .cell.bt{border-top:1.1px solid rgba(75,35,80,.62)}.board.pic .cell.bb{border-bottom:1.1px solid rgba(75,35,80,.62)}.board.pic .cell.bl{border-left:1.1px solid rgba(75,35,80,.62)}.board.pic .cell.br{border-right:1.1px solid rgba(75,35,80,.62)}
+.board.pic .cell.pe-t{border-top:1.6px solid #4B2350}.board.pic .cell.pe-b{border-bottom:1.6px solid #4B2350}.board.pic .cell.pe-l{border-left:1.6px solid #4B2350}.board.pic .cell.pe-r{border-right:1.6px solid #4B2350}
+.cell svg{position:absolute;pointer-events:none}
+.cell svg.corgi .mchain{display:none} /* the monocle chain is only for the big Cheddar */
+.cell svg.corgi{left:2%;top:2%;width:96%;height:96%;animation:pop .28s cubic-bezier(.3,1.6,.5,1)}
+.cell svg.paw{left:26%;top:26%;width:48%;height:48%;fill:var(--edge);opacity:.5}
+.cell svg.paw.tinted{opacity:.9}
+/* v1.47: bought paws (and starters with an outline) are drawn in full; specials may reach past the paw, the cell clips them */
+.cell svg.paw.pk{opacity:1;overflow:visible}
+/* v1.72: one switch, two paws (No corgi | Maybe), with Cheddar twice as big popping out of the middle. His
+   head overlaps the pill, so each half keeps its paw and name clear of him. He talks right underneath. */
+.pswitch{--ph:112px;--pill:58px;--ps:134px;position:relative;width:min(94vw,58vh,520px);min-width:300px;max-width:100%;height:var(--ph);margin-top:12px}
+.pswitch::before{content:"";position:absolute;left:0;right:0;top:calc((var(--ph) - var(--pill)) / 2 + 7px);height:var(--pill);border-radius:999px;background:#fff;box-shadow:0 4px 0 rgba(91,42,110,.10),0 3px 10px rgba(91,42,110,.15)}
+.pswitch .sw{position:absolute;top:calc((var(--ph) - var(--pill)) / 2 + 12px);height:calc(var(--pill) - 10px);width:calc(50% - 5px);padding:0;display:flex;align-items:center;justify-content:center;gap:7px;background:none;color:var(--ink)}
+.pswitch .sw.prime{left:5px;padding-right:calc(var(--ps) * .4);border-radius:999px 0 0 999px} /* centered in what he leaves free */
+.pswitch .sw.maybe{right:5px;padding-left:calc(var(--ps) * .4);flex-direction:row-reverse;border-radius:0 999px 999px 0}
+.pswitch .sw.on{background:#FFE1F0;box-shadow:inset 0 0 0 2.5px var(--pink)}
+.pswitch .sw.want{animation:want 1.1s ease-in-out infinite}
+@keyframes want{50%{background:#EFE4FF;box-shadow:inset 0 0 0 2.5px var(--purple)}}
+.pswitch .pi,.pwrow .pi{display:block;flex:none;width:32px;height:32px}
+.pswitch .pi svg,.pwrow .pi svg{display:block;width:100%;height:100%;overflow:visible}
+.pswitch b{font-size:15.5px;font-weight:900;white-space:nowrap}
+.pswitch .pched{position:absolute;left:50%;top:calc(var(--ph) / 2 + 3px);width:calc(var(--ps) * .84);height:var(--ph);transform:translate(-50%,-50%)}
+.pswitch .pched svg{position:absolute;left:50%;top:calc(50% - var(--ps) * .05);width:var(--ps);height:var(--ps);transform:translate(-50%,-50%);animation:none}
+@media (max-height:720px){.pswitch{--ph:84px;--pill:50px;--ps:104px;margin-top:8px}}
+@media (max-width:359px){.pswitch{--ps:92px}.pswitch .sw{gap:5px}.pswitch .pi{width:24px;height:24px}.pswitch b{font-size:14px}}
+@media (prefers-reduced-motion: reduce){.pswitch .sw.want{animation:none;box-shadow:inset 0 0 0 2.5px var(--purple)}}
+/* v1.76, the Pounce (Extreme): Cheddar glows while he's daring you, a ring fills round him while he's petted, the
+   Maybes light up and the board trembles; a miss turns every Maybe red, then everything flies off (.zfly) */
+.pglow{position:absolute;left:50%;top:calc(var(--ph) / 2 + 2px);width:calc(var(--ps) * .93);height:calc(var(--ps) * .93);transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;opacity:0;transition:opacity .3s}
+.pglow::before{content:"";position:absolute;inset:-13%;border-radius:50%;background:radial-gradient(circle,rgba(255,190,40,.95) 38%,rgba(255,150,60,.55) 56%,rgba(255,95,168,0) 71%)}
+.pglow svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.pglow circle{fill:none;stroke:rgba(255,255,255,.9);stroke-width:7}
+.pglow .pring{stroke:#FF3F8E;stroke-width:8;stroke-linecap:round;stroke-dasharray:0 200;opacity:0}
+.poffer .pglow{opacity:1}
+.poffer .pglow::before{animation:pglow 1.5s ease-in-out infinite}
+@keyframes pglow{0%,100%{transform:scale(.93);opacity:.75}50%{transform:scale(1.06);opacity:1}}
+.pglow circle:first-child{opacity:0;transition:opacity .15s}
+.phold .pglow circle{opacity:1}
+.phold .pring{animation:pring var(--hold,1s) linear both}
+@keyframes pring{0%{stroke-dasharray:0 200}100%{stroke-dasharray:100 200}}
+.poffer .pched,.poffer~.bubble>#msg[data-po]{touch-action:none;-webkit-touch-callout:none;cursor:pointer}
+.pswitch .pched{z-index:2}.pswitch .sw .pi,.pswitch .sw b{position:relative;z-index:1} /* the names stay on top of the glow */
+.poffer .pched svg{animation:pwig 2.6s ease-in-out infinite!important}
+.phold .pched svg{animation:pscrunch .16s ease-in-out infinite!important}
+@keyframes pwig{0%,72%,100%{transform:translate(-50%,-50%)}78%{transform:translate(-50%,-53%) rotate(-5deg)}85%{transform:translate(-50%,-53%) rotate(5deg)}92%{transform:translate(-50%,-51%) rotate(-3deg)}}
+@keyframes pscrunch{0%,100%{transform:translate(-50%,-49%) scale(1.02,.98) rotate(-1.2deg)}50%{transform:translate(-50%,-49%) scale(1.02,.98) rotate(1.2deg)}}
+.cell.plit::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.45);box-shadow:inset 0 0 0 3px #FFB21E;animation:plit .5s ease-in-out infinite alternate}
+@keyframes plit{to{opacity:.45}}
+.cell.pred::after{content:"";position:absolute;inset:0;background:rgba(224,24,72,.62);box-shadow:inset 0 0 0 3px #C2124A;animation:pred .18s ease-out}
+@keyframes pred{0%{opacity:0}100%{opacity:1}}
+#bframe.ptremble{animation:ptremble .13s linear infinite}
+#bframe.pbeat{animation:pbeat .11s linear infinite}
+@keyframes ptremble{0%,100%{transform:none}25%{transform:translate(-1.2px,.6px)}75%{transform:translate(1.2px,-.6px)}}
+@keyframes pbeat{0%,100%{transform:none}25%{transform:translate(-3px,1.4px) rotate(-.4deg)}75%{transform:translate(3px,-1.4px) rotate(.4deg)}}
+.board.pfade .cell>*,.board.pfade .cell::after{opacity:0!important;transition:opacity .5s}
+.pblock{position:fixed;inset:0;z-index:9;touch-action:none}
+.pfw{position:fixed;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
+html.hid .pglow::before,html.hid .pched svg{animation-play-state:paused!important}
+@media (prefers-reduced-motion: reduce){.poffer .pglow::before,.poffer .pched svg,.phold .pched svg,.cell.plit::after,.cell.pred::after,#bframe.ptremble,#bframe.pbeat{animation:none!important}}
+.pslot .psw{position:relative}
+.bubble{margin-top:8px!important}
+.cell.nope svg.paw{fill:#E0306A;opacity:.85}
+.cell.nope::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(224,48,106,.10) 0 6px,transparent 6px 12px)}
+.cell svg.paw.auto{opacity:.2}
+.cell svg.paw.pk.pshadow.soft{opacity:.45}
+.cell svg.paw.pk.pshadow{opacity:.35} /* v1.66: a shadow of a bought No corgi paw (opaque art, so a little more than .2) */
+.cell.wrong{animation:shake .4s}
+.cell.wrong::after{content:"";position:absolute;inset:0;background:rgba(255,60,90,.45)}
+.cell.glow::after{content:"";position:absolute;inset:8%;border-radius:50%;border:3px dashed #fff;box-shadow:0 0 0 3px var(--pink);animation:pulse 1s ease-in-out infinite}
+.cell.done{filter:saturate(1.15)}
+
+@keyframes pop{0%{transform:scale(.2)}100%{transform:scale(1)}}
+@keyframes shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+@keyframes pulse{50%{transform:scale(.9);opacity:.6}}
+.bubble{width:100%;max-width:520px;min-height:58px;margin-top:12px;display:flex;align-items:center;gap:10px}
+.bubble .face{width:46px;height:46px;flex:none}
+.bubble p{flex:1;background:#fff;border-radius:16px;padding:10px 14px;font-weight:700;font-size:15px;line-height:1.3;position:relative;box-shadow:0 3px 10px rgba(91,42,110,.08)}
+.bubble p:empty{visibility:hidden}
+.bubble p.long{font-size:13.5px;line-height:1.28}
+/* Cheddar above, talking down (the play screen and the two-paws lesson); the row keeps room for a line or two */
+.bubble.talk{min-height:57px;margin-top:7px!important;justify-content:center;align-items:flex-start}
+.bubble.talk>p{flex:0 1 auto;padding:9px 16px;text-align:center;box-shadow:0 3px 10px rgba(91,42,110,.12)}
+.bubble.talk>p:empty{display:none}
+.bubble.talk>p::before,.bubble.talk .lcard::before{content:"";position:absolute;left:50%;top:-8px;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom-color:#fff}
+.bubble.talk>p.alert::before{border-bottom-color:#FFE4EC}
+.bubble.talk>p.good{background:#E3F9EE;color:#165E3B}.bubble.talk>p.good::before{border-bottom-color:#E3F9EE}
+.bubble.talk .lcard{position:relative}
+.bubble.talk .lcard::before{top:-11px;border-bottom-color:var(--purple)}
+.bubble.talk~.tools{margin-top:8px}
+@media (max-height:720px){.bubble.talk{min-height:36px}.bubble.talk>p{padding:7px 14px}.bubble.talk~.tools{margin-top:6px}}
+/* v1.76: the Pounce's lines never move the buttons: two lines (three for the very first dare) fit the row as it is */
+.bubble.talk>p.po{text-wrap:balance;line-height:1.25;padding:8px 14px;margin-bottom:-8px}
+.bubble.talk>p.pfirst{font-size:13px;line-height:1.22;padding:6px 14px}
+@media (max-height:720px){.bubble.talk>p.po{font-size:13px;line-height:1.18;padding:4px 12px}.bubble.talk>p.pfirst{font-size:12px}}
+@media (max-width:359px){.bubble.talk>p.po{font-size:12.5px}.bubble.talk>p.pfirst{font-size:11px;line-height:1.15;padding:3px 6px}}
+.pwrow{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;margin-top:8px;border-radius:16px;background:#FBF3FF;font-weight:700;font-size:14.5px;line-height:1.3}
+.pwrow b{display:block;font-size:16px;font-weight:900}
+#play>*{flex-shrink:0} /* a long Sniff answer scrolls the screen instead of squashing the board */
+.tools{width:100%;max-width:520px;display:flex;gap:10px;margin-top:12px}
+.tool{flex:1;padding:12px 6px;border-radius:16px;background:#fff;font-weight:800;font-size:15px;box-shadow:0 4px 0 rgba(91,42,110,.10)}
+.tool:active{transform:translateY(2px);box-shadow:none}
+.tool .e{display:block;font-size:22px}
+.tool .lbl small{font-size:12px;font-weight:800;white-space:nowrap;color:var(--ink-soft)}
+.tool.poor{opacity:.5}
+.bignose{width:72px;margin:0 auto 4px}.bignose .ic{width:72px;height:72px}
+/* Sniff: the cells that matter stay bright, the rest of the board dims */
+.board.spot .cell:not(.sn-a){filter:saturate(.45) brightness(1.04) opacity(.6)}
+.board .cell{transition:filter .25s}
+.cell.sn-d{background-image:repeating-linear-gradient(45deg,rgba(224,48,106,.28) 0 5px,transparent 5px 10px)!important;box-shadow:inset 0 0 0 2px rgba(224,48,106,.7)}
+.sng{position:absolute;inset:0;pointer-events:none}
+.sng svg{opacity:.5}
+.sng b{position:absolute;right:3%;bottom:3%;width:44%;height:44%;border-radius:50%;background:var(--purple);color:#fff;font-size:min(3.4vw,15px);font-weight:900;display:grid;place-items:center;box-shadow:0 0 0 1.5px #fff;z-index:2}
+.snx{position:absolute;inset:7%;border-radius:24%;border:2.5px dashed #fff;box-shadow:0 0 0 2.5px var(--purple),inset 0 0 0 40px rgba(255,255,255,.35);pointer-events:none;animation:pulse 1s ease-in-out infinite}
+.snx svg.paw{fill:var(--purple);opacity:.85;left:19%;top:19%;width:62%;height:62%}
+@media (prefers-reduced-motion: reduce){.snx,.cell.glow::after{animation:none}}
