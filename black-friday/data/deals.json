@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-23T09:10:53Z",
+  "checked": "2026-12-24T09:11:22Z",
   "items": {
     "heater": {
       "best": {
@@ -7,20 +7,20 @@
         "store": "P.C. Richard & Son",
         "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
         "optionId": "heater-hp10",
-        "note": "HP10 clearance $429.97 (was $579.99), in stock, limited quantities. HP1 $449.99 at Amazon (price tracker, Dec 22; not rechecked today); HP1 is $659.99 at Best Buy and Dyson (Dyson out of stock)"
+        "note": "HP10 clearance $429.97 (was $579.99), in stock, limited quantities. HP1 is $449 at Abt (comp $659); Walmart HP10 $529.99 (out of stock), Target HP1 $529.99, Dyson HP1 $659.99"
       },
       "options": {
         "heater-hp1": {
-          "price": 449.99,
-          "store": "Amazon",
-          "url": "https://budgetbuzz.deals/product/B0F468V6BW/dyson-purifier-hotcool-hp1-b0f468v6bw/",
-          "seen": "2026-12-22"
+          "price": 449.0,
+          "store": "Abt",
+          "url": "https://www.abt.com/Dyson-Air-Purifier-Hot-Cool-HP1-51931101/p/224612.html",
+          "seen": "2026-12-24"
         },
         "heater-hp10": {
           "price": 429.97,
           "store": "P.C. Richard & Son",
           "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
-          "seen": "2026-12-23"
+          "seen": "2026-12-24"
         }
       }
     },
@@ -28,33 +28,33 @@
       "best": {
         "price": 799.0,
         "store": "Bambu Lab",
-        "url": "https://www.techradar.com/pro/bambu-labs-christmas-3d-printer-sale-is-live-here-are-the-best-multi-color-deals-weve-tested",
+        "url": "https://bambuhub.net/articles/bambu-christmas-new-year-sale-2026",
         "optionId": "printer-x2d",
-        "note": "Bambu US store Christmas & New Year sale: X2D Combo $799 (reg $899), runs until Jan 5 (from Dec 22; Bambu page didn't load today). Best Buy $899.99"
+        "note": "Bambu US store Christmas & New Year sale: X2D Combo $799 (reg $899), runs until Jan 5. Best Buy lists $899.99"
       },
       "options": {
         "printer-x2d": {
           "price": 799.0,
           "store": "Bambu Lab",
-          "url": "https://www.techradar.com/pro/bambu-labs-christmas-3d-printer-sale-is-live-here-are-the-best-multi-color-deals-weve-tested",
-          "seen": "2026-12-22"
+          "url": "https://bambuhub.net/articles/bambu-christmas-new-year-sale-2026",
+          "seen": "2026-12-24"
         }
       }
     },
     "airtags": {
       "best": {
-        "price": 79.0,
-        "store": "Amazon",
-        "url": "https://prices.appleinsider.com/airtag",
+        "price": 78.99,
+        "store": "Best Buy",
+        "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3",
         "optionId": "airtags-2",
-        "note": "Amazon AirTag 2 4-pack $79 (AppleInsider tracker, Dec 21). B&H $90, Apple $99; Walmart ~$80, Best Buy ~$85 (Dec 6 tracker)"
+        "note": "Best Buy Last Minute Deal $78.99 (reg $99), said to end Dec 24. Amazon $79 (Macworld, Dec 22); Target $99.99"
       },
       "options": {
         "airtags-2": {
-          "price": 79.0,
-          "store": "Amazon",
-          "url": "https://prices.appleinsider.com/airtag",
-          "seen": "2026-12-23"
+          "price": 78.99,
+          "store": "Best Buy",
+          "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3",
+          "seen": "2026-12-24"
         }
       }
     },
@@ -71,7 +71,7 @@
           "price": 359.95,
           "store": "Newegg",
           "url": "https://www.newegg.com/p/2FT-0008-004B9",
-          "seen": "2026-12-23"
+          "seen": "2026-12-24"
         }
       }
     },
