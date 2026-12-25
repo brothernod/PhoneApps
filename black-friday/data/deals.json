@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-24T09:11:22Z",
+  "checked": "2026-12-25T09:11:26Z",
   "items": {
     "heater": {
       "best": {
@@ -7,7 +7,7 @@
         "store": "P.C. Richard & Son",
         "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
         "optionId": "heater-hp10",
-        "note": "HP10 clearance $429.97 (was $579.99), in stock, limited quantities. HP1 is $449 at Abt (comp $659); Walmart HP10 $529.99 (out of stock), Target HP1 $529.99, Dyson HP1 $659.99"
+        "note": "HP10 clearance $429.97 (was $579.99), in stock, limited quantities. HP1 $449 at Abt (from Dec 24); Walmart HP10 $529.99 (out of stock), Dyson HP10 $629.99 (out of stock)"
       },
       "options": {
         "heater-hp1": {
@@ -20,7 +20,7 @@
           "price": 429.97,
           "store": "P.C. Richard & Son",
           "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
-          "seen": "2026-12-24"
+          "seen": "2026-12-25"
         }
       }
     },
@@ -30,31 +30,31 @@
         "store": "Bambu Lab",
         "url": "https://bambuhub.net/articles/bambu-christmas-new-year-sale-2026",
         "optionId": "printer-x2d",
-        "note": "Bambu US store Christmas & New Year sale: X2D Combo $799 (reg $899), runs until Jan 5. Best Buy lists $899.99"
+        "note": "Bambu US store Christmas & New Year sale: X2D AMS Combo $799 (reg $899), ends Jan 5 3am ET. Best Buy lists $899.99"
       },
       "options": {
         "printer-x2d": {
           "price": 799.0,
           "store": "Bambu Lab",
           "url": "https://bambuhub.net/articles/bambu-christmas-new-year-sale-2026",
-          "seen": "2026-12-24"
+          "seen": "2026-12-25"
         }
       }
     },
     "airtags": {
       "best": {
-        "price": 78.99,
+        "price": 79.0,
         "store": "Best Buy",
         "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3",
         "optionId": "airtags-2",
-        "note": "Best Buy Last Minute Deal $78.99 (reg $99), said to end Dec 24. Amazon $79 (Macworld, Dec 22); Target $99.99"
+        "note": "Best Buy $79 (reg $99, save $20), no end date shown. Amazon/Walmart about $80 (price tracker, early Dec); Target $99.99"
       },
       "options": {
         "airtags-2": {
-          "price": 78.99,
+          "price": 79.0,
           "store": "Best Buy",
           "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3",
-          "seen": "2026-12-24"
+          "seen": "2026-12-25"
         }
       }
     },
@@ -71,7 +71,7 @@
           "price": 359.95,
           "store": "Newegg",
           "url": "https://www.newegg.com/p/2FT-0008-004B9",
-          "seen": "2026-12-24"
+          "seen": "2026-12-25"
         }
       }
     },
@@ -81,14 +81,14 @@
         "store": "Article",
         "url": "https://havenly.com/products/groups/article-cooperbed-9341",
         "optionId": "d876424b-602",
-        "note": "Cooper King Natural Oak $999 (sold only by Article), no sale price shown (from Dec 22; Article's page didn't load today)"
+        "note": "Cooper King Natural Oak $999 (sold only by Article), no sale price shown (via Havenly listing; Article's page didn't load)"
       },
       "options": {
         "d876424b-602": {
           "price": 999.0,
           "store": "Article",
           "url": "https://havenly.com/products/groups/article-cooperbed-9341",
-          "seen": "2026-12-22"
+          "seen": "2026-12-25"
         }
       }
     }
