@@ -354,7 +354,8 @@
       "why": "A practical workflow for building talks with AI: you write the narrative and script yourself, then hand AI a tight spec to produce minimal slides and visuals. It's a clear answer to why one-shot AI decks come out as generic slop.",
       "tryThis": "For your next exec or team briefing, write the talk as a script first (about 150 words per minute), then give that script plus your style rules to Claude and ask only for minimal slides — compare it with a one-shot deck.",
       "pickReason": "ai-teach hadn't come up in a week, and it's a short, practical primary-source piece in the 5–7 minute sweet spot.",
-      "createdAt": "2026-12-22T10:20:43Z"
+      "createdAt": "2026-12-22T10:20:43Z",
+      "somedayAt": "2026-12-25T10:25:55Z"
     },
     {
       "id": "2026-12-23",
@@ -381,7 +382,20 @@
       "tryThis": "Pick one recent AI-assisted change on your team and ask a junior dev to explain why it works that way in two minutes. If nobody can, add a one-line 'why' to the PR or a short knowledge-share to your next standup.",
       "pickReason": "Focus hasn't come up since Dec 16; kept it ~5 min, primary source, and useful for managing your team.",
       "createdAt": "2026-12-24T10:20:43Z"
+    },
+    {
+      "id": "2026-12-25",
+      "date": "2026-12-25",
+      "title": "How Cloudflare enforces engineering standards using AI",
+      "url": "https://blog.cloudflare.com/engineering-standards-enforcement/",
+      "source": "Cloudflare Blog (Timo Reimann)",
+      "minutes": 7,
+      "topic": "ai-eng",
+      "why": "Cloudflare turned its engineering standards into short, ID'd rules that AI reviewers check on every merge request, starting as warnings and only blocking once a rule is promoted to 'enforced'. It's a concrete, real-scale answer to 'how do we keep AI-written code consistent' with numbers attached.",
+      "tryThis": "Pick three team conventions your junior devs keep missing, write each as a one-line rule with an ID (e.g. STD-001), and add them to a CLAUDE.md or a non-blocking AI review step in GitHub Actions for a couple of weeks before deciding whether any should block.",
+      "pickReason": "ai-eng is due after yesterday's focus pick; Cloudflare primary source, kept around 7 min and work-useful.",
+      "createdAt": "2026-12-25T10:25:55Z"
     }
   ],
-  "updatedAt": "2026-12-24T10:20:43Z"
+  "updatedAt": "2026-12-25T10:25:55Z"
 }
