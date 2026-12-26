@@ -5,6 +5,7 @@
 // Image from a Blob URL and decoded before it's drawn. No web fonts, no foreignObject.
 import { cheddarLoaf, cheddarHead, artDefs, still } from './art.js';
 import { item, WILD_TIERS, wildTier, wildDates, WILD } from './shop.js';
+import { clock, plural } from './util.js';
 
 export const W = 1080, H = 1350;
 const RB = ['#FF5FA8', '#FF9F45', '#FFD23C', '#3FD98B', '#46B3FF', '#9B6BFF'];
@@ -17,8 +18,6 @@ const EMO = { cozy: '🌈', hard: '🔥', extreme: '⚡' };
 // ---------- the numbers (shared by the cards and the text) ----------
 const day3 = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
 const mon = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
 // A solve counts once it has a best time (Start over keeps best and solvedAt).
 export const solvedP = (p) => !!p && p.best != null && !!p.solvedAt;
 // Map flips for a solve: recorded since v1.33 (fl, with fe = carried over from an older save), else

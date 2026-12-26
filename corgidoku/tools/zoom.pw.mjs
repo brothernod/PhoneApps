@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { readSave, testPage } from './page.mjs';
 import { startWorker } from './family-seed.mjs';
 import { transformBoard } from '../engine.js';
 import { SCENES, FRAMES, zoomLadder } from '../shop.js';
@@ -47,6 +48,7 @@ async function jonFam(uid) { const j = await join_(uid, `Jon${uid.slice(-2)}`, {
 let ctxN = 0;
 async function open(store, at, { fam = null, player = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: 'America/New_York' });
+  await testPage(ctx, errors, { blank: false });
   await ctx.addInitScript(([s, f, p]) => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
@@ -87,7 +89,7 @@ async function reopen(page, at) {
   await pause(page);
   await page.clock.runFor(400);
 }
-const save = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('corgidoku:v1')));
+const save = (page) => readSave(page);
 const cell = (page, i) => page.locator('#board > *').nth(i);
 const tap2 = (page, i) => cell(page, i).dblclick();
 // The board on screen right now, from the save: the lap's board turned and shifted as saved.
@@ -560,6 +562,7 @@ console.log('6.');
   const key = `z:${d}#1`;
   // First launch: the board acts like a Worker without the Zoomies code (it drops the run and says so).
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'America/New_York' });
+  await testPage(ctx, errors, { blank: false });
   await ctx.addInitScript(([s, f]) => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)); localStorage.setItem('corgidoku:fam', JSON.stringify(f)); }, [store, fam]);
   let sends = 0;
   await ctx.route(`${API}/sync`, async (route) => {
@@ -764,6 +767,7 @@ console.log('8.');
 {
   const g = await graceBoard('08');
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: 'America/New_York' });
+  await testPage(ctx, errors, { blank: false });
   // What a v1.65-v1.69 board answers on Dec 22: everything out (as if over), over: true, no grace fields.
   await ctx.route(`${API}/boards*`, async (route) => {
     const u = new globalThis.URL(route.request().url());

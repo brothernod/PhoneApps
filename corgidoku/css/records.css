@@ -1,0 +1,159 @@
+/* Records: Me, the family board, the Climb race. */
+.stat.rec{flex:.8;box-shadow:0 3px 0 rgba(91,42,110,.10)}
+.stat.rec:active{transform:translateY(2px);box-shadow:none}
+.stat.rec b{font-size:22px;line-height:28px}
+.rhero{display:flex;align-items:center;gap:12px;width:100%;max-width:440px;margin:10px 0 2px}
+.rhero svg{width:54px;height:54px;flex:none}
+.rhero b{display:block;font-size:20px;font-weight:900}
+.rhero span{color:var(--ink-soft);font-weight:700;font-size:14px}
+.rmodes{margin:8px 0 2px}
+.rcard{width:100%;max-width:440px;margin-top:12px;padding:14px 16px;border-radius:20px;background:var(--card);box-shadow:0 4px 0 rgba(91,42,110,.10),0 8px 20px rgba(91,42,110,.08)}
+.rcard h4{font-size:17px;font-weight:900;margin-bottom:8px}
+.rcard small{display:block;margin-top:8px;color:var(--ink-soft);font-weight:700;font-size:12px;line-height:1.35}
+.rnone{color:var(--ink-soft);font-weight:700;font-size:15px}
+.rpair{display:flex;gap:10px}
+.rpair>div,.rtiles>div{flex:1;background:#F7F0FF;border-radius:14px;padding:8px;text-align:center}
+.rpair b{display:block;font-size:30px;font-weight:900}
+.rpair span,.rtiles>div>span{font-size:11px;font-weight:800;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.4px}
+.rrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #F1E6F7}
+.rrow:first-of-type{border-top:0}
+.rhead{width:40px;height:40px;flex:none;display:block}
+.rhead svg{width:100%;height:100%}
+.rsz{flex:none;min-width:44px;font-size:15px;font-weight:900;color:var(--purple)}
+.rmid{flex:1;min-width:0}
+.rmid b{display:block;font-size:19px;font-weight:900}
+.rmid span{display:block;color:var(--ink-soft);font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtags{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.rtags i{font-style:normal;font-size:11px;font-weight:900;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.rok{background:#DDF8EC;color:#178A5E}.rbad{background:#FFE1EC;color:#C2336F}.rold{background:#EEE8F4;color:#7D6A86}
+.rline{margin-top:6px;font-weight:800;font-size:15px}.rline span{color:var(--ink-soft);font-weight:700;font-size:13px}
+.rpass{display:flex;align-items:center;gap:8px;margin:4px 0;font-weight:800;font-size:14px}
+.rpass>span{flex:none;width:84px;color:var(--ink-soft)}
+.rpass>b{flex:none;min-width:70px;text-align:right}
+.rpass.now>span{color:var(--pink)}
+.rbarw{flex:1;height:10px;border-radius:999px;background:#F1E6F7;overflow:hidden}
+.rbarf{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--pink),var(--purple))}
+.rlaps{width:100%;margin-top:10px;border-collapse:collapse;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+.rlaps th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);text-align:right;padding:2px 6px}
+.rlaps td{text-align:right;padding:4px 6px;border-top:1px solid #F1E6F7}
+.rlaps th:first-child,.rlaps td:first-child{text-align:left}
+.rlaps.pdepth{margin-bottom:10px}
+.rlaps sup{font-size:10px;color:var(--ink-soft)}
+.rlaps .ahead{color:#178A5E}.rlaps .behind{color:#C2336F}
+.rtiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rtiles>div>b{display:block;font-size:20px;font-weight:900}
+.rtiles>div>b span{display:block;font-size:11px;font-weight:800;color:var(--ink-soft);text-transform:none;letter-spacing:0}
+.ghostl{margin:8px 0 2px;padding:8px 10px;border-radius:14px;background:#EFE8FF;color:#5B3AA8;font-weight:800;font-size:15px}
+.ghostl span{display:block;font-size:13px;font-weight:700;opacity:.8}
+/* family board (v1.59) */
+.rview{margin:10px 0 0}
+.rview .mode{padding:8px 22px}
+.fgal{flex:none;display:flex;gap:10px;width:100%;max-width:440px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none}
+.fgal::-webkit-scrollbar{display:none}
+.fgal>div{flex:none;width:66px;text-align:center}
+.fgal svg{width:54px;height:54px;display:block;margin:0 auto;border-radius:50%;background:rgba(255,255,255,.85);padding:3px;box-shadow:0 2px 8px rgba(155,107,255,.15)}
+.fgal .me svg{box-shadow:0 0 0 3px var(--pink),0 2px 8px rgba(155,107,255,.15)}
+.fgal span{display:block;margin-top:4px;font-size:11px;letter-spacing:-.2px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(255,255,255,.8);border-radius:999px;padding:1px 4px}
+.fcard h4{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fme{flex:none;font-size:12px;font-weight:900;padding:4px 10px;border-radius:999px;background:#F3EAF6;color:var(--ink-soft)}
+.fme.on{background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff}
+.frow.me{background:#FFF0F8;margin:0 -8px;padding:6px 8px;border-radius:12px}
+.frank{flex:none;width:18px;text-align:center;font-size:15px;font-weight:900;color:var(--purple)}
+.fright{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.fright>b{font-size:19px;font-weight:900}
+.fright>b .funit{font-size:11px;font-weight:800;color:var(--ink-soft);margin-left:3px}
+.fright i{font-style:normal;font-size:11px;font-weight:900;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.fyou{font-style:normal;font-size:10px;font-weight:900;color:#fff;background:var(--pink);border-radius:999px;padding:1px 6px;vertical-align:2px}
+.fsz{margin:8px 0 0;font-size:12px;font-weight:900;color:var(--purple);text-transform:uppercase;letter-spacing:.5px}
+.fhide{font-weight:800;color:var(--ink-soft);font-size:14px;margin:0 0 6px}
+.rcard .cta{display:block;width:100%;margin-top:10px;padding:12px;border-radius:16px;font-weight:900;font-size:17px;color:#fff;background:linear-gradient(90deg,var(--pink),var(--purple))}
+.rcard .cta.fplay{margin:2px 0 8px;padding:10px;font-size:16px}
+.rcard .cta:disabled,.sheet .cta:disabled{opacity:.6}
+.flab{display:block;margin-top:10px;font-weight:900;font-size:14px}
+.flab input.name{display:block;width:100%;margin-top:4px;padding:10px 12px;border-radius:12px;border:2px solid #F1E6F3;font:inherit;font-weight:800;color:var(--ink);-webkit-user-select:text;user-select:text;font-size:16px}
+.rcard p.bad{color:#A3214D;font-weight:800;margin-top:8px}
+.ffoot{width:100%;max-width:440px;margin:12px 0 4px;text-align:center;font-size:12px;font-weight:700;color:var(--ink-soft);line-height:1.5;background:rgba(255,255,255,.7);border-radius:14px;padding:8px 10px}
+.ffoot .bad{color:#A3214D}
+/* the Climb race (v1.64): Records → 🧗 Climbs */
+.rview.three .mode{padding:8px 14px}
+.xhero{flex:none;padding:0;overflow:hidden;background:#0E0A2C;color:#fff;box-shadow:0 4px 0 rgba(40,20,80,.25),0 12px 28px rgba(60,30,120,.28)}
+.xhead{padding:14px 16px 0}
+.xhead h4{margin:0;font-size:19px}
+.xhead span{display:block;margin-top:1px;font-size:12px;font-weight:800;color:#C9B8FF}
+.xvs{display:flex;align-items:center;gap:6px;padding:12px 14px 0}
+.xvs-p{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+.xvs-p.r{flex-direction:row-reverse;text-align:right}
+.xvs-h{flex:none;width:50px;height:50px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--c),0 0 18px var(--c);display:block;padding:2px}
+.xvs-h svg{width:100%;height:100%}
+.xvs-p b{display:block;font-size:34px;font-weight:900;line-height:1;color:var(--c);font-variant-numeric:tabular-nums;text-shadow:0 0 16px color-mix(in srgb,var(--c) 55%,transparent)}
+.xvs-p i{display:block;font-style:normal;font-size:13px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xvs-v{flex:none;font-size:13px;font-weight:900;letter-spacing:1px;color:#0E0A2C;background:linear-gradient(90deg,#FFE27A,#FFB36B);border-radius:999px;padding:4px 9px}
+.xgap{margin:8px 16px 0;text-align:center;font-weight:800;font-size:15px;color:#F2EAFF}
+.xgap b{color:#FFE27A}
+.xrace{position:relative;margin-top:10px;aspect-ratio:360/600}
+.xrace svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.xalt{stroke:#fff;stroke-opacity:.13;stroke-dasharray:3 5}
+.xaltn{fill:#fff;fill-opacity:.55;font-size:10px;font-weight:900}
+.xaltt{fill:#fff;fill-opacity:.5;font-size:10px;font-weight:800}
+.xmoon{fill:#FFF3CF;font-size:12px;font-weight:900}
+.xmoons{fill:#fff;fill-opacity:.6;font-size:10px;font-weight:800}
+.xbase{fill:#fff;fill-opacity:.75;font-size:11px;font-weight:900}
+.xtrail{fill:none;stroke:#fff;stroke-opacity:.32;stroke-width:2.5;stroke-dasharray:1 6;stroke-linecap:round}
+.xdotp{fill:#fff;fill-opacity:.45}
+.xlane{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.xglowl{fill:none;stroke-width:11;stroke-opacity:.28;stroke-linecap:round;stroke-linejoin:round}
+.xtw{animation:xtwinkle 3.2s ease-in-out infinite}
+@keyframes xtwinkle{50%{opacity:.12}}
+.xcloud{animation:drift 40s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translateX(26px)}}
+.xaurora{animation:aur 7s ease-in-out infinite alternate}
+.xaurora.two{animation-duration:9s;animation-delay:-3s}
+@keyframes aur{to{opacity:.35;transform:translateY(-5px)}}
+.rmk{position:absolute;width:0;height:0;pointer-events:none}
+.rmk-h{position:absolute;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--c),0 0 14px var(--c);padding:2px;display:block}
+.rmk-h svg{width:100%;height:100%;display:block}
+.rmk.me .rmk-h{animation:bob 2.6s ease-in-out infinite}
+.rmk-t{position:absolute;top:-11px;white-space:nowrap;font-size:12px;font-weight:900;color:#fff;background:var(--c);border-radius:999px;padding:3px 8px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.rmk-t b{font-weight:900}
+.rmk.r .rmk-t{left:24px}
+.rmk.l .rmk-t{right:24px}
+.rmk-crown{position:absolute;left:-11px;top:-45px;font-size:18px;transform:rotate(-12deg);filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.xrace.anim .xlane,.xrace.anim .xglowl{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:xdraw var(--d) cubic-bezier(.35,.1,.25,1) .25s forwards}
+@keyframes xdraw{to{stroke-dashoffset:0}}
+.xrace.anim .rmk>span{animation:xpop .55s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--dl) + .2s)}
+.xrace.anim .rmk.me .rmk-h{animation:xpop .55s cubic-bezier(.3,1.6,.5,1) calc(var(--dl) + .2s) both,bob 2.6s ease-in-out calc(var(--dl) + .8s) infinite}
+@keyframes xpop{from{opacity:0;transform:scale(.2)}}
+.xrows{padding:6px 14px 2px}
+.xrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.1)}
+.xrow:first-child{border-top:0}
+.xrow .rmid b{font-size:17px}
+.xrow .rmid span{color:#C9B8FF}
+.xrow .rmid span b{display:inline;font-size:13px;color:#fff}
+.xrow .fright b{font-size:15px}
+.xrow .fright i{padding:0;font-size:10px;color:#C9B8FF}
+.xrank{flex:none;width:16px;text-align:center;font-size:15px;font-weight:900;color:#C9B8FF}
+.xdot{flex:none;display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.xlook{margin:4px 14px 14px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.08);font-weight:800;font-size:14px;line-height:1.35;text-align:center}
+.xlook b{color:#FFE27A}
+.rchart{display:block;width:100%;height:auto;margin-top:2px}
+.rchart .cg{stroke:#F1E6F7;stroke-width:1}
+.rchart .cg.z{stroke:#E2D4EC}
+.rchart .cl{fill:var(--ink-soft);font-size:10px;font-weight:800}
+.rchart .ce{font-size:13px;font-weight:900}
+.xstats td:first-child{font-weight:900;white-space:nowrap}
+.xstats .xdot{width:10px;height:10px;margin-right:6px;vertical-align:-1px;box-shadow:none}
+.xstats td span{display:block;font-size:10px;color:var(--ink-soft)}
+.ctot{float:right;font-size:12px;font-weight:800;color:var(--ink-soft);margin-top:3px}
+.crace{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #F1E6F7}
+.crace:first-of-type{border-top:0}
+.crace.me{background:#FFF0F8;margin:0 -8px;padding:7px 8px;border-radius:12px}
+.crace .rhead{border-radius:50%;box-shadow:0 0 0 2.5px var(--c)}
+.crace .rmid b{font-size:17px}
+.cbarw{height:8px;margin-top:4px;border-radius:999px;background:#F1E6F7;overflow:hidden}
+.cbarw i{display:block;height:100%;border-radius:999px;background:var(--c)}
+.crace .fright b{font-size:22px}
+.csub{margin:12px 0 0;font-size:12px;font-weight:900;color:var(--purple);text-transform:uppercase;letter-spacing:.5px}
+@media (prefers-reduced-motion: reduce){
+  .xrace.anim .xlane,.xrace.anim .xglowl{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
+  .xrace .rmk>span,.xtw,.xcloud,.xaurora{animation:none!important}
+}

@@ -28,7 +28,7 @@ Run these from `PhoneApps\corgidoku\server`.
    $env:CORGI_ADMIN = "<the admin token>"
    node admin.mjs list
    ```
-10. **Turn it on in the app:** the Worker URL goes into `FAMILY_API` in `corgidoku/app.js` (one line), then a release. Until then the Family switch stays hidden for everyone (Halina sees no change). To try it before that, `node admin.mjs link <code>` (with `CORGI_API` set) prints an invite link that carries the URL. Open it on a PC, an Android phone, or in a Safari tab.
+10. **Turn it on in the app:** the Worker URL goes into `FAMILY_API` in `corgidoku/config.js` (one line), then a release. Until then the Family switch stays hidden for everyone (Halina sees no change). To try it before that, `node admin.mjs link <code>` (with `CORGI_API` set) prints an invite link that carries the URL. Open it on a PC, an Android phone, or in a Safari tab.
 
 ## Updating a board made before v1.64 (the Climb race)
 

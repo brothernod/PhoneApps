@@ -1,5 +1,5 @@
 // Solve log (v1.53, leaderboard plan push 1): node tools/stats.test.mjs
-// The pure parts (stats.js) plus a small model of the game's flows that uses them the way app.js does:
+// The pure parts (stats.js) plus a small model of the game's flows that uses them the way the game does:
 // a puzzle's progress keeps its counters (ct) and its logged flag (lg) through Start over and Snack break.
 // tools/stats.pw.mjs checks the same flows in the real app.
 import assert from 'node:assert/strict';
@@ -21,7 +21,7 @@ assert.equal(kindOfPid('kb:3'), 'bonus');
 assert.equal(kindOfPid('hw:2026-11-24', '2026-11-24'), 'wild');
 assert.deepEqual(['kd:1', 'c:1', 'hb:1', 'xc:1', 'w:1', 'xw:1'].map(modeOfPid), ['chill', 'cozy', 'hard', 'extreme', 'cozy', 'extreme']);
 
-// ---------- a model of the game (the same calls app.js makes) ----------
+// ---------- a model of the game (the same calls ui/ makes) ----------
 const EMPTY = 0, PAW = 1, AUTO = 2, CORGI = 3, NOPE = 4;
 const n = 5, sol = [1, 3, 0, 2, 4]; // row r's corgi is in column sol[r]
 const spot = (r) => r * n + sol[r];

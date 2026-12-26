@@ -2,7 +2,7 @@
 // we can see the original time so we can look at levels to replay. We want to revisit our highlights and talk
 // strategy." Settings → Replay the Zoomies races: every run with its race-day time next to the other racer's, lap by
 // lap, and any run (or just one of its laps) can be raced again.
-// The pure parts; app.js draws and plays. A replay only ever writes db.zrep (what's in progress, and the best replay
+// The pure parts; ui/events/zoomies-replay.js draws and plays. A replay only ever writes db.zrep (what's in progress, and the best replay
 // of each), never the run itself (db.progress), the solve log, coins, prizes or the family board.
 import { ZOOM, ZOOM_MODES } from './shop.js';
 

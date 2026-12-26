@@ -1,6 +1,6 @@
 // Picture boards (v1.75) in the browser at 390×844, page clock set: node tools/pictures.pw.mjs [--chrome /path] [--out /tmp/pictures] [--from d82e7c6] [--port 8795]
 // Starts its own static server with the release before them (git archive of --from) in /old/ and this folder in /new/,
-// so "a normal day" can be checked word for word. app.js is served with FAMILY_API blank and the live Worker is
+// so "a normal day" can be checked word for word. The app is served with FAMILY_API blank and the live Worker is
 // blocked, so nothing reaches the real board. Needs Playwright and Chrome.
 // Checks: on Jan 1, 2027 each mode's daily is its picture (colors, lines, white edge on the dark yards, a player's own
 // outline wins), solved by taps with the usual win sheet, coins and home, no new words, Records unchanged; Sniff
@@ -14,6 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { readSave, testPage } from './page.mjs';
 import { PICS } from '../pictures.js';
 import { recordsFor } from '../records.js';
 
@@ -42,7 +43,7 @@ const base = (mode, x = {}) => ({ weekHi: '9999-12-31', zoomCatchHi: '9999-12-31
 const LOG = (m) => ['2026-12-30', '2026-12-31'].map((d, i) => ({ id: `${PRE[m]}:${d}`, k: 'daily', md: m === 'kids' ? 'chill' : m, d, at: `${d}T15:00:00.000Z`, n: on(m, d).n, st: on(m, d).st, t: 300 + i, m: 0, sl: 0, sa: 0, tp: 30, cp: on(m, d).n, pw: 9, pwx: 0, pxb: 0, pwr: 0, pwb: 0, prb: 0, un: 0, ap: 1, rx: 0, fit: {}, v: '1.74' }));
 
 const browser = await chromium.launch({ executablePath: arg('chrome', '/usr/bin/google-chrome') });
-const errors = [], live = [];
+const errors = [];
 async function open(ver, now, store, kid = false) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: 'America/New_York', reducedMotion: 'reduce' });
   await ctx.addInitScript(([s, k]) => {
@@ -52,8 +53,7 @@ async function open(ver, now, store, kid = false) {
     localStorage.setItem(k ? 'corgidoku:v1:holden' : 'corgidoku:v1', JSON.stringify(s));
     if (k) localStorage.setItem('corgidoku:player', 'holden');
   }, [store, kid]);
-  await ctx.route('**/app.js', async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace(/const FAMILY_API = '[^']*';/, "const FAMILY_API = '';") + '\nwindow.__t = { play, G: () => G };' }); });
-  await ctx.route('https://corgidoku-board.brothernod.workers.dev/**', (r) => { live.push(r.request().url()); r.abort(); });
+  await testPage(ctx, errors, { hooks: true });
   const page = await ctx.newPage();
   page.setDefaultTimeout(10000);
   await page.clock.install({ time: new Date(now) });
@@ -64,7 +64,7 @@ async function open(ver, now, store, kid = false) {
   page.kid = kid;
   return { ctx, page };
 }
-const save = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k ? 'corgidoku:v1:holden' : 'corgidoku:v1')), page.kid);
+const save = (page) => readSave(page, page.kid ? 'corgidoku:v1:holden' : 'corgidoku:v1');
 const tick = (page, ms = 700) => page.clock.runFor(ms);
 const cell = (page, i) => page.locator('#board > .cell').nth(i);
 const bgs = (page) => page.evaluate(() => [...document.querySelectorAll('#board > .cell')].map((c) => getComputedStyle(c).backgroundColor));
@@ -223,6 +223,6 @@ console.log('✓ Dec 31 and Jan 2 are the normal boards; Jan 1 stays a picture i
   console.log('✓ a 7×7 started before the update opens an empty 10×10; a saved solve stays solved');
 }
 
-assert.deepEqual(errors, [], 'no console errors'); assert.deepEqual(live, [], 'nothing sent to the live board');
+assert.deepEqual(errors, [], 'no console errors, nothing sent to the live board');
 await browser.close();
 process.exit(0);

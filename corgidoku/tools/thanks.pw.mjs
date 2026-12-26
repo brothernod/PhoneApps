@@ -1,11 +1,12 @@
 // Halina's delivery cap and uniform (v1.67) after the takeover's removal (v1.73, once she'd seen it), at 390×844:
 //   node tools/thanks.pw.mjs [--chrome /path] [--out /tmp/thanks]
-// Needs Playwright, Chrome and `python3 -m http.server 8765` in this folder. app.js is served with FAMILY_API blank
+// Needs Playwright, Chrome and `python3 -m http.server 8765` in this folder. The app is served with FAMILY_API blank
 // and the live Worker is blocked. Checks: no takeover and no replay row for anyone; a player who owns the gifts
 // keeps them in the Closet, tagged, with no Buy button, and can wear them; a player who doesn't never sees them.
 import { mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { readSave, testPage } from './page.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const URL = arg('url', 'http://localhost:8765/'), OUT = arg('out', '/tmp/thanks');
@@ -16,8 +17,7 @@ const base = (x = {}) => ({ weekHi: '9999-12-31', zoomCatchHi: '9999-12-31', see
 async function open(store) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: 'America/New_York' });
   await ctx.addInitScript((s) => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.clear(); localStorage.setItem('corgidoku:v1', JSON.stringify(s)); }, store);
-  await ctx.route('**/app.js', async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace(/const FAMILY_API = '[^']*';/, "const FAMILY_API = '';") }); });
-  await ctx.route('https://corgidoku-board.brothernod.workers.dev/**', (r) => r.abort());
+  await testPage(ctx, errors);
   const page = await ctx.newPage();
   page.setDefaultTimeout(10000);
   await page.clock.install({ time: new Date('2026-12-22T15:00:00-05:00') });
@@ -29,7 +29,7 @@ async function open(store) {
   await page.click('#go-closet');
   return { ctx, page };
 }
-const save = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('corgidoku:v1')));
+const save = (page) => readSave(page);
 
 { // Halina: a blank name, the gifts hers, seen or (just in case) never marked as seen.
   for (const thanks of [{ 'cord-2026': '2026-12-20' }, undefined]) {

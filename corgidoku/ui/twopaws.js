@@ -9,10 +9,16 @@
 //
 // Per player: db.twoPaws = { asked, done, at, paid }. asked = the pop-up card was shown and answered (or played
 // past), so it never comes back; the lesson stays at the top of Cheddar's tricks.
-import { decodeRegions, makeBoard } from './engine.js';
-import { cheddarHead, cheddarLoaf, coinIcon } from './art.js';
-import { pawSvg, shadowSvg, pawSwatch } from './pawart.js';
-import { PAW_NAMES, PAW_STARTERS, PAWS_PAY, pawsPay } from './shop.js';
+import { cheddarHead, cheddarLoaf, coinIcon } from '../art.js';
+import { pawSvg, shadowSvg, pawSwatch } from '../pawart.js';
+import { decodeRegions, makeBoard } from '../engine.js';
+import { PAW_NAMES, PAW_STARTERS, PAWS_PAY, pawsPay } from '../shop.js';
+import { EMPTY, PAW, AUTO, CORGI, MAYBE, YARD_COLORS } from '../config.js';
+import { esc, todayISO } from '../util.js';
+import { $, show, reduceMotion, sheet, closeSheet } from './dom.js';
+import { isKid, db, save, tapWindow } from './store.js';
+import { dressed, headLook } from './looks.js';
+import { renderTricks } from './tricks.js';
 
 // The switch: No corgi | big Cheddar | Maybe. looks/edges = the paw in each half, sel = the chosen half.
 export function pawSwitch({ looks, edges = [], sel = 0, head = '', id = 'swatches' }) {
@@ -23,19 +29,16 @@ export function pickHalf(root, k) {
   root?.querySelectorAll('.sw').forEach((b) => { const on = Number(b.dataset.k) === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 
-let X = null; // the app's helpers (initTwoPaws)
-export function initTwoPaws(ctx) { X = ctx; }
-const rec = () => (X.db().twoPaws ||= {});
-export const pawsDone = () => !!X.db().twoPaws?.done;
-export const pawsOffer = () => { const r = X.db().twoPaws; return !(r?.asked || r?.done); };
-export function pawsAsked() { rec().asked = 1; X.save(); }
-export const pawsPayNow = () => (X.db().twoPaws?.paid ? 0 : X.isKid() ? PAWS_PAY.kid : PAWS_PAY.grown);
-export const pawsOfferText = () => (X.isKid() ? 'Look, two paws now: <b>No corgi</b> and <b>Maybe</b>! Want to try them?' : 'New: two paws, <b>No corgi</b> and <b>Maybe</b>. Try them on a tiny board? About a minute.');
+const rec = () => (db.twoPaws ||= {});
+export const pawsDone = () => !!db.twoPaws?.done;
+export const pawsOffer = () => { const r = db.twoPaws; return !(r?.asked || r?.done); };
+export function pawsAsked() { rec().asked = 1; save(); }
+export const pawsPayNow = () => (db.twoPaws?.paid ? 0 : isKid() ? PAWS_PAY.kid : PAWS_PAY.grown);
+export const pawsOfferText = () => (isKid() ? 'Look, two paws now: <b>No corgi</b> and <b>Maybe</b>! Want to try them?' : 'New: two paws, <b>No corgi</b> and <b>Maybe</b>. Try them on a tiny board? About a minute.');
 
 // ---------- the board ----------
 // Cheddar's corgi is down at B3. Orange only fits in the bottom row, so two spots there are out. Purple then
 // has two spots left; a corgi on the right one takes the last column, which is all of blue.
-const EMPTY = 0, PAW = 1, AUTO = 2, CORGI = 3, MAYBE = 5;
 const N = 5, REG = 'aaaabaaaabacddbeedddeeedd', START = 11, SURE = [23, 24], TWO = [18, 19], OUT = 19, HOME = 18;
 const PAL = [0, 2, 3, 1, 5]; // pink, blue, mint, purple, orange
 const LOOKS = PAW_STARTERS.slice(0, 2); // lessons always use the free paws (Jonathan, v1.47)
@@ -57,8 +60,7 @@ const STEPS = [
 ];
 
 let L = null; // { cells, step, sel, opts, last }
-const $ = (id) => document.getElementById(id);
-const kid = () => (X.isKid() ? 1 : 0);
+const kid = () => (isKid() ? 1 : 0);
 
 // back: where the back arrow and the finish button go (default Cheddar's tricks). next: the welcome tour goes
 // on to its next lesson from the finish sheet.
@@ -67,12 +69,12 @@ export function openPaws({ back, backLabel = '', next = null } = {}) {
   c[START] = CORGI;
   for (const j of B.peers[START]) c[j] = AUTO;
   L = { cells: c, step: 0, sel: 0, opts: { back, backLabel, next }, last: { i: -1, t: 0 }, busy: false };
-  rec().asked = 1; X.save();
+  rec().asked = 1; save();
   const el = $('lesson');
   el.innerHTML = `<div class="bar"><button class="back" id="l-back" aria-label="Back">‹</button><h2>Your two paws</h2><button class="lskip" id="l-skip">Skip</button></div>
     <div class="lsub" id="l-sub"></div>
     <div class="board lboard pawboard" id="lboard" style="--n:${N}"></div>
-    ${pawSwitch({ looks: LOOKS, head: cheddarHead(X.headLook()), id: 'l-switch' })}
+    ${pawSwitch({ looks: LOOKS, head: cheddarHead(headLook()), id: 'l-switch' })}
     <div class="bubble talk"><p id="l-msg"></p></div>`;
   $('l-back').onclick = $('l-skip').onclick = leave;
   const b = $('lboard');
@@ -83,18 +85,18 @@ export function openPaws({ back, backLabel = '', next = null } = {}) {
     if (r === N - 1 || B.reg[i + N] !== k) d.classList.add('bb');
     if (i % N === 0 || B.reg[i - 1] !== k) d.classList.add('bl');
     if (i % N === N - 1 || B.reg[i + 1] !== k) d.classList.add('br');
-    d.style.background = X.YARD_COLORS[PAL[k]];
+    d.style.background = YARD_COLORS[PAL[k]];
     d.onclick = () => tap(i);
     b.appendChild(d);
   }
   $('l-switch').querySelectorAll('.sw').forEach((s) => (s.onclick = () => { L.sel = Number(s.dataset.k); L.last.i = -1; pickHalf($('l-switch'), L.sel); nudge(); }));
-  X.show('lesson');
+  show('lesson');
   begin(0);
 }
 function leave() {
   const { back } = L?.opts || {};
   L = null;
-  (back || X.renderTricks)();
+  (back || renderTricks)();
 }
 function msg(t, kind = '') { const m = $('l-msg'); if (!m) return; m.textContent = t; m.className = `${kind}${t.length > 120 ? ' long' : ''}`; }
 function begin(k) {
@@ -134,7 +136,7 @@ function draw() {
 function tap(i) {
   if (!L || L.busy) return;
   const k = L.step, K = kid(), c = L.cells, now = performance.now();
-  const quick = L.last.i === i && now - L.last.t < X.tapWindow();
+  const quick = L.last.i === i && now - L.last.t < tapWindow();
   L.last = { i, t: now };
   if (c[i] === CORGI) return msg(K ? 'That corgi is happy right there!' : 'That corgi is already in its cozy spot.');
   if (k === 3) {
@@ -164,21 +166,21 @@ function doneStep() {
   msg([['That\'s No corgi: spots you\'re sure about.', 'Yes! No corgi means you\'re sure.'], ['That\'s Maybe: spots a corgi might go.', 'Yes! Maybe means a corgi might go there.'],
     ['Right. One what-if, one spot settled.', 'You got it! No corgi there.'], ['There it is! 🎉', 'You found it! 🎉']][k][kid()], 'good');
   if (navigator.vibrate) navigator.vibrate(30);
-  setTimeout(() => { if (L !== run) return; k < STEPS.length - 1 ? begin(k + 1) : finish(); }, X.reduceMotion() ? 900 : 1500);
+  setTimeout(() => { if (L !== run) return; k < STEPS.length - 1 ? begin(k + 1) : finish(); }, reduceMotion() ? 900 : 1500);
 }
 function finish() {
   const r = rec(), K = kid(), { backLabel, next } = L.opts;
-  r.done = 1; r.at ||= X.todayISO();
-  const coins = pawsPay(X.db(), X.isKid());
-  X.save();
+  r.done = 1; r.at ||= todayISO();
+  const coins = pawsPay(db, isKid());
+  save();
   const row = (k, a, b) => `<div class="pwrow"><span class="pi">${pawSwatch(LOOKS[k])}</span><div><b>${PAW_NAMES[k]}</b>${[a, b][K]}</div></div>`;
-  X.sheet(`<div style="width:120px;margin:0 auto">${cheddarLoaf(X.dressed())}</div><h3>Your two paws ✓</h3>
+  sheet(`<div style="width:120px;margin:0 auto">${cheddarLoaf(dressed())}</div><h3>Your two paws ✓</h3>
     ${row(0, 'You\'re sure. Sniff reads these, and Records keeps score of them.', 'You\'re sure. Cheddar checks these when he sniffs.')}
     ${row(1, 'Just an idea, so nothing keeps score. Double-tap Maybe on the switch to clear them all.', 'Just an idea! Tap Maybe two times fast to wipe them all away.')}
     ${coins ? `<div class="earn">${coinIcon()} +${coins} coins<span>for trying them out</span></div>` : ''}
-    <button class="cta" id="pw-go">${next ? 'Next trick: Last spot ▶' : X.esc(backLabel || 'Cheddar\'s tricks')}</button>
+    <button class="cta" id="pw-go">${next ? 'Next trick: Last spot ▶' : esc(backLabel || 'Cheddar\'s tricks')}</button>
     <button class="cta alt" id="pw-again">Do it again</button>`);
   const opts = L.opts;
-  $('pw-go').onclick = () => { X.closeSheet(); if (next) { L = null; next(); } else leave(); };
-  $('pw-again').onclick = () => { X.closeSheet(); openPaws(opts); };
+  $('pw-go').onclick = () => { closeSheet(); if (next) { L = null; next(); } else leave(); };
+  $('pw-again').onclick = () => { closeSheet(); openPaws(opts); };
 }

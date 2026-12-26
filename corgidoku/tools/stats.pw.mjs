@@ -10,12 +10,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { readSave, testPage, versionOf } from './page.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const URL = arg('url', 'http://localhost:8765/'), OUT = arg('out', '/tmp/stats');
 mkdirSync(OUT, { recursive: true });
-const VERSION = readFileSync(join(ROOT, 'app.js'), 'utf8').match(/const VERSION = '([^']+)'/)[1];
+const VERSION = versionOf(ROOT);
 const FILE = { cozy: 'puzzles.json', hard: 'puzzles-hard.json', kids: 'puzzles-kids.json' };
 const DATA = Object.fromEntries(Object.entries(FILE).map(([k, f]) => [k, JSON.parse(readFileSync(join(ROOT, f)))]));
 const sol = (p) => [...p.s].map(Number);
@@ -32,6 +33,7 @@ const base = (extra = {}) => ({ weekHi: '9999-12-31', zoomCatchHi: '9999-12-31',
 
 async function open(store, player = null) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  await testPage(ctx, errors, { blank: false });
   await ctx.addInitScript(([s, p]) => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
@@ -48,7 +50,7 @@ async function open(store, player = null) {
   await page.waitForTimeout(300);
   return { ctx, page };
 }
-const db = (page, key = 'corgidoku:v1') => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+const db = readSave;
 const cell = (page, i) => page.locator('#board > *').nth(i);
 const tapOnce = async (page, i) => { await cell(page, i).click(); await page.waitForTimeout(650); }; // past the 560 ms double-tap window
 const tapTwice = (page, i) => cell(page, i).dblclick();

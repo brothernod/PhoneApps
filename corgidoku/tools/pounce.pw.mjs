@@ -1,5 +1,5 @@
 // The Pounce (v1.76) in the browser at 390×844: node tools/pounce.pw.mjs [--chrome /path] [--out /tmp/pounce]
-// Needs Playwright, Chrome and `python3 -m http.server 8765` in this folder. app.js is served with FAMILY_API
+// Needs Playwright, Chrome and `python3 -m http.server 8765` in this folder. The app is served with FAMILY_API
 // blank and the live Worker is blocked, so nothing reaches the real board. The page clock is stepped by hand.
 // Checks: the offer comes and goes only with corgis, red paws and the number of Maybes (never with a No corgi
 // paw); a right pounce solves the board, pays 5% a corgi and logs it; a miss looks the same for one wrong, one short
@@ -12,6 +12,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { readSave, testPage } from './page.mjs';
 import { decodeRegions, decodeSolution, grade, makeBoard, onlyWhatIfs } from '../engine.js';
 import { pounceDare, pounceMiss, pounceRight, POUNCE_SAY } from '../pounce.js';
 
@@ -48,8 +49,7 @@ async function open(store, { w = 390, h = 844, player = null, others = {}, motio
     for (const [k, v] of Object.entries(o)) localStorage.setItem(k, JSON.stringify(v));
     if (p) localStorage.setItem('corgidoku:player', p);
   }, [store, player, others]);
-  await ctx.route('**/app.js', async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace(/const FAMILY_API = '[^']*';/, "const FAMILY_API = '';") + '\nwindow.__t = { play, say, G: () => G, db: () => db };' }); });
-  await ctx.route('https://corgidoku-board.brothernod.workers.dev/**', (r) => r.abort());
+  await testPage(ctx, errors, { hooks: true });
   const page = await ctx.newPage();
   page.setDefaultTimeout(10000);
   await page.clock.install({ time: new Date(now) });
@@ -68,7 +68,7 @@ const twice = async (page, i) => { await page.click(cell(i)); await page.click(c
 const half = async (page, k) => { await page.click(`#swatches .sw[data-k="${k}"]`); await tick(page); };
 const msg = (page) => page.textContent('#msg');
 const live = (page) => page.evaluate(() => document.getElementById('swatches').classList.contains('poffer'));
-const saved = (page, key = 'corgidoku:v1') => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+const saved = readSave;
 const prog = async (page) => (await saved(page)).progress[PID];
 const press = async (page, sel = '.pched') => { const b = await page.locator(sel).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); };
 const hold = async (page, sel) => { await press(page, sel); await tick(page, 1000); };

@@ -12,6 +12,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { testPage } from './page.mjs';
 import { startWorker, seed, FAMILY } from './family-seed.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -60,13 +61,8 @@ async function open(store, { fam = null, player = null, hash = '', ua = null, ig
     if (f) localStorage.setItem('corgidoku:fam', JSON.stringify(f));
     if (p) localStorage.setItem('corgidoku:player', p);
   }, [store, fam, player]);
-  // v1.63 baked the live board into FAMILY_API. These tests run against their own Worker (an invite's &api= or
-  // fam.api), so serve app.js with FAMILY_API blank: "no board yet" still means no switch, and nothing here can
-  // reach the live board.
-  await ctx.route('**/app.js', async (r) => {
-    const res = await r.fetch();
-    r.fulfill({ response: res, body: (await res.text()).replace(/const FAMILY_API = '[^']*';/, "const FAMILY_API = '';") });
-  });
+  // These tests run against their own Worker (an invite's &api= or fam.api).
+  await testPage(ctx, errors);
   const page = await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
