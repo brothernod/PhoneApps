@@ -836,18 +836,18 @@ console.log('8b.');
   await jon.ctx.close(); await jon2.ctx.close();
 }
 
-// ---------- 9. v1.70: the first open of a day, with the daily welcome due too ----------
+// ---------- 9. v1.70: the first open of a day, with the weekly welcome due too (Monday missed) ----------
 // The board's first answer comes first: the catch-up pop-up, then "Good morning" on the next visit home.
 console.log('9.');
 {
   const g = await graceBoard('09');
   const { ctx, page } = await open({ 'corgidoku:v1': { ...g.halSave, weekHi: '' } }, '2026-12-22T08:30:00-05:00', { fam: g.halFam });
   assert.ok(await until(page, '#zc-go'), 'the catch-up pop-up');
-  assert.equal(await page.locator('#wk-later').count(), 0, 'not the daily welcome first');
+  assert.equal(await page.locator('#wk-later').count(), 0, 'not the weekly welcome first');
   await page.click('#zc-later');
   await page.click('#go-zoom'); await page.waitForSelector('#zoom.on');
   await page.click('#zoom .back');
-  assert.ok(await until(page, '#wk-later'), 'then the daily welcome');
+  assert.ok(await until(page, '#wk-later'), 'then the weekly welcome');
   assert.match(await page.locator('#sheet').innerText(), /Good morning, Halina!/);
   await ctx.close();
 }

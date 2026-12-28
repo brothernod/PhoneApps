@@ -234,6 +234,9 @@ const oldPlayer = (kid) => {
   const mon = weekPlan({ progress: {} }, '2026-12-14');
   assert.deepEqual([mon.week, mon.done, mon.need, mon.left, mon.days[0].state], ['2026-W51', 0, 5, 7, 'today']);
   assert.equal(weekPlan({ progress: {}, weeks: { '2026-W51': 1 } }, '2026-12-16').earned, true);
+  // v1.78: home only speaks up on Monday or after a missed day, and never once it's earned.
+  assert.deepEqual([w.show, sat.show, mon.show], [false, true, true], 'all played: quiet; a missed day; a new week');
+  assert.equal(weekPlan({ progress: {}, weeks: { '2026-W51': 1 } }, '2026-12-16').show, false, 'earned: quiet');
   assert.equal(weekPlan({ progress: {} }, '2027-01-03').days[0].date, '2026-12-28', 'a week across the new year');
 }
 // v1.61: the replay matches the real raise for a player who jumped from v1.50, and ignores holds climbed since.

@@ -4,8 +4,8 @@
 // Checks: the 🏆 Records tile on home (bottom pills still on screen); the Records screen from a seeded
 // log matches records.js (streak, fastest per size with tags, pace, Climb passes and laps, play style);
 // mode tabs and empty states; Holden re-climbing the Chill Climb gets the ghost line on hold 5's win
-// sheet; the kid's Records (Cozy and Hard only, no times on Cozy); the daily weekly-bonus welcome
-// (v1.58); no console errors.
+// sheet; the kid's Records (Cozy and Hard only, no times on Cozy); the weekly-bonus welcome
+// (v1.58; Mondays and after a missed day since v1.78); no console errors.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,7 +28,7 @@ const errors = [];
 // zoomCatchHi (v1.70): the once-a-day Zoomies catch-up pop-up, which would open over the first tap until Dec 25.
 const base = (extra = {}) => ({ weekHi: '9999-12-31', zoomCatchHi: '9999-12-31', seenHelp: true, seenExtreme: true, seenPaws: true, seenWild: true, seenZoom: true, thanks: { 'cord-2026': '2026-12-14' }, shopV: 3, coins: 500, settings: { mode: 'cozy', timer: true }, progress: {}, paid: {}, summits: {}, uid: '0123456789abcdef', ...extra });
 
-async function open(store, player = null) {
+async function open(store, player = null, now = null) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
   await testPage(ctx, errors, { blank: false });
   await ctx.addInitScript(([s, p]) => {
@@ -39,6 +39,7 @@ async function open(store, player = null) {
     if (p) localStorage.setItem('corgidoku:player', p);
   }, [store, player]);
   const page = await ctx.newPage();
+  if (now) await page.clock.install({ time: new Date(now) });
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) errors.push(`${r.status()} ${r.url()}`); });
@@ -168,37 +169,46 @@ const LOG = [
   await ctx.close();
 }
 
-// ---------- 3. the daily weekly-bonus welcome (v1.58): grown-ups, first open of the day ----------
+// ---------- 3. the weekly-bonus welcome (v1.58): grown-ups, on Monday and after a missed day (v1.78) ----------
+// The week of Mon 2027-01-11, on a set clock (8:30 am).
 {
-  const pad = (x) => String(x).padStart(2, '0'), d0 = new Date(), TODAY = `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`;
-  const dow = (new Date(TODAY + 'T00:00:00Z').getUTCDay() + 6) % 7;
-  const ago = (k) => new Date(Date.parse(TODAY + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10);
-  // Every earlier day this week solved on its day (so the bonus is never already earned by Thursday... cap at 4).
-  const progress = {};
-  for (let k = 1; k <= Math.min(dow, 4); k++) progress[`d:${ago(k)}`] = { solved: true, solvedAt: ago(k), best: 60, lg: 1 };
-  const done = Math.min(dow, 4);
-  const { ctx, page } = await open({ 'corgidoku:v1': base({ weekHi: undefined, progress }) });
-  await page.waitForSelector('.wkpips');
-  assert.equal(await page.locator('.wkp').count(), 7);
-  assert.equal(await page.locator('.wkp.done').count(), done);
-  assert.equal(await page.locator('.wkp.today').count(), 1);
-  const text = await page.locator('#sheet').innerText();
-  assert.match(text, /Good (morning|afternoon|evening), Halina!/);
-  if (done) assert.match(text, new RegExp(`${done} of 5\\s*days this week`));
-  await page.screenshot({ path: `${OUT}/6-weekly-welcome.png` });
-  await page.click('#wk-go');
-  await page.waitForSelector('#board > *');
-  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem('corgidoku:v1')).weekHi)), TODAY);
-  await page.reload(); await page.waitForSelector('#go-climb'); await page.waitForTimeout(400);
-  assert.equal(await page.locator('.wkpips').count(), 0, 'once a day');
-  await ctx.close();
-  // Already earned this week: no sheet, but the day is marked. A kid never sees it.
-  const wk = (() => { const d = new Date(TODAY + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - dow + 3); const y = d.getUTCFullYear(); return `${y}-W${pad(Math.ceil(((d - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7))}`; })();
-  const o2 = await open({ 'corgidoku:v1': base({ weekHi: undefined, weeks: { [wk]: 1 } }) });
-  assert.equal(await o2.page.locator('.wkpips').count(), 0, 'earned: no welcome');
+  const day = (k) => `2027-01-${11 + k}`, at = (k) => `${day(k)}T08:30:00`;
+  const solvedOn = (...ks) => Object.fromEntries(ks.map((k) => [`d:${day(k)}`, { solved: true, solvedAt: day(k), best: 60, lg: 1 }]));
+  const hi = (x = {}) => ({ 'corgidoku:v1': base({ weekHi: '2027-01-10', settings: { mode: 'extreme', timer: true }, ...x }) });
+  const shown = (page) => page.locator('.wkpips').count(), text = (page) => page.locator('#sheet').innerText();
+  // Monday: the new week, one button, no puzzle suggested; once a day.
+  const mon = await open(hi(), null, at(0));
+  assert.equal(await shown(mon.page), 1, 'Monday: the new week');
+  assert.equal(await mon.page.locator('.wkp').count(), 7);
+  assert.equal(await mon.page.locator('.wkp.today').count(), 1);
+  assert.match(await text(mon.page), /Good morning, Halina![\s\S]*New week![\s\S]*You can miss two/);
+  assert.equal(await mon.page.locator('#sheet button').count(), 1, 'one button');
+  await mon.page.screenshot({ path: `${OUT}/6-weekly-monday.png` });
+  await mon.page.click('#wk-later');
+  assert.equal(await mon.page.locator('#overlay.on').count(), 0);
+  assert.ok(await mon.page.locator('#home.on').count(), 'still on home');
+  await mon.page.reload(); await mon.page.waitForSelector('#go-climb'); await mon.page.waitForTimeout(400);
+  assert.equal(await shown(mon.page), 0, 'once a day');
+  await mon.ctx.close();
+  // Every day so far played: quiet, Tuesday to Friday.
+  for (let k = 1; k <= 4; k++) {
+    const o = await open(hi({ progress: solvedOn(...Array(k).keys()) }), null, at(k));
+    assert.equal(await shown(o.page), 0, `${day(k)}: nothing missed, no welcome`);
+    await o.ctx.close();
+  }
+  // Wednesday missed: Thursday says so.
+  const thu = await open(hi({ progress: solvedOn(0, 1) }), null, at(3));
+  assert.equal(await shown(thu.page), 1, 'a missed day');
+  assert.deepEqual([await thu.page.locator('.wkp.done').count(), await thu.page.locator('.wkp.missed').count()], [2, 1]);
+  assert.match(await text(thu.page), /2 of 5\s*days this week[\s\S]*You can miss 1 more day\./);
+  await thu.page.screenshot({ path: `${OUT}/6-weekly-missed.png` });
+  await thu.ctx.close();
+  // Already earned this week, even with a missed day: no sheet. A kid never sees it.
+  const o2 = await open(hi({ progress: solvedOn(1, 2, 3, 4, 5), weeks: { '2027-W02': 1 } }), null, at(6));
+  assert.equal(await shown(o2.page), 0, 'earned: no welcome');
   await o2.ctx.close();
-  const o3 = await open({ 'corgidoku:v1': base(), 'corgidoku:v1:holden': base({ weekHi: undefined, settings: { mode: 'kids' } }) }, 'holden');
-  assert.equal(await o3.page.locator('.wkpips').count(), 0, 'kids: no weekly');
+  const o3 = await open({ 'corgidoku:v1': base(), 'corgidoku:v1:holden': base({ weekHi: undefined, settings: { mode: 'kids' } }) }, 'holden', at(0));
+  assert.equal(await shown(o3.page), 0, 'kids: no weekly');
   await o3.ctx.close();
 }
 

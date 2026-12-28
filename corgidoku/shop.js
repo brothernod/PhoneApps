@@ -343,10 +343,10 @@ export function weekDays(progress, week) {
   return days.size;
 }
 
-// This week's progress toward the weekly bonus (v1.58, for the daily welcome sheet). today = local ISO date.
+// This week's progress toward the weekly bonus (v1.58, for the weekly welcome sheet). today = local ISO date.
 // days: Mon..Sun with state 'done' (a daily solved on its day), 'today', 'missed' or 'ahead'.
 // need = days still needed; left = days left including today; earned = the bonus was paid this week;
-// possible = need <= left.
+// possible = need <= left; show = home has something to say (v1.78): Monday's new week, or a day missed this week.
 export function weekPlan(db, today) {
   const wk = isoWeek(today), d0 = new Date(today + 'T00:00:00Z'), dow = (d0.getUTCDay() + 6) % 7;
   const done = new Set();
@@ -356,8 +356,9 @@ export function weekPlan(db, today) {
     const iso = new Date(d0.getTime() + (i - dow) * 864e5).toISOString().slice(0, 10);
     days.push({ date: iso, state: done.has(iso) ? 'done' : i === dow ? 'today' : i < dow ? 'missed' : 'ahead' });
   }
-  const need = Math.max(0, RATES.weeklyDays - done.size), left = 7 - dow;
-  return { week: wk, days, done: done.size, need, left, earned: !!db.weeks?.[wk], possible: need <= left, coins: RATES.weekly, goal: RATES.weeklyDays };
+  const need = Math.max(0, RATES.weeklyDays - done.size), left = 7 - dow, earned = !!db.weeks?.[wk];
+  const show = !earned && (dow === 0 || days.some((d) => d.state === 'missed'));
+  return { week: wk, days, done: done.size, need, left, earned, show, possible: need <= left, coins: RATES.weekly, goal: RATES.weeklyDays };
 }
 
 // Fresh shop fields for a player db. Additive: old keys are never touched.

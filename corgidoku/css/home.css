@@ -1,4 +1,4 @@
-/* The home screen: title, mode tabs, the cards, the daily welcome, the piggy bank. */
+/* The home screen: title, mode tabs, the cards, the weekly welcome, the piggy bank. */
 .title{font-size:44px;font-weight:900;letter-spacing:-1px;margin-top:8px;
   background:linear-gradient(90deg,#FF5FA8,#FF9F45,#FFD23C,#3FD98B,#46B3FF,#9B6BFF,#FF5FA8);background-size:200% 100%;
   -webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 6s linear infinite}

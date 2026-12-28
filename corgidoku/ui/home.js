@@ -162,31 +162,30 @@ export function renderHome() {
   else if (zoomFlierDue()) zoomFlier(); // v1.73: the week is over: the flier, then the last coins and helmets
   else if (!isKid() && zoomResultsDue()) zoomResults();
   // v1.70: during the week, the board's first answer comes before the rest (its results and the catch-up
-  // pop-up first, then the daily welcome); zoomFetch draws home again once it's in, or once it fails.
+  // pop-up first, then the weekly welcome); zoomFetch draws home again once it's in, or once it fails.
   else if (!isKid() && showZoom() && famIn() && famLoading && !zb()) {}
   else if (zoomCatchDue(t)) zoomCatchSheet(); // v1.70: races from earlier days still to run, once a day
   else if (!db.seenPaws && !pawNewsShown) pawNews();
   else if (!isKid() && (db.weekHi || '') < t) weekHi(t);
 }
 
-// The daily welcome (v1.58, Jonathan): on the first open of each day, grown-ups see how far along this
-// week's 5-of-7 bonus is. Not once it's earned for the week; kids have no weekly bonus.
+// The weekly welcome (v1.58, Jonathan): how far along this week's 5-of-7 bonus is, for grown-ups (kids have
+// no weekly bonus). Since v1.78 only on Monday and, once a day, after a missed day this week, until the bonus
+// is earned: every day was too much for someone who plays daily. It doesn't suggest a puzzle either.
 const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 function weekHi(t = todayISO()) {
   db.weekHi = t; save();
   const w = weekPlan(db, t);
-  if (w.earned) return;
+  if (!w.show) return;
   const h = new Date().getHours(), hello = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening', icon = h < 12 ? '☀️' : h < 17 ? '🌤️' : '🌙';
   const pips = w.days.map((d, i) => `<span class="wkp ${d.state}"><i>${d.state === 'done' ? '✓' : ''}</i><small>${DOW[i]}</small></span>`).join('');
   const spare = w.left - w.need, s = (k) => (k === 1 ? '' : 's');
   const line = !w.possible ? `<b>${w.done} of ${w.goal}</b> days this week, so the bonus will have to wait. A fresh week starts Monday!`
     : w.done === 0 && w.left === 7 ? `New week! Solve a daily on <b>${w.goal} of 7 days</b> for <b>${coin(w.coins)}</b>. You can miss two.`
     : `<b>${w.done} of ${w.goal}</b> days this week. ${w.need} more for <b>${coin(w.coins)}</b>. ${spare ? `You can miss ${spare} more day${s(spare)}.` : 'Every day left counts!'}`;
-  const todo = !prog(D(t))?.solved;
   sheet(`<h3>${hello}, ${esc(nm())}! ${icon}</h3><div class="wkpips">${pips}</div><p>${line}</p>
     <p class="wksmall">Any mode's daily counts, solved on its own day.</p>
-    ${todo ? '<button class="cta" id="wk-go">Play today\'s puzzle ☀️</button>' : ''}<button class="cta${todo ? ' alt' : ''}" id="wk-later">${todo ? 'Later' : 'OK'}</button>`);
-  if (todo) $('wk-go').onclick = () => { closeSheet(); play(D(t)); };
+    <button class="cta" id="wk-later">Got it</button>`);
   $('wk-later').onclick = closeSheet;
 }
 
