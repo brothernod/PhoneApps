@@ -4,7 +4,7 @@
 //   A new release is downloaded whole in the background. ui/update.js says when it goes live: on the home screen with
 //   nothing open, never in the middle of a puzzle.
 // VERSION and FILES: node tools/release.mjs writes both (tools/release.test.mjs checks them).
-const VERSION = '1.77';
+const VERSION = '1.78';
 const FILES = [ // release:files
   'index.html', 'css/base.css', 'css/home.css', 'css/records.css', 'css/play.css', 'css/climb.css', 'css/sheets.css', 'css/closet.css',
   'css/scenes.css', 'css/party.css', 'css/wild.css', 'css/tricks.css', 'css/zoomies.css', 'main.js', 'art.js', 'pawart.js', 'shop.js', 'ui/dom.js',

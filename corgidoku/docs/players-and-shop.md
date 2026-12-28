@@ -161,9 +161,9 @@ Gradients or clip paths in a scene need ids unique to that scene (`cldsky`, `aur
 
 **Win timing.** The win sheet (and any unlock sheet) waits until the board party and Cheddar's zoomies finish: 3.5 s, up to about 4 s on a 10×10. With `prefers-reduced-motion` it's 0.7 s.
 
-## Weekly bonus welcome (v1.58)
+## Weekly bonus welcome (v1.58, quieter since v1.78)
 
-The weekly bonus (+50 coins for solving a daily, any mode, on its own day on 5 days of a Mon–Sun week; grown-ups only) now gets a welcome. On the **first open of each day**, home shows a sheet: "Good morning, Halina! ☀️", seven Mon–Sun pips (✓ done, ringed today, grey missed), "2 of 5 days this week. 3 more for 50. You can miss 2 more days." (or "Every day left counts!", or "the bonus will have to wait" when 5 can't be reached), and **Play today's puzzle** / **Later**. It doesn't show once the week's bonus is earned, and kids never see it. `weekPlan(db, today)` in `shop.js`; the day it last showed is `db.weekHi`. It comes after the other home sheets (welcome, raise, unlocks, Wild Week, paw news), so it never stacks on them.
+The weekly bonus (+50 coins for solving a daily, any mode, on its own day on 5 days of a Mon–Sun week; grown-ups only) has a welcome. It shows on the first open of **Monday** (the new week) and, after a **missed day** this week, on the first open of each day. Someone who plays every day sees it once a week. Home shows a sheet: "Good morning, Halina! ☀️", seven Mon–Sun pips (✓ done, ringed today, grey missed), "2 of 5 days this week. 3 more for 50. You can miss 2 more days." (or "Every day left counts!", or "the bonus will have to wait" when 5 can't be reached), and one button, **Got it** (until v1.77 it came every day and offered the home mode's daily). It doesn't show once the week's bonus is earned, and kids never see it. `weekPlan(db, today)` in `shop.js` (its `show`); the day it last showed is `db.weekHi`. It comes after the other home sheets (welcome, raise, unlocks, Wild Week, paw news), so it never stacks on them.
 
 ## Special delivery (v1.67, removed in v1.73)
 
