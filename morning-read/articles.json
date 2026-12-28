@@ -368,7 +368,8 @@
       "why": "Opus 5.6 and Sonnet 5.6 landed this week, so the question of whether to switch is live. Six teams explain how they test new models on their own work instead of trusting benchmark headlines — including re-checking effort levels, which can cut cost a lot.",
       "tryThis": "Pick three real tasks you already gave Claude Code (say, a batch-job fix or an Ansible role change), rerun them on the new model at a lower effort setting, and compare result, time and tokens before changing your default.",
       "pickReason": "AI-eng was due after Java and teaching picks; chose a concrete, primary-source piece near the short end, since longer reads have felt long.",
-      "createdAt": "2026-12-23T10:35:00Z"
+      "createdAt": "2026-12-23T10:35:00Z",
+      "somedayAt": "2026-12-28T10:23:17Z"
     },
     {
       "id": "2026-12-24",
@@ -395,7 +396,20 @@
       "tryThis": "Pick three team conventions your junior devs keep missing, write each as a one-line rule with an ID (e.g. STD-001), and add them to a CLAUDE.md or a non-blocking AI review step in GitHub Actions for a couple of weeks before deciding whether any should block.",
       "pickReason": "ai-eng is due after yesterday's focus pick; Cloudflare primary source, kept around 7 min and work-useful.",
       "createdAt": "2026-12-25T10:25:55Z"
+    },
+    {
+      "id": "2026-12-28",
+      "date": "2026-12-28",
+      "title": "Claude 5.6 Sonnet and Opus, provided Anthropic will let them work for you",
+      "url": "https://simonwillison.net/2026/Dec/21/claude-5-6/",
+      "source": "Simon Willison",
+      "minutes": 5,
+      "topic": "ai-eng",
+      "why": "A fast, hands-on first look at the Opus and Sonnet 5.6 models you'll be using in Claude Code, from someone who actually tests them. It also covers the new restriction on using future Opus models for pretraining research and the community pushback, a useful case study in vendor policy risk when you advise others on which AI tools to depend on.",
+      "tryThis": "Take one real task you did with Claude Code last week (a batch-job fix or a homelab script), rerun it on Opus 5.6 at two effort levels, and note the differences in quality and speed. That gives you your own small eval instead of relying on launch-day impressions.",
+      "pickReason": "Kept short (~5 min) per the length feedback; trusted primary source, and today's Java candidates were either videos or 20+ minute reads.",
+      "createdAt": "2026-12-28T10:23:17Z"
     }
   ],
-  "updatedAt": "2026-12-25T10:25:55Z"
+  "updatedAt": "2026-12-28T10:23:17Z"
 }
