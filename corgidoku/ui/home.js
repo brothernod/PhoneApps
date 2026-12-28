@@ -166,6 +166,7 @@ export function renderHome() {
   else if (!isKid() && showZoom() && famIn() && famLoading && !zb()) {}
   else if (zoomCatchDue(t)) zoomCatchSheet(); // v1.70: races from earlier days still to run, once a day
   else if (!db.seenPaws && !pawNewsShown) pawNews();
+  else if (!isKid() && db.weekYay) weekYay(); // v1.79: the 5th day just earned the bonus
   else if (!isKid() && (db.weekHi || '') < t) weekHi(t);
 }
 
@@ -173,20 +174,30 @@ export function renderHome() {
 // no weekly bonus). Since v1.78 only on Monday and, once a day, after a missed day this week, until the bonus
 // is earned: every day was too much for someone who plays daily. It doesn't suggest a puzzle either.
 const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const weekPips = (w) => w.days.map((d, i) => `<span class="wkp ${d.state}"><i>${d.state === 'done' ? '✓' : ''}</i><small>${DOW[i]}</small></span>`).join('');
 function weekHi(t = todayISO()) {
   db.weekHi = t; save();
   const w = weekPlan(db, t);
   if (!w.show) return;
   const h = new Date().getHours(), hello = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening', icon = h < 12 ? '☀️' : h < 17 ? '🌤️' : '🌙';
-  const pips = w.days.map((d, i) => `<span class="wkp ${d.state}"><i>${d.state === 'done' ? '✓' : ''}</i><small>${DOW[i]}</small></span>`).join('');
   const spare = w.left - w.need, s = (k) => (k === 1 ? '' : 's');
   const line = !w.possible ? `<b>${w.done} of ${w.goal}</b> days this week, so the bonus will have to wait. A fresh week starts Monday!`
     : w.done === 0 && w.left === 7 ? `New week! Solve a daily on <b>${w.goal} of 7 days</b> for <b>${coin(w.coins)}</b>. You can miss two.`
     : `<b>${w.done} of ${w.goal}</b> days this week. ${w.need} more for <b>${coin(w.coins)}</b>. ${spare ? `You can miss ${spare} more day${s(spare)}.` : 'Every day left counts!'}`;
-  sheet(`<h3>${hello}, ${esc(nm())}! ${icon}</h3><div class="wkpips">${pips}</div><p>${line}</p>
+  sheet(`<h3>${hello}, ${esc(nm())}! ${icon}</h3><div class="wkpips">${weekPips(w)}</div><p>${line}</p>
     <p class="wksmall">Any mode's daily counts, solved on its own day.</p>
     <button class="cta" id="wk-later">Got it</button>`);
   $('wk-later').onclick = closeSheet;
+}
+// The week's bonus, earned (v1.79, Jonathan): the same card with its 5 checks popping in, the first time home shows
+// after the 5th day. db.weekYay is the day that earned it (payout, shop.js), kept until this is on screen.
+function weekYay() {
+  const w = weekPlan(db, db.weekYay);
+  sheet(`<h3>You did it, ${esc(nm())}! 🎉</h3><div class="wkpips yay">${weekPips(w)}</div>
+    <div class="earn">${coinIcon()} +${w.coins} coins<span>for playing ${w.goal} days this week</span></div>
+    <button class="cta" id="wk-later">Yay!</button>`);
+  $('wk-later').onclick = closeSheet;
+  delete db.weekYay; save();
 }
 
 // "New: paws in the closet!" (v1.47): a pop-up on home, once per launch, until the player has opened

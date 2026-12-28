@@ -203,6 +203,26 @@ const LOG = [
   assert.match(await text(thu.page), /2 of 5\s*days this week[\s\S]*You can miss 1 more day\./);
   await thu.page.screenshot({ path: `${OUT}/6-weekly-missed.png` });
   await thu.ctx.close();
+  // Friday's daily, played for real, is the 5th day (v1.79): the win pays 50, and home shows the full card once.
+  const fri = await open(hi({ progress: solvedOn(0, 1, 2, 3), settings: { mode: 'cozy', timer: true } }), null, at(4));
+  assert.equal(await shown(fri.page), 0, 'four of four: quiet');
+  const PZ = JSON.parse(readFileSync(join(ROOT, 'puzzles.json'))).daily.find((x) => x.date === day(4));
+  await fri.page.click('#go-daily'); await fri.page.waitForSelector('#board > *');
+  await solveBoard(fri.page, sol(PZ), PZ.n);
+  await fri.page.waitForSelector('#earn', { timeout: 9000 });
+  assert.match(await fri.page.locator('#earn').innerText(), /50/);
+  const coins = await fri.page.evaluate(() => JSON.parse(localStorage.getItem('corgidoku:v1')).coins);
+  await fri.page.reload(); await fri.page.waitForSelector('.wkpips.yay'); // the app closed on the win sheet: still due
+  assert.match(await text(fri.page), /You did it, Halina![\s\S]*\+50 coins/);
+  assert.equal(await fri.page.locator('.wkp.done').count(), 5);
+  await fri.page.waitForTimeout(1200);
+  await fri.page.screenshot({ path: `${OUT}/6-weekly-earned.png` });
+  await fri.page.click('#wk-later');
+  await fri.page.reload(); await fri.page.waitForSelector('#go-climb'); await fri.page.waitForTimeout(400);
+  assert.equal(await shown(fri.page), 0, 'once');
+  const after = await fri.page.evaluate(() => JSON.parse(localStorage.getItem('corgidoku:v1')));
+  assert.deepEqual([after.coins, after.weekYay], [coins, undefined], 'the card pays nothing more');
+  await fri.ctx.close();
   // Already earned this week, even with a missed day: no sheet. A kid never sees it.
   const o2 = await open(hi({ progress: solvedOn(1, 2, 3, 4, 5), weeks: { '2027-W02': 1 } }), null, at(6));
   assert.equal(await shown(o2.page), 0, 'earned: no welcome');

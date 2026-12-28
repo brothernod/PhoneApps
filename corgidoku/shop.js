@@ -591,7 +591,7 @@ export function payout(db, pid, kid, pounced = 0) {
   if (climb && Number(key) === CLIMB_HOLDS[pre] && !db.summits[pre]) { db.summits[pre] = 1; out.summit = summitBonus(pre, kid); }
   if (!kid && onDay(pid, p)) {
     const wk = isoWeek(p.solvedAt);
-    if (!db.weeks[wk] && weekDays(db.progress, wk) >= RATES.weeklyDays) { db.weeks[wk] = 1; out.weekly = RATES.weekly; }
+    if (!db.weeks[wk] && weekDays(db.progress, wk) >= RATES.weeklyDays) { db.weeks[wk] = 1; out.weekly = RATES.weekly; db.weekYay = p.solvedAt; } // weekYay: home shows the full card once (v1.79)
   }
   db.coins += out.coins + out.weekly + out.summit + (out.pounce || 0);
   return out;

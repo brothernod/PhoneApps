@@ -56,6 +56,11 @@
 .wkp.done i{background:var(--mint)}
 .wkp.today i{background:#fff;box-shadow:inset 0 0 0 3px var(--pink)}
 .wkp.missed i{background:#E4DCE8;opacity:.6}
+.wkpips.yay .done i{animation:wkpop .45s cubic-bezier(.3,1.6,.5,1) backwards}
+.wkpips.yay .wkp:nth-child(2) i{animation-delay:.1s}.wkpips.yay .wkp:nth-child(3) i{animation-delay:.2s}.wkpips.yay .wkp:nth-child(4) i{animation-delay:.3s}
+.wkpips.yay .wkp:nth-child(5) i{animation-delay:.4s}.wkpips.yay .wkp:nth-child(6) i{animation-delay:.5s}.wkpips.yay .wkp:nth-child(7) i{animation-delay:.6s}
+@keyframes wkpop{from{transform:scale(0)}}
+@media (prefers-reduced-motion: reduce){.wkpips.yay .done i{animation:none}}
 .wksmall{font-size:13px;color:var(--ink-soft);font-weight:700}
 
 /* Home after a summit: the Climb and Bonus Yards share one row so the bottom pills stay on screen. */
