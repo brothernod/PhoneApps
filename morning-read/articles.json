@@ -382,7 +382,8 @@
       "why": "A software-engineering researcher argues the real risk of fast AI-assisted work isn't messy code but a team losing its shared understanding of what the system does and why. It's short, gives a name to a problem you've probably felt, and lists warning signs to watch for.",
       "tryThis": "Pick one recent AI-assisted change on your team and ask a junior dev to explain why it works that way in two minutes. If nobody can, add a one-line 'why' to the PR or a short knowledge-share to your next standup.",
       "pickReason": "Focus hasn't come up since Dec 16; kept it ~5 min, primary source, and useful for managing your team.",
-      "createdAt": "2026-12-24T10:20:43Z"
+      "createdAt": "2026-12-24T10:20:43Z",
+      "somedayAt": "2026-12-29T10:20:36Z"
     },
     {
       "id": "2026-12-25",
@@ -409,7 +410,20 @@
       "tryThis": "Take one real task you did with Claude Code last week (a batch-job fix or a homelab script), rerun it on Opus 5.6 at two effort levels, and note the differences in quality and speed. That gives you your own small eval instead of relying on launch-day impressions.",
       "pickReason": "Kept short (~5 min) per the length feedback; trusted primary source, and today's Java candidates were either videos or 20+ minute reads.",
       "createdAt": "2026-12-28T10:23:17Z"
+    },
+    {
+      "id": "2026-12-29",
+      "date": "2026-12-29",
+      "title": "How Large JSON Payloads and Async Fan-Out Created GC Spikes During Performance Testing",
+      "url": "https://www.infoq.com/articles/large-json-payloads-async-fan-out-gc-spikes/",
+      "source": "InfoQ",
+      "minutes": 13,
+      "topic": "java",
+      "why": "A real WebSphere-to-Tomcat migration post-mortem: 500 ms GC pauses traced to big JSON payloads, CompletableFuture.supplyAsync() on the shared default pool, and MDC context leaking across pooled threads. It's exactly the kind of quiet bug that hides in enterprise Java until load testing.",
+      "tryThis": "Grep your batch code for supplyAsync( / runAsync( calls with no executor argument and for MDC.put without a matching restore in a finally block — fix one, and turn it into a code-review checklist item for your juniors.",
+      "pickReason": "Java was due (last one Dec 21) and you asked for more; it runs 13 min, so the Key Takeaways box at the top works as a 2-minute version.",
+      "createdAt": "2026-12-29T10:20:36Z"
     }
   ],
-  "updatedAt": "2026-12-28T10:23:17Z"
+  "updatedAt": "2026-12-29T10:20:36Z"
 }
