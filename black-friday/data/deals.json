@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-29T09:11:12Z",
+  "checked": "2026-12-30T09:20:00Z",
   "items": {
     "heater": {
       "best": {
@@ -7,54 +7,54 @@
         "store": "P.C. Richard & Son",
         "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
         "optionId": "heater-hp10",
-        "note": "HP10 clearance $429.97 (was $579.99), in stock, limited quantities. HP1 $449 at Abt (comp. value $659), $659.99 at Best Buy and P.C. Richard. Target HP10 $529.99"
+        "note": "HP10 clearance $429.97 (was $579.99), in stock, limited quantities. Target page copy (date unknown) shows HP10 $399.99 online, so check Target first. HP1 $449 at Abt, $659.99 at Best Buy and P.C. Richard"
       },
       "options": {
         "heater-hp1": {
           "price": 449.0,
           "store": "Abt",
           "url": "https://www.abt.com/Dyson-Air-Purifier-Hot-Cool-HP1-51931101/p/224612.html",
-          "seen": "2026-12-29"
+          "seen": "2026-12-30"
         },
         "heater-hp10": {
           "price": 429.97,
           "store": "P.C. Richard & Son",
           "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
-          "seen": "2026-12-29"
+          "seen": "2026-12-30"
         }
       }
     },
     "printer": {
       "best": {
-        "price": 799.0,
-        "store": "Bambu Lab",
-        "url": "https://us.store.bambulab.com/products/x2d",
+        "price": 799.99,
+        "store": "Best Buy",
+        "url": "https://www.bestbuy.com/product/bambu-lab-x2d-ams-combo-3d-printer-gray/CZSQ27566S/sku/6675713",
         "optionId": "printer-x2d",
-        "note": "Bambu US store Christmas & New Year sale: X2D AMS Combo $799 (reg $899), ends Jan 5 3am ET; backordered, ships ~Jan 20 (per BambuHub). Best Buy $799.99 Year-End Deal"
+        "note": "Best Buy Year-End Deal $799.99 (reg $899.99), no end date shown. Bambu US store was $799 yesterday in its Christmas & New Year sale (ends Jan 5, backordered); store page didn't load today"
       },
       "options": {
         "printer-x2d": {
-          "price": 799.0,
-          "store": "Bambu Lab",
-          "url": "https://us.store.bambulab.com/products/x2d",
-          "seen": "2026-12-29"
+          "price": 799.99,
+          "store": "Best Buy",
+          "url": "https://www.bestbuy.com/product/bambu-lab-x2d-ams-combo-3d-printer-gray/CZSQ27566S/sku/6675713",
+          "seen": "2026-12-30"
         }
       }
     },
     "airtags": {
       "best": {
         "price": 79.0,
-        "store": "Amazon",
-        "url": "https://gizmodo.com/apple-airtag-2-gets-the-year-end-gift-treatment-with-a-record-low-price-on-amazon-2000854664",
+        "store": "Best Buy",
+        "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3",
         "optionId": "airtags-2",
-        "note": "AirTag 2 4-pack $79 at Amazon (reg $99) per Gizmodo Dec 27; Walmart and Best Buy were also ~$79-80 in December"
+        "note": "AirTag 2 4-pack $79 at Best Buy (save $20; page copy from Dec 25). Same $79 at Amazon per Macworld Dec 22. Walmart was $89"
       },
       "options": {
         "airtags-2": {
           "price": 79.0,
-          "store": "Amazon",
-          "url": "https://gizmodo.com/apple-airtag-2-gets-the-year-end-gift-treatment-with-a-record-low-price-on-amazon-2000854664",
-          "seen": "2026-12-27"
+          "store": "Best Buy",
+          "url": "https://www.bestbuy.com/product/apple-airtag-4-pack-2nd-generation-2026-white/JJGCQLTTF3",
+          "seen": "2026-12-30"
         }
       }
     },
@@ -64,14 +64,14 @@
         "store": "Newegg",
         "url": "https://www.newegg.com/p/2FT-0008-004B9",
         "optionId": "ups-cp1500",
-        "note": "Sold and shipped by Newegg $359.95 plus $15 promo gift card (limited offer). Same $359.95 at CDW (list $399.95) and Best Buy (seller unclear)"
+        "note": "Sold and shipped by Newegg $359.95 plus $15 promo gift card (limited offer; not returnable). Same $359.95 at B&H (in stock) and CDW (list $399.95)"
       },
       "options": {
         "ups-cp1500": {
           "price": 359.95,
           "store": "Newegg",
           "url": "https://www.newegg.com/p/2FT-0008-004B9",
-          "seen": "2026-12-27"
+          "seen": "2026-12-30"
         }
       }
     },
@@ -88,7 +88,7 @@
           "price": 999.0,
           "store": "Article",
           "url": "https://havenly.com/products/groups/article-cooperbed-9341",
-          "seen": "2026-12-27"
+          "seen": "2026-12-30"
         }
       }
     }
