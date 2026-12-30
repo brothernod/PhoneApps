@@ -396,7 +396,8 @@
       "why": "Cloudflare turned its engineering standards into short, ID'd rules that AI reviewers check on every merge request, starting as warnings and only blocking once a rule is promoted to 'enforced'. It's a concrete, real-scale answer to 'how do we keep AI-written code consistent' with numbers attached.",
       "tryThis": "Pick three team conventions your junior devs keep missing, write each as a one-line rule with an ID (e.g. STD-001), and add them to a CLAUDE.md or a non-blocking AI review step in GitHub Actions for a couple of weeks before deciding whether any should block.",
       "pickReason": "ai-eng is due after yesterday's focus pick; Cloudflare primary source, kept around 7 min and work-useful.",
-      "createdAt": "2026-12-25T10:25:55Z"
+      "createdAt": "2026-12-25T10:25:55Z",
+      "somedayAt": "2026-12-30T10:21:21Z"
     },
     {
       "id": "2026-12-28",
@@ -423,7 +424,20 @@
       "tryThis": "Grep your batch code for supplyAsync( / runAsync( calls with no executor argument and for MDC.put without a matching restore in a finally block — fix one, and turn it into a code-review checklist item for your juniors.",
       "pickReason": "Java was due (last one Dec 21) and you asked for more; it runs 13 min, so the Key Takeaways box at the top works as a 2-minute version.",
       "createdAt": "2026-12-29T10:20:36Z"
+    },
+    {
+      "id": "2026-12-30",
+      "date": "2026-12-30",
+      "title": "Who is LLM?",
+      "url": "https://martinfowler.com/articles/who-is-llm.html",
+      "source": "martinfowler.com (Martin Fowler)",
+      "minutes": 3,
+      "topic": "ai-teach",
+      "why": "A quick tour of the personas developers give LLMs: Böckeler's stubborn donkey, Kent Beck's genie, the slot machine, and Fowler's own Uriah Heep. Each one sums up a real model behavior (confident errors, uneven quality, eagerness to please) in a single image a non-technical audience will remember.",
+      "tryThis": "Next time you explain AI to a manager or small-business owner, pick one persona (the eager genie that won't admit what it doesn't know is a good one) and attach a single habit to it, such as \"always check its numbers like a new hire's.\" See whether that lands better than a technical explanation.",
+      "pickReason": "ai-teach was due (last one was Dec 22), and reads stay short while nothing new has been opened.",
+      "createdAt": "2026-12-30T10:21:21Z"
     }
   ],
-  "updatedAt": "2026-12-29T10:20:36Z"
+  "updatedAt": "2026-12-30T10:21:21Z"
 }
