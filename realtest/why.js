@@ -1,0 +1,7 @@
+// Why two pages lose something
+const rig = require('./rig.js'); (async () => { const r = await rig({ real: true }), p = r.page; await p.goto(r.base); await p.waitForTimeout(2500);
+  for (const u of ['https://github.blog/ai-and-ml/github-copilot/build-once-run-on-any-agent-a-practical-guide-to-agent-skills/', 'https://ascd.org/blogs/what-i-learned-from-training-50-teachers-in-ai-literacy']) {
+    const res = await r.worker.fetch(new Request('https://morning-read.brothernod.workers.dev/page?u=' + encodeURIComponent(u), { headers: { authorization: 'Bearer ' + r.net.token } })), b = Buffer.from(await res.arrayBuffer()).toString('base64');
+    const t = await p.evaluate(([b, u]) => { Extract.run({ bytes: Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer, type: 'text/html; charset=utf-8', url: u }); return globalThis.__trace; }, [b, u]); console.log(`WHY ${u.slice(8, 30)} first ${t.first} last ${t.last} there ${t.there} came ${t.came}`);
+    t.rows.forEach((x, k) => { const heading = /^h[2-6]$/.test(x.tag) && !x.at && x.i > t.first && x.i < t.last, para = x.tag === 'p' && x.n > 11 && !x.now && x.same; if (heading || para) [x, heading ? t.rows[k + 1] : null, heading ? t.rows[k + 2] : null].filter(Boolean).forEach((y, d) => console.log(`WHY ${d ? '   then' : ''} ${JSON.stringify(y)}`)); }); }
+  await r.close(); process.exit(0); })().catch(e => { console.log('WHY crashed', e.stack); process.exit(0); });
