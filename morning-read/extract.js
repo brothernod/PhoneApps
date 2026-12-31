@@ -1,8 +1,9 @@
 "use strict";
 /* Morning Read: turns a fetched web page into an article that reads well on a phone.
    Keeps the text, code, tables and every picture. Drops menus, ads and scripts.
-   A picture the text extractor throws away is put back where it was, and anything that can't be kept
-   (a video, a chart drawn by a script) leaves a note in its place, so nothing goes missing quietly. */
+   Whatever the text extractor throws away by mistake (pictures, mostly, but also code and headings) is put
+   back where it was, and anything that can't be kept (a video, a chart drawn by a script) leaves a note in
+   its place, so nothing goes missing quietly. */
 const Extract = (() => {
   const LAZY_SETS = ["data-srcset", "data-lazy-srcset"];
   const LAZY_SRCS = ["data-src", "data-lazy-src", "data-original", "data-orig-src", "data-full-src", "data-image-src", "data-hi-res-src"];
@@ -13,7 +14,13 @@ const Extract = (() => {
   const VIDEO_HOST = /(^|\.)(youtube(-nocookie)?\.com|youtu\.be|vimeo\.com|loom\.com|wistia\.(com|net)|ted\.com)$/i;
   const AD_BOX = /(^|[\s_-])(ad(?!-hoc)|ads|adslot|adunit|adsense|adsbygoogle|advert\w*|sponsored)([\s_-]|$)/i;
   const AD_HOST = /(googletagmanager|doubleclick|googlesyndication|google\.com\/recaptcha|hsforms|hubspot|mailchimp|list-manage|disqus|facebook\.com\/plugins|\/subscribe|substack\.com\/embed)/i;
-  const TEXT = "p,h1,h2,h3,h4,h5,h6,li,pre,blockquote,td,dd,dt";
+  const TEXT = "p,h1,h2,h3,h4,h5,h6,li,pre,blockquote,table,td,dd,dt";
+  // Class names of boxes that sit inside an article without being part of it.
+  const BOX = "widgets?|related|recommend\\w*|share|sharing|social|newsletter|subscribe|sign-?up|cta|promo\\w*|banner|toc|breadcrumbs?|tags?|comments?|cookie\\w*|popup|modal|sidebar|pagination|menu|teaser|cards?|sponsor\\w*";
+  const ASIDE = new RegExp(`(^|[\\s_-])(${BOX})([\\s_-]|$)`, "i");
+  const ABOUT_AUTHOR = /(^|[\s_-])(authors?|byline|bio|avatar|profile)([\s_-]|$)/i;
+  const CODE_BOX = /code|mono|terminal|console|snippet|whitespace-pre/i;
+  const WIDGET = /(^|[\s_-])widgets?([\s_-]|$)/i;
   const SHAPES = "path,rect,circle,ellipse,line,polyline,polygon";
 
   // What's left in the article after cleaning. No scripts, styles, forms or frames, and pictures carry
@@ -126,6 +133,7 @@ const Extract = (() => {
     let root = url; try { root = new URL(base?.getAttribute("href") || url, url).href; } catch (e) {}
     base?.remove();
     const abs = u => {
+      if (!u?.trim()) return "";
       if (/^data:image\//i.test(u)) return u;
       try { const x = new URL(u.trim(), root); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch (e) { return ""; }
     };
@@ -134,6 +142,7 @@ const Extract = (() => {
     doc.querySelectorAll("style").forEach(s => { for (const m of s.textContent.matchAll(/(--[\w-]+)\s*:\s*([^;}]+)/g)) if (!vars.has(m[1])) vars.set(m[1], m[2].trim()); });
 
     all("div,section,aside,ins,figure").forEach(e => { if (AD_BOX.test(`${e.getAttribute("class") || ""} ${e.id}`) && count(e.textContent) < 60) e.remove(); });
+    all("div,section,aside").forEach(e => { if (WIDGET.test(`${e.getAttribute("class") || ""} ${e.id}`) && count(e.textContent) < 150 && !e.querySelector("pre")) e.remove(); });
     all("h1 a,h2 a,h3 a,h4 a,h5 a,h6 a").forEach(a => { if (/^[\s#¶§🔗]*$/u.test(a.textContent) && !a.querySelector("img")) a.remove(); });
 
     all("a[href]").forEach(a => { const h = a.getAttribute("href"), to = /^mailto:/i.test(h) ? h : h.startsWith("#") ? url.split("#")[0] + h : abs(h); to ? a.setAttribute("href", to) : a.removeAttribute("href"); });
@@ -202,45 +211,88 @@ const Extract = (() => {
       return cap && !cap.contains(el) && [...fig.querySelectorAll("img")].pop() === el && count(cap.textContent) < 120 ? cap.textContent.trim() : "";
     };
 
-    // number everything in page order, so what gets lost can be put back in the right spot
-    const marked = all(`${TEXT},img,[data-gap]`);
-    marked.forEach((el, i) => el.setAttribute("data-mr", i));
-    const isText = el => el.matches(TEXT) && !el.hasAttribute("data-gap");
-    const zone = el => el.closest("article,main,[role=main]");
-    const lost = marked.map((el, i) => ({ i, el, ...items.get(el) })).filter(x => (x.pic || x.gap) && x.keep).map(x => {
-      let b = x.i - 1; while (b >= 0 && !isText(marked[b])) b--;
-      const near = marked[b]; // the text right before it, for a picture that closes the article
-      return { ...x, caption: x.pic ? captionOf(x.el) : "", before: b, together: !!near && (near.parentElement.contains(x.el) || (!!zone(near) && zone(near) === zone(x.el))) };
+    // code laid out in plain boxes becomes a real code block, or its lines would run together
+    const hasWords = e => [...e.childNodes].some(n => n.nodeType === 3 && count(n.data) > 2);
+    all("div,section").filter(hasWords).forEach(e => {
+      if (!/\n\s*\S/.test(e.textContent.trim()) || !CODE_BOX.test(e.getAttribute("class") || "") || e.closest("pre") || e.querySelector("pre,p,img,table")) return;
+      const pre = doc.createElement("pre"); pre.append(...e.childNodes); e.replaceWith(pre);
     });
 
-    const zones = marked.map(zone), sizes = marked.map(el => el.matches("p") && !el.hasAttribute("data-gap") && !el.closest(FURNITURE) ? count(el.textContent) : 0);
+    // number everything in page order, so what gets lost can be put back in the right spot
+    const loose = new Set(all("div,section").filter(hasWords)); // text sitting straight in a box
+    const marked = all(`${TEXT},img,[data-gap],div,section`).filter(e => !e.matches("div,section") || loose.has(e));
+    marked.forEach((el, i) => el.setAttribute("data-mr", i));
+    const isText = el => !el.matches("img,[data-gap]");
+    const zone = el => el.closest("article,main,[role=main]");
+    const what = marked.map(el => items.get(el) || null);
+    const page0 = doc.cloneNode(true), copies = [...page0.querySelectorAll("[data-mr]")], captions = marked.map((el, i) => what[i]?.pic ? captionOf(el) : "");
+    const zones = copies.map(zone), squash = t => t.replace(/\s+/g, "");
+    // is it in a side box? A box holding most of the article is just its wrapper, whatever it's called
+    const sizes = new Map(), size = n => { if (!sizes.has(n)) sizes.set(n, count(n.textContent)); return sizes.get(n); };
+    const boxed = (el, names) => {
+      const top = zone(el) || page0.body;
+      for (let n = el, k = 0; n && n !== top && k < 8; n = n.parentElement, k++) if (names.test(`${n.getAttribute("class") || ""} ${n.id}`) && size(n) < size(top) * .6) return true;
+      return false;
+    };
 
     const got = new Readability(doc, { charThreshold: 300 }).parse();
     if (!got || count(got.textContent || "") < 60) throw { code: "empty" };
     const out = new DOMParser().parseFromString(got.content, "text/html").body;
     const at = i => out.querySelector(`[data-mr="${i}"]`);
-    const words = [...out.querySelectorAll("[data-mr]")].filter(isText).map(e => +e.dataset.mr).sort((a, b) => a - b);
-    const first = words[0], last = words[words.length - 1];
-    let putBack = 0; const after = new Map();
-    lost.forEach(x => {
-      if (at(x.i) || !words.length || (x.i > last && !(x.before === last && x.together)) || (x.i < first && !(zones[x.i] && zones[x.i] === zones[first]))) return;
-      const near = words.filter(w => w < x.i).pop();
-      let spot = after.get(near) || at(near ?? first);
-      while (!after.has(near) && spot.parentElement !== out && spot.parentElement.matches("p,li,ul,ol,dl,table,thead,tbody,tr,td,th,pre,blockquote,figure,a,span,h1,h2,h3,h4,h5,h6")) spot = spot.parentElement;
-      const el = x.pic ? document.createElement("figure") : x.el;
-      if (x.pic) { const img = document.createElement("img"); img.setAttribute("data-mr", x.i); el.append(img);
-        if (x.caption && !out.textContent.includes(x.caption)) { const c = document.createElement("figcaption"); c.textContent = x.caption; el.append(c); } }
-      if (near === undefined) spot.before(el); else { spot.after(el); after.set(near, el); }
-      putBack++;
+    const here = [...out.querySelectorAll("[data-mr]")].filter(isText).map(e => +e.dataset.mr).sort((x, y) => x - y);
+    const first = here[0], last = here[here.length - 1];
+    const text = squash(out.textContent), kept = i => !!at(i) || text.includes(squash(copies[i].textContent).slice(0, 200));
+
+    // text worth putting back: in the article, not in a side box, not just a pile of links
+    const belongs = i => {
+      const el = copies[i], n = count(el.textContent); if (!isText(el) || i < first || i > last || zones[i] !== zones[first] || kept(i)) return false;
+      if (el.closest(FURNITURE) || el.matches("h1,td") || boxed(el, ASIDE) || boxed(el, ABOUT_AUTHOR) || n < (el.matches("pre,h2,h3,h4,h5,h6") ? 1 : 4)) return false;
+      const linked = [...el.querySelectorAll("a")].reduce((sum, a) => sum + count(a.textContent), 0); if (linked > n * .6 && !el.matches("h2,h3,h4,h5,h6")) return false;
+      if (el.querySelector("[data-mr]") && [...el.querySelectorAll("[data-mr]")].some(c => isText(c) && kept(+c.dataset.mr))) return false; // part of it is here already
+      if (!el.matches("h2,h3,h4,h5,h6")) return true;
+      let j = i + 1; while (j < copies.length && !isText(copies[j])) j++; // a heading only if what it introduces is here
+      return j <= last && !copies[j].matches("h2,h3,h4,h5,h6") && (kept(j) || belongs(j));
+    };
+    const present = here.map(i => ({ i, el: at(i) })); let putBack = 0;
+    const nearest = i => { let k = present.length - 1; while (k >= 0 && present[k].i > i) k--; return k; };
+    const container = el => { while (el.parentElement !== out && el.parentElement.matches("p,li,ul,ol,dl,table,thead,tbody,tr,td,th,pre,blockquote,figure,a,span,h1,h2,h3,h4,h5,h6")) el = el.parentElement; return el; };
+    const insert = (i, el, sameList) => {
+      const k = nearest(i), near = present[k];
+      if (!near) container(at(first)).before(el); else (near.back || sameList && near.el.matches("li") ? near.el : container(near.el)).after(el);
+      present.splice(k + 1, 0, { i, el, back: true }); putBack++;
+    };
+    copies.forEach((src, i) => {
+      const x = what[i]; if (at(i) || !here.length) return;
+      if (!x) {
+        if (!belongs(i)) return;
+        let el = document.importNode(src, true);
+        if (loose.has(marked[i])) { const p = document.createElement("p"); p.append(...el.childNodes); p.setAttribute("data-mr", i); el = p; }
+        return insert(i, el, src.matches("li") && src.parentElement === copies[present[nearest(i)]?.i]?.parentElement);
+      }
+      if (!x.keep || boxed(src, ABOUT_AUTHOR)) return;
+      if (i > last) { // a picture that closes the article: only if it comes right after the last text, in the same place
+        let b = i - 1; while (b >= 0 && !isText(copies[b])) b--;
+        if (b !== last || !(copies[b].parentElement.contains(src) || (zones[b] && zones[b] === zones[i]))) return;
+      } else if (i < first && !(zones[i] && zones[i] === zones[first])) return;
+      let el = document.importNode(src, true);
+      if (x.pic) {
+        const fig = document.createElement("figure"); fig.append(el); el = fig;
+        if (captions[i] && !out.textContent.includes(captions[i])) { const c = document.createElement("figcaption"); c.textContent = captions[i]; fig.append(c); }
+      }
+      insert(i, el);
     });
 
     // did the text come through too? Compare with the paragraphs around it on the real page
-    let there = 0, kept = 0;
-    sizes.forEach((n, i) => { if (n < 12 || zones[i] !== zones[first]) return; there += n; if (at(i)) kept += n; });
+    let there = 0, came = 0; const now = squash(out.textContent);
+    if (zones[first]) copies.forEach((el, i) => {
+      if (zones[i] !== zones[first] || !el.matches("p") || el.closest(FURNITURE) || boxed(el, ASIDE)) return;
+      const n = count(el.textContent); if (n < 12) return;
+      there += n; if (now.includes(squash(el.textContent).slice(0, 200))) came += n;
+    });
 
     const pics = [], known = new Map();
     out.querySelectorAll("img").forEach(img => {
-      const pic = items.get(marked[img.dataset.mr])?.pic; if (!pic) return img.remove();
+      const pic = what[img.dataset.mr]?.pic; if (!pic || boxed(copies[img.dataset.mr], ABOUT_AUTHOR)) return img.remove();
       const key = pic.svg || pic.urls[0]; if (!known.has(key)) known.set(key, pics.push(pic) - 1);
       const n = document.createElement("img"); n.setAttribute("data-pic", known.get(key)); n.setAttribute("alt", pic.alt); img.replaceWith(n);
     });
@@ -252,7 +304,7 @@ const Extract = (() => {
       let name = hash; try { name = decodeURIComponent(hash); } catch (e) {}
       a.setAttribute("data-jump", name); a.removeAttribute("href");
     });
-    return { html: clean(out.innerHTML), pics, gaps: out.querySelectorAll("[data-gap]").length, putBack, words: count(out.textContent), share: there ? kept / there : 1 };
+    return { html: clean(out.innerHTML), pics, gaps: out.querySelectorAll("[data-gap]").length, putBack, words: count(out.textContent), share: there ? came / there : 1 };
   }
   return { run, clean, fromSet };
 })();
