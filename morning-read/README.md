@@ -18,7 +18,7 @@ One article each weekday morning instead of doomscrolling. A scheduled Claude ta
 
 **Queue → Save for offline** puts the whole backlog on the phone. New picks save themselves when the app is opened. Articles open inside the app, without ads or menus.
 
-- `worker/` is a small Cloudflare Worker that fetches a page or picture for the phone, because a web app can't read other sites itself. It stores nothing. It only answers to someone who can push to this repo: the app sends the GitHub token it already has, and the Worker asks GitHub about it. It deploys from the Actions tab or when `worker/` changes on `main`, with the Cloudflare secrets the Black Friday worker uses.
+- `worker/` is a small Cloudflare Worker that fetches a page or picture for the phone, because a web app can't read other sites itself. It stores nothing. It only answers to this repo's owner: the app sends the GitHub token it already has, and the Worker asks GitHub whose it is. It deploys from the Actions tab or when `worker/` changes on `main`, with the Cloudflare secrets the Black Friday worker uses.
 - `extract.js` turns the page into an article on the phone: text, code, tables and every picture. It uses Mozilla's [Readability](https://github.com/mozilla/readability) (what Firefox's Reader View runs on), then puts back pictures Readability drops. Diagrams drawn as SVG in the page are kept as pictures. A video, or a chart that a script draws, can't be saved, so it leaves a note with a link.
 - `reader.js` keeps the copies in this phone's own storage (IndexedDB `mr_reader`) and shows them. Article text never goes into this repo.
 - Every picture is opened once while saving. Anything that didn't make it is listed in the Queue, so you find out before the flight.

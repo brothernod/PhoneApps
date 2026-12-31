@@ -6,9 +6,10 @@
 //   GET /pic?u=<address>    one of its pictures
 //
 // Only the repo's owner can use it. The app sends the GitHub token it already has, and GitHub is asked
-// whether that token can push to PhoneApps. The token goes to GitHub and nowhere else, and isn't stored.
+// whose it is. The token goes to GitHub and nowhere else, and isn't stored.
 
-const REPO = "https://api.github.com/repos/brothernod/PhoneApps";
+const OWNER = "brothernod";
+const GITHUB = "https://api.github.com";
 const APP = "https://brothernod.github.io";
 const AGENT = "Mozilla/5.0 (compatible; MorningRead/1.0; personal offline reader)";
 const KINDS = {
@@ -32,8 +33,13 @@ async function isOwner(auth) {
   if (!/^Bearer \S{20,}$/.test(auth || "")) return false;
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(auth))).join();
   if (trusted.get(hash) > Date.now()) return true;
-  const r = await fetch(REPO, { headers: { authorization: auth, accept: "application/vnd.github+json", "user-agent": "morning-read" } });
-  if (!r.ok || (await r.json()).permissions?.push !== true) return false;
+  const ask = async path => {
+    const r = await fetch(GITHUB + path, { headers: { authorization: auth, accept: "application/vnd.github+json", "user-agent": "morning-read" }, signal: AbortSignal.timeout(10_000) });
+    if (r.status >= 500 || r.status === 429) throw new Error("GitHub is having trouble");
+    return r.ok ? r.json() : {};
+  };
+  // the owner's own token, or one that can push to the repo
+  if ((await ask("/user")).login !== OWNER && (await ask(`/repos/${OWNER}/PhoneApps`)).permissions?.push !== true) return false;
   trusted.set(hash, Date.now() + 10 * 60_000);
   return true;
 }
