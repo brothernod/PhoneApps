@@ -410,7 +410,8 @@
       "why": "A fast, hands-on first look at the Opus and Sonnet 5.6 models you'll be using in Claude Code, from someone who actually tests them. It also covers the new restriction on using future Opus models for pretraining research and the community pushback, a useful case study in vendor policy risk when you advise others on which AI tools to depend on.",
       "tryThis": "Take one real task you did with Claude Code last week (a batch-job fix or a homelab script), rerun it on Opus 5.6 at two effort levels, and note the differences in quality and speed. That gives you your own small eval instead of relying on launch-day impressions.",
       "pickReason": "Kept short (~5 min) per the length feedback; trusted primary source, and today's Java candidates were either videos or 20+ minute reads.",
-      "createdAt": "2026-12-28T10:23:17Z"
+      "createdAt": "2026-12-28T10:23:17Z",
+      "somedayAt": "2026-12-31T10:26:22Z"
     },
     {
       "id": "2026-12-29",
@@ -437,7 +438,20 @@
       "tryThis": "Next time you explain AI to a manager or small-business owner, pick one persona (the eager genie that won't admit what it doesn't know is a good one) and attach a single habit to it, such as \"always check its numbers like a new hire's.\" See whether that lands better than a technical explanation.",
       "pickReason": "ai-teach was due (last one was Dec 22), and reads stay short while nothing new has been opened.",
       "createdAt": "2026-12-30T10:21:21Z"
+    },
+    {
+      "id": "2026-12-31",
+      "date": "2026-12-31",
+      "title": "The Hidden Tax of Messy Code: More Tokens, More Backtracking, Same Result",
+      "url": "https://www.engineerscodex.com/messy-code-hidden-tax-coding-agents",
+      "source": "Engineer's Codex",
+      "minutes": 6,
+      "topic": "ai-eng",
+      "why": "A controlled study ran Claude Code on pairs of identical apps, one messy and one clean: agents passed the same tests either way, but burned more tokens and kept re-opening files they'd already edited on the messy side. It gives you a concrete, numbers-backed argument that code quality now matters for agent cost and speed, not just for humans — with honest caveats about the study's limits.",
+      "tryThis": "Pick one gnarly batch module and one clean one at work, give Claude Code the same small change in each, and compare tokens and how often it re-reads files. Use the result as a teaching moment with your junior devs on why naming and small functions pay off twice now.",
+      "pickReason": "Short (~6 min) practical AI-eng piece tied to work and mentoring, per tuning.",
+      "createdAt": "2026-12-31T10:26:22Z"
     }
   ],
-  "updatedAt": "2026-12-30T10:21:21Z"
+  "updatedAt": "2026-12-31T10:26:22Z"
 }
