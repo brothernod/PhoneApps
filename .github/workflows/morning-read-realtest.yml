@@ -28,11 +28,6 @@ jobs:
           npm init -y >/dev/null && npm i playwright@1 >/dev/null 2>&1
           npx playwright install --with-deps ${{ matrix.browser }} >/dev/null 2>&1
           npx playwright --version
-      - name: Stand-in pages
+      - name: Live
         working-directory: realtest
-        run: |
-          timeout 60 node chart.js 2>&1 || true
-          for t in run1 run2 edge run3; do timeout 300 node $t.js 2>&1 | cut -c1-260 | sed "s/^/$t /" || true; done
-      - name: Real articles
-        working-directory: realtest
-        run: timeout 900 node real.js 2>&1 | cut -c1-400 || true
+        run: timeout 200 node live.js 2>&1 | cut -c1-600 || true
