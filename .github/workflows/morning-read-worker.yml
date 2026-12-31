@@ -30,8 +30,12 @@ jobs:
         run: npx --yes wrangler@4.166.0 deploy
       - name: Check it answers, and only to its owner
         run: |
-          sleep 10
           URL=https://morning-read.brothernod.workers.dev
-          test "$(curl -s -o /dev/null -w '%{http_code}' $URL/)" = 404
-          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/page?u=https://martinfowler.com/")" = 401
-          echo "Live at $URL"
+          code() { curl -s -m 20 -o /dev/null -w '%{http_code}' "$1" || true; }
+          for i in $(seq 1 12); do   # a new address can take a minute or two to work everywhere
+            HOME_CODE=$(code "$URL/"); NO_TOKEN=$(code "$URL/page?u=https://martinfowler.com/")
+            echo "try $i: front page $HOME_CODE (want 404), no token $NO_TOKEN (want 401)"
+            if [ "$HOME_CODE" = 404 ] && [ "$NO_TOKEN" = 401 ]; then echo "Live at $URL"; exit 0; fi
+            sleep 10
+          done
+          exit 1
