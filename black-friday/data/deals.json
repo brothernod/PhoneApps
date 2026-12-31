@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-30T09:20:00Z",
+  "checked": "2026-12-31T09:11:50Z",
   "items": {
     "heater": {
       "best": {
@@ -7,20 +7,20 @@
         "store": "P.C. Richard & Son",
         "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
         "optionId": "heater-hp10",
-        "note": "HP10 clearance $429.97 (was $579.99), in stock, limited quantities. Target page copy (date unknown) shows HP10 $399.99 online, so check Target first. HP1 $449 at Abt, $659.99 at Best Buy and P.C. Richard"
+        "note": "HP10 clearance $429.97 (was $579.99), in stock, limited quantities. Target page copy (date unknown) shows HP10 $399.99 online, so check Target first; Best Buy/Walmart/Dyson out of stock. HP1 $449 at Abt but sold out; Dyson and P.C. Richard HP1 $659.99"
       },
       "options": {
         "heater-hp1": {
           "price": 449.0,
           "store": "Abt",
           "url": "https://www.abt.com/Dyson-Air-Purifier-Hot-Cool-HP1-51931101/p/224612.html",
-          "seen": "2026-12-30"
+          "seen": "2026-12-31"
         },
         "heater-hp10": {
           "price": 429.97,
           "store": "P.C. Richard & Son",
           "url": "https://www.pcrichard.com/dyson/on-sale-home-air-purifiers/",
-          "seen": "2026-12-30"
+          "seen": "2026-12-31"
         }
       }
     },
@@ -28,16 +28,16 @@
       "best": {
         "price": 799.99,
         "store": "Best Buy",
-        "url": "https://www.bestbuy.com/product/bambu-lab-x2d-ams-combo-3d-printer-gray/CZSQ27566S/sku/6675713",
+        "url": "https://www.bestbuy.com/product/bambu-lab-x2d-ams-combo-3d-printer-gray/CZSQ27566S",
         "optionId": "printer-x2d",
-        "note": "Best Buy Year-End Deal $799.99 (reg $899.99), no end date shown. Bambu US store was $799 yesterday in its Christmas & New Year sale (ends Jan 5, backordered); store page didn't load today"
+        "note": "Best Buy Year-End Deal $799.99 (reg $899.99), no end date shown. Bambu US store was $799 in its Christmas & New Year sale (ends Jan 5) earlier this week; store page didn't load today"
       },
       "options": {
         "printer-x2d": {
           "price": 799.99,
           "store": "Best Buy",
-          "url": "https://www.bestbuy.com/product/bambu-lab-x2d-ams-combo-3d-printer-gray/CZSQ27566S/sku/6675713",
-          "seen": "2026-12-30"
+          "url": "https://www.bestbuy.com/product/bambu-lab-x2d-ams-combo-3d-printer-gray/CZSQ27566S",
+          "seen": "2026-12-31"
         }
       }
     },
@@ -64,14 +64,14 @@
         "store": "Newegg",
         "url": "https://www.newegg.com/p/2FT-0008-004B9",
         "optionId": "ups-cp1500",
-        "note": "Sold and shipped by Newegg $359.95 plus $15 promo gift card (limited offer; not returnable). Same $359.95 at B&H (in stock) and CDW (list $399.95)"
+        "note": "Sold and shipped by Newegg $359.95 plus $15 promo gift card (limited offer). Same $359.95 at B&H (in stock) and CDW (list $399.95)"
       },
       "options": {
         "ups-cp1500": {
           "price": 359.95,
           "store": "Newegg",
           "url": "https://www.newegg.com/p/2FT-0008-004B9",
-          "seen": "2026-12-30"
+          "seen": "2026-12-31"
         }
       }
     },
@@ -88,7 +88,7 @@
           "price": 999.0,
           "store": "Article",
           "url": "https://havenly.com/products/groups/article-cooperbed-9341",
-          "seen": "2026-12-30"
+          "seen": "2026-12-31"
         }
       }
     }
