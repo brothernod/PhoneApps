@@ -1,0 +1,37 @@
+name: Morning Read reader check (temporary)
+on:
+  push:
+    branches: [morning-read-realtest]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { browser: [webkit, chromium] }
+    env:
+      BROWSER: ${{ matrix.browser }}
+      ROOT: ${{ github.workspace }}
+      DATA: ${{ github.workspace }}/data/morning-read
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/checkout@v4
+        with: { ref: morning-read-data, path: data }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Browser
+        working-directory: realtest
+        run: |
+          npm init -y >/dev/null && npm i playwright@1 >/dev/null 2>&1
+          npx playwright install --with-deps ${{ matrix.browser }} >/dev/null 2>&1
+          npx playwright --version
+      - name: Stand-in pages
+        working-directory: realtest
+        run: |
+          for t in run1 run2 edge run3; do timeout 300 node $t.js 2>&1 | cut -c1-260 | sed "s/^/$t /" || true; done
+      - name: Real articles
+        working-directory: realtest
+        run: timeout 900 node real.js 2>&1 | cut -c1-400 || true

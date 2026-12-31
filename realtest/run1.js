@@ -1,0 +1,34 @@
+const rig = require('./rig.js'); let bad = 0; const ok = (c, m, x = '') => { console.log(c ? '  ok ' : 'FAIL ', m, x); if (!c) bad++; };
+(async () => {
+  const r = await rig({ scale: 2 }), p = r.page; await p.goto(r.base); await p.waitForSelector('.card h2');
+  await p.waitForTimeout(2500); console.log('\n— opening the app saves the unread picks by itself'); const n0 = await p.evaluate(() => Object.keys(Saved.info).length); ok(n0 === 3, 'saved on open:', n0);
+  await p.click('nav button[data-tab=queue]'); console.log('\n— save the backlog'); console.log('  before:', (await p.textContent('.sect + .card')).trim().slice(0, 90));
+  await p.click('[data-act=saveall]'); await p.waitForFunction(() => !job && Object.keys(Saved.info).length > 20, null, { timeout: 120000 }); await p.waitForTimeout(200);
+  console.log('  after:', (await p.textContent('.sect + .card')).replace(/\s+/g, ' ').trim());
+  const info = await p.evaluate(() => Object.fromEntries(Object.entries(Saved.info).map(([k, v]) => [k, { pics: v.pics.filter(x => !x?.blank).length, missing: v.missing, gaps: v.gaps, back: v.putBack, words: v.words, short: v.short }])));
+  const list = JSON.parse(r.repo['articles.json'].text).articles; for (const a of list) if (info[a.id]) console.log('  ', a.id, a.source.slice(0, 26).padEnd(26), JSON.stringify(info[a.id]));
+  const want = { '2026-12-18': 16, '2026-11-24': 6, '2026-12-10': 4, '2026-12-29': 1, '2026-11-17': 1, '2026-12-25': 2, '2026-12-22': 1, '2026-11-26': 5, '2026-12-24': 1, '2026-12-31': 1, '2026-12-21': 1, '2026-11-30': 1 };
+  for (const [id, n] of Object.entries(want)) ok(info[id]?.pics === n && !info[id].missing, `${id} kept ${info[id]?.pics} of ${n} pictures`);
+  ok(info['2026-12-22']?.gaps === 1, 'the video leaves a note'); ok(info['2026-11-30']?.gaps === 3, 'the Mermaid diagram, video and canvas each leave a note', info['2026-11-30']?.gaps);
+  ok(info['2026-12-08']?.missing === 1, 'a picture the site refuses is counted as missing'); ok(!info['2026-12-14'], 'a site that refuses is not marked as saved');
+  await p.screenshot({ path: __dirname + '/queue.png' });
+
+  console.log('\n— now with no network at all, from a cold start'); await r.offline(true); r.net.asked.length = 0; await p.reload(); await p.waitForSelector('nav'); await p.click('nav button[data-tab=queue]');
+  console.log('  banner:', (await p.textContent('#banner')).trim()); ok(/Training 50 Teachers in AI Literacy: The site wouldn't share it/.test(await p.textContent('#view')) && /rewrite Hex: 1 of 1 picture missing/.test(await p.textContent('#view')), 'after a restart it still lists what did not make it');
+  const readBody = async id => { await p.evaluate(i => readHere(i), id); await p.waitForFunction(() => Reader.isOpen()); await p.waitForTimeout(400);
+    return p.evaluate(async () => { const im = [...document.querySelectorAll('#rbody img')]; await Promise.all(im.map(i => i.complete ? 0 : new Promise(r => i.onload = i.onerror = r)));
+      return { pics: im.map(i => i.naturalWidth), alts: im.map(i => i.alt), dark: im.map(i => i.classList.contains('dark')), text: document.querySelector('#rbody').innerText, html: document.querySelector('#rbody').innerHTML, gaps: [...document.querySelectorAll('[data-gap]')].map(g => g.innerText), tables: document.querySelectorAll('#rbody table').length, pre: document.querySelectorAll('#rbody pre').length, order: [...document.querySelectorAll('#rbody figcaption')].map(f => f.innerText.split('.')[0]) }; }); };
+  const shut = async () => { await p.click('[data-act=closereader]'); await p.waitForFunction(() => !Reader.isOpen()); };
+  const junk = /ADVERT|MENU|SIDEBAR|RELATED|FOOTER|SCRIPT RAN|newsletter/;
+  let b = await readBody('2026-12-18'); ok(b.pics.length === 16 && b.pics.every(w => w > 600), 'Rust article: every diagram shows, full size', b.pics.join()); ok(b.order.join() === Array.from({ length: 16 }, (_, i) => 'Figure ' + (i + 1)).join(), 'in the right order, captions attached'); ok(!junk.test(b.text), 'no ads, menus or related posts'); ok(b.pre === 1, 'code block kept');
+  await p.evaluate(() => { const f = document.querySelector('#rbody figure'); document.querySelector('#rscroll').scrollTop = f.offsetTop - 260; }); await p.waitForTimeout(300); await p.screenshot({ path: __dirname + '/diagram.png' });
+  await p.tap('#rbody figure img'); await p.waitForTimeout(150); ok(await p.evaluate(() => Zoom.isOpen()), 'tapping a diagram opens it full screen'); await p.waitForTimeout(400); await p.tap('#zimg'); await p.waitForTimeout(80); await p.tap('#zimg'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => document.querySelector('#zimg').offsetWidth > innerWidth * 2.5), 'double-tap zooms in', await p.evaluate(() => document.querySelector('#zimg').offsetWidth + 'px wide')); await p.screenshot({ path: __dirname + '/zoom.png' }); await p.click('#zclose'); await shut();
+  b = await readBody('2026-12-29'); ok(b.tables === 1 && b.pre === 1 && b.pics[0] > 600, 'InfoQ: diagram, table and code kept'); ok(!junk.test(b.text), 'no ads'); await shut();
+  b = await readBody('2026-12-24'); ok(b.dark[0] === true, 'light-on-clear diagram gets a dark plate'); await shut();
+  b = await readBody('2026-12-31'); ok(b.pics[0] === 640 && b.alts[0] === 'Same success, different effort', 'drawing made of SVG kept as a picture'); await p.evaluate(() => document.querySelector('#rbody img').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); await p.screenshot({ path: __dirname + '/svg.png' }); await shut();
+  b = await readBody('2026-12-08'); ok(b.gaps.some(g => /Picture not saved: Before and after/.test(g)), 'missing picture is marked in place:', b.gaps[0]); await shut();
+  b = await readBody('2026-11-30'); console.log('  notes:', b.gaps); await shut();
+  ok(r.net.asked.length === 0, 'nothing was asked of the network'); ok(r.errors.length === 0, 'no errors in the page', r.errors.join(' | '));
+  await r.close(); console.log(bad ? `\n${bad} FAILED` : '\nall good'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
