@@ -272,7 +272,7 @@ const Extract = (() => {
     const sizes = new Map(), size = n => { if (!sizes.has(n)) sizes.set(n, count(n.textContent)); return sizes.get(n); };
     const boxed = (el, names) => {
       const top = zone(el) || page0.body;
-      for (let n = el, k = 0; n && n !== top && k < 8; n = n.parentElement, k++) if (names.test(`${n.getAttribute("class") || ""} ${n.id}`) && size(n) < size(top) * .6) return true;
+      for (let n = el, k = 0; n && n !== top && k < 8; n = n.parentElement, k++) if (names.test(`${n.getAttribute("class") || ""} ${/^h\d$/.test(n.localName) ? "" : n.id}`) && size(n) < size(top) * .6) return true;
       return false;
     };
 
@@ -346,7 +346,7 @@ const Extract = (() => {
       let name = hash; try { name = decodeURIComponent(hash); } catch (e) {}
       a.setAttribute("data-jump", name); a.removeAttribute("href");
     });
-    return { html: clean(out.innerHTML), pics, gaps: out.querySelectorAll("[data-gap]").length, putBack, words: count(out.textContent), share: there ? came / there : 1 };
+    return { html: clean(out.innerHTML), pics, gaps: out.querySelectorAll("[data-gap]").length, putBack, words: count(out.textContent), share: there > 150 ? came / there : 1 };
   }
   return { run, clean, fromSet };
 })();
