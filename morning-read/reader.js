@@ -57,9 +57,9 @@ const Saved = (() => {
     return light > 15 && light > dark * 3;
   }
   // Opens each picture the way the reader will, so one that won't show counts as missing now, not on the plane.
-  const look = blob => new Promise((ok, no) => {
+  const look = (blob, plain) => new Promise((ok, no) => {
     const src = URL.createObjectURL(blob), img = new Image();
-    img.onload = () => { let dark = false; try { dark = lightOnClear(img); } catch (e) {} URL.revokeObjectURL(src); ok({ w: img.naturalWidth, h: img.naturalHeight, dark }); };
+    img.onload = () => { let dark = false; if (!plain) try { dark = lightOnClear(img); } catch (e) {} URL.revokeObjectURL(src); ok({ w: img.naturalWidth, h: img.naturalHeight, dark }); };
     img.onerror = () => { URL.revokeObjectURL(src); no({ code: "picture" }); };
     img.src = src;
   });
@@ -74,7 +74,7 @@ const Saved = (() => {
   }
   async function picture(p, token) {
     if (p.html) p = { svg: drawn(p.html) };
-    if (p.svg) { const b = new Blob([p.svg], { type: "image/svg+xml" }); return { blob: b, ...(await look(b)) }; }
+    if (p.svg) { const b = new Blob([p.svg], { type: "image/svg+xml" }); return { blob: b, ...(await look(b, p.svg.includes("<foreignObject"))) }; } // Safari won't let a page inspect those
     let why;
     for (const u of p.urls) for (let attempt = 0; attempt < 2; attempt++) {
       try { const b = u.startsWith("data:") ? fromData(u) : await (await get("pic", u, token)).blob(); return { blob: b, ...(await look(b)) }; }
