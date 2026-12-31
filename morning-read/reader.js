@@ -63,7 +63,17 @@ const Saved = (() => {
     img.onerror = () => { URL.revokeObjectURL(src); no({ code: "picture" }); };
     img.src = src;
   });
+  // A chart made of plain boxes: laid out at phone width in its own little world, then kept as a picture.
+  function drawn(html) {
+    const css = "*{box-sizing:border-box}p,ul,ol,figure{margin:0 0 8px}h1,h2,h3,h4,h5,h6{margin:0 0 10px;font-size:18px;line-height:1.3}table{width:100%;border-collapse:collapse}td,th{padding:4px;text-align:left}";
+    const sheet = "width:420px;padding:16px;font:15px/1.4 -apple-system,system-ui,sans-serif;color:#111;background:#fff", host = document.createElement("div");
+    host.style.cssText = "position:absolute;left:-9999px;top:0;width:420px;visibility:hidden"; document.body.append(host);
+    const room = host.attachShadow({ mode: "open" }); room.innerHTML = `<style>${css}</style><div style="${sheet}">${html}</div>`;
+    const box = room.lastChild, h = Math.max(40, Math.ceil(box.getBoundingClientRect().height)), xml = new XMLSerializer().serializeToString(box); host.remove();
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="${h * 2}" viewBox="0 0 420 ${h}"><foreignObject width="420" height="${h}"><style xmlns="http://www.w3.org/1999/xhtml">${css}</style>${xml}</foreignObject></svg>`;
+  }
   async function picture(p, token) {
+    if (p.html) p = { svg: drawn(p.html) };
     if (p.svg) { const b = new Blob([p.svg], { type: "image/svg+xml" }); return { blob: b, ...(await look(b)) }; }
     let why;
     for (const u of p.urls) for (let attempt = 0; attempt < 2; attempt++) {
@@ -87,8 +97,8 @@ const Saved = (() => {
       } catch (e) { if (["token", "offline"].includes(e.code)) throw e; pics[n] = null; }
     });
     const rec = {
-      id: a.id, url, html: art.html, words: art.words, gaps: art.gaps, putBack: art.putBack, pics, links: art.pics.map(p => p.svg ? "" : p.urls[0].slice(0, 2000)),
-      missing: pics.filter(p => !p).length, short: art.share < .75 || art.words < (a.minutes || 0) * 230 * .3, bytes, at: new Date().toISOString(),
+      id: a.id, url, html: art.html, words: art.words, gaps: art.gaps, putBack: art.putBack, pics, links: art.pics.map(p => !p.urls ? "" : p.urls[0].slice(0, 2000)),
+      missing: pics.filter(p => !p).length, short: art.share < .75 || art.words < (a.minutes || 0) * 230 * .5, bytes, at: new Date().toISOString(),
     };
     await tx("readwrite", (as, ps) => { ps.delete(ownPics(a.id)); files.forEach(([k, v]) => ps.put(v, k)); as.put(rec); });
     navigator.storage?.persist?.().catch(() => {});
