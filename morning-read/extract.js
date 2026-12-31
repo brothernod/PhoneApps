@@ -126,6 +126,39 @@ const Extract = (() => {
     return new XMLSerializer().serializeToString(c);
   }
 
+  // ---------- charts made of plain boxes ----------
+  // Some sites draw a bar chart with empty boxes and inline widths. Their text alone would say little, so the
+  // whole thing is kept as a picture (reader.js lays it out). Only harmless layout and colour rules survive.
+  const LAYOUT = /^(display|flex(-\w+)?|grid(-[\w-]+)?|gap|(row|column)-gap|align-(items|self|content)|justify-(content|items|self)|(min-|max-)?(width|height)|margin(-\w+)?|padding(-\w+)?|background(-color)?|color|border(-[\w-]+)?|border-radius|font-(size|weight|style)|text-(align|transform)|line-height|letter-spacing|white-space|opacity|overflow(-[xy])?)$/i;
+  const isBar = e => !e.childElementCount && !e.textContent.trim() && /(^|;)\s*(width\s*:\s*[\d.]+%|height\s*:\s*[\d.]+%)/.test(e.getAttribute("style") || "");
+  function charts(all, zone) {
+    const found = new Set();
+    all("div[style],span[style],i[style]").filter(isBar).forEach(bar => {
+      let best = null;
+      for (let n = bar.parentElement; n && n !== zone(bar) && n.localName !== "body" && count(n.textContent) <= 220; n = n.parentElement)
+        if (![...n.querySelectorAll("p,li")].some(p => count(p.textContent) > 45) && !n.querySelector("img,pre,iframe,video") && [...n.querySelectorAll("*")].filter(isBar).length > 1 && count(n.textContent) > 2) best = n;
+      if (best) found.add(best);
+    });
+    return [...found].filter(c => ![...found].some(o => o !== c && o.contains(c)));
+  }
+  function boxes(el, vars) {
+    const c = el.cloneNode(true); c.querySelectorAll("script,style,svg,button").forEach(e => e.remove());
+    [c, ...c.querySelectorAll("*")].forEach(e => {
+      const bar = isBar(e), rules = [];
+      (e.getAttribute("style") || "").split(";").forEach(r => {
+        const [, name, raw] = /^\s*([\w-]+)\s*:\s*(.+?)\s*(?:!important)?\s*$/.exec(r) || []; if (!name || !LAYOUT.test(name) || /url|expression|[<>\\]/i.test(raw)) return;
+        const lost = name === "color" ? "#111" : /^background/.test(name) ? (bar ? "#334155" : "transparent") : /^border/.test(name) ? "#bbb" : "";
+        const value = raw.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*((?:[^()]|\([^()]*\))*))?\)/g, (m, v, other) => vars.get(v) || other || lost);
+        if (value.trim() && !/var\(/.test(value)) rules.push(`${name}:${value}`);
+      });
+      if (bar && !rules.some(r => /^background/.test(r))) rules.push("background:#334155");
+      if (bar && !rules.some(r => /^(min-)?height/.test(r))) rules.push("height:14px");
+      [...e.attributes].forEach(a => { if (!/^(col|row)span$/.test(a.name)) e.removeAttribute(a.name); });
+      if (rules.length) e.setAttribute("style", rules.join(";"));
+    });
+    return DOMPurify.sanitize(c.outerHTML, { ALLOWED_TAGS: CLEAN.ALLOWED_TAGS.filter(t => !/^(img|a)$/.test(t)), ALLOWED_ATTR: ["style", "colspan", "rowspan"], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false });
+  }
+
   // ---------- the whole page ----------
   function run({ bytes, type, url }) {
     const doc = new DOMParser().parseFromString(decode(bytes, type), "text/html");
@@ -158,6 +191,13 @@ const Extract = (() => {
     });
 
     const items = new Map(), borrowing = []; // element -> { pic } or { gap }
+    const zone = el => el.closest("article,main,[role=main]");
+    charts(all, zone).forEach(el => {
+      const img = doc.createElement("img"), alt = `Chart: ${el.textContent.trim().replace(/\s+/g, " ").slice(0, 300)}`;
+      img.setAttribute("src", "https://drawing.invalid/"); img.setAttribute("alt", alt);
+      const keep = !el.closest(FURNITURE), html = boxes(el, vars);
+      el.replaceWith(img); items.set(img, { pic: { html, alt }, keep });
+    });
     all("svg").forEach(svg => {
       if (svg.parentElement.closest("svg")) return;
       if (!isDrawing(svg)) return svg.remove();
@@ -200,6 +240,8 @@ const Extract = (() => {
         return note(el, "video", src);
       }
       if (el.matches("canvas")) return note(el, "drawing");
+      const inner = el.getAttribute("srcdoc") || ""; // a frame that carries its page inside, like an embedded document
+      if (!src && inner.length > 40) return note(el, "interactive", abs((/src=["']?(https?:[^"'\s>]+)/i.exec(inner) || [])[1] || ""));
       if (!src || AD_HOST.test(src) || px(el.getAttribute("width")) === 1 || el.getAttribute("height") === "0") return el.remove();
       note(el, VIDEO_HOST.test(host) ? "video" : "interactive", src);
     });
@@ -223,7 +265,6 @@ const Extract = (() => {
     const marked = all(`${TEXT},img,[data-gap],div,section`).filter(e => !e.matches("div,section") || loose.has(e));
     marked.forEach((el, i) => el.setAttribute("data-mr", i));
     const isText = el => !el.matches("img,[data-gap]");
-    const zone = el => el.closest("article,main,[role=main]");
     const what = marked.map(el => items.get(el) || null);
     const page0 = doc.cloneNode(true), copies = [...page0.querySelectorAll("[data-mr]")], captions = marked.map((el, i) => what[i]?.pic ? captionOf(el) : "");
     const zones = copies.map(zone), squash = t => t.replace(/\s+/g, "");
@@ -241,7 +282,8 @@ const Extract = (() => {
     const at = i => out.querySelector(`[data-mr="${i}"]`);
     const here = [...out.querySelectorAll("[data-mr]")].filter(isText).map(e => +e.dataset.mr).sort((x, y) => x - y);
     const first = here[0], last = here[here.length - 1];
-    const text = squash(out.textContent), kept = i => !!at(i) || text.includes(squash(copies[i].textContent).slice(0, 200));
+    const quiet = out.ownerDocument; // pictures in this copy don't start loading
+    let text = squash(out.textContent); const kept = i => !!at(i) || text.includes(squash(copies[i].textContent).slice(0, 200));
 
     // text worth putting back: in the article, not in a side box, not just a pile of links
     const belongs = i => {
@@ -251,7 +293,7 @@ const Extract = (() => {
       if (el.querySelector("[data-mr]") && [...el.querySelectorAll("[data-mr]")].some(c => isText(c) && kept(+c.dataset.mr))) return false; // part of it is here already
       if (!el.matches("h2,h3,h4,h5,h6")) return true;
       let j = i + 1; while (j < copies.length && !isText(copies[j])) j++; // a heading only if what it introduces is here
-      return j <= last && !copies[j].matches("h2,h3,h4,h5,h6") && (kept(j) || belongs(j));
+      return j <= last && (kept(j) || belongs(j));
     };
     const present = here.map(i => ({ i, el: at(i) })); let putBack = 0;
     const nearest = i => { let k = present.length - 1; while (k >= 0 && present[k].i > i) k--; return k; };
@@ -259,14 +301,14 @@ const Extract = (() => {
     const insert = (i, el, sameList) => {
       const k = nearest(i), near = present[k];
       if (!near) container(at(first)).before(el); else (near.back || sameList && near.el.matches("li") ? near.el : container(near.el)).after(el);
-      present.splice(k + 1, 0, { i, el, back: true }); putBack++;
+      present.splice(k + 1, 0, { i, el, back: true }); text = squash(out.textContent); putBack++;
     };
     copies.forEach((src, i) => {
       const x = what[i]; if (at(i) || !here.length) return;
       if (!x) {
         if (!belongs(i)) return;
-        let el = document.importNode(src, true);
-        if (loose.has(marked[i])) { const p = document.createElement("p"); p.append(...el.childNodes); p.setAttribute("data-mr", i); el = p; }
+        let el = quiet.importNode(src, true);
+        if (loose.has(marked[i])) { const p = quiet.createElement("p"); p.append(...el.childNodes); p.setAttribute("data-mr", i); el = p; }
         return insert(i, el, src.matches("li") && src.parentElement === copies[present[nearest(i)]?.i]?.parentElement);
       }
       if (!x.keep || boxed(src, ABOUT_AUTHOR)) return;
@@ -274,18 +316,18 @@ const Extract = (() => {
         let b = i - 1; while (b >= 0 && !isText(copies[b])) b--;
         if (b !== last || !(copies[b].parentElement.contains(src) || (zones[b] && zones[b] === zones[i]))) return;
       } else if (i < first && !(zones[i] && zones[i] === zones[first])) return;
-      let el = document.importNode(src, true);
+      let el = quiet.importNode(src, true);
       if (x.pic) {
-        const fig = document.createElement("figure"); fig.append(el); el = fig;
-        if (captions[i] && !out.textContent.includes(captions[i])) { const c = document.createElement("figcaption"); c.textContent = captions[i]; fig.append(c); }
+        const fig = quiet.createElement("figure"); fig.append(el); el = fig;
+        if (captions[i] && !text.includes(squash(captions[i]))) { const c = quiet.createElement("figcaption"); c.textContent = captions[i]; fig.append(c); }
       }
       insert(i, el);
     });
 
     // did the text come through too? Compare with the paragraphs around it on the real page
-    let there = 0, came = 0; const now = squash(out.textContent);
+    let there = 0, came = 0; const now = text, around = copies[last]?.parentElement?.parentElement;
     if (zones[first]) copies.forEach((el, i) => {
-      if (zones[i] !== zones[first] || !el.matches("p") || el.closest(FURNITURE) || boxed(el, ASIDE)) return;
+      if (zones[i] !== zones[first] || i < first || (i > last && !around.contains(el)) || !el.matches("p") || el.closest(FURNITURE) || boxed(el, ASIDE)) return;
       const n = count(el.textContent); if (n < 12) return;
       there += n; if (now.includes(squash(el.textContent).slice(0, 200))) came += n;
     });
@@ -293,8 +335,8 @@ const Extract = (() => {
     const pics = [], known = new Map();
     out.querySelectorAll("img").forEach(img => {
       const pic = what[img.dataset.mr]?.pic; if (!pic || boxed(copies[img.dataset.mr], ABOUT_AUTHOR)) return img.remove();
-      const key = pic.svg || pic.urls[0]; if (!known.has(key)) known.set(key, pics.push(pic) - 1);
-      const n = document.createElement("img"); n.setAttribute("data-pic", known.get(key)); n.setAttribute("alt", pic.alt); img.replaceWith(n);
+      const key = pic.svg || pic.html || pic.urls[0]; if (!known.has(key)) known.set(key, pics.push(pic) - 1);
+      const n = quiet.createElement("img"); n.setAttribute("data-pic", known.get(key)); n.setAttribute("alt", pic.alt); img.replaceWith(n);
     });
     const page = root.split("#")[0];
     out.querySelectorAll("[id]").forEach(e => e.setAttribute("data-id", e.id));
