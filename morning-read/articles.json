@@ -424,7 +424,8 @@
       "why": "A real WebSphere-to-Tomcat migration post-mortem: 500 ms GC pauses traced to big JSON payloads, CompletableFuture.supplyAsync() on the shared default pool, and MDC context leaking across pooled threads. It's exactly the kind of quiet bug that hides in enterprise Java until load testing.",
       "tryThis": "Grep your batch code for supplyAsync( / runAsync( calls with no executor argument and for MDC.put without a matching restore in a finally block — fix one, and turn it into a code-review checklist item for your juniors.",
       "pickReason": "Java was due (last one Dec 21) and you asked for more; it runs 13 min, so the Key Takeaways box at the top works as a 2-minute version.",
-      "createdAt": "2026-12-29T10:20:36Z"
+      "createdAt": "2026-12-29T10:20:36Z",
+      "somedayAt": "2027-01-01T10:20:00Z"
     },
     {
       "id": "2026-12-30",
@@ -451,7 +452,20 @@
       "tryThis": "Pick one gnarly batch module and one clean one at work, give Claude Code the same small change in each, and compare tokens and how often it re-reads files. Use the result as a teaching moment with your junior devs on why naming and small functions pay off twice now.",
       "pickReason": "Short (~6 min) practical AI-eng piece tied to work and mentoring, per tuning.",
       "createdAt": "2026-12-31T10:26:22Z"
+    },
+    {
+      "id": "2027-01-01",
+      "date": "2027-01-01",
+      "title": "High Throughput, Low Completion",
+      "url": "https://cate.blog/2026/05/05/high-throughput-low-completion/",
+      "source": "Accidentally in Code (Cate Huston)",
+      "minutes": 6,
+      "topic": "focus",
+      "why": "An engineering leader describes how AI tools let her start far more work than she could finish, and how she fixed it with a GitHub-based source of truth and a few AI 'chief of staff' skills. It reframes productivity as work completed rather than work started, which fits both your own Claude Code habits and how you steer junior devs.",
+      "tryThis": "At the start of next week, list every open thread you and your agents have going, pick the three you'll actually finish, and park the rest in a single GitHub issue or project board so they stop pulling at you.",
+      "pickReason": "Focus hadn't come up since Dec 24, and it's a 6-minute read in the 5–7 minute range that has felt right.",
+      "createdAt": "2027-01-01T10:20:00Z"
     }
   ],
-  "updatedAt": "2026-12-31T10:26:22Z"
+  "updatedAt": "2027-01-01T10:20:00Z"
 }
