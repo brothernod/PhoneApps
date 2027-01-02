@@ -44,6 +44,7 @@ The browser tests need Playwright and Chrome (`--chrome /path` if it isn't in `/
 | `coins.pw.mjs` | Coin tuning: win-sheet math, Start over / Snack break / Undo keeping mistakes, the summit and raise parties, Restart Climb, a kid on Cozy |
 | `stats.pw.mjs` | The solve log: backfill, a real solve with a wrong paw, Undo, a mistake and a Sniff, a replay, Snack break, a kid's re-climb, the field report columns |
 | `records.pw.mjs` | Records: the home tile, every card from a seeded log, empty states, Holden's ghost line on a re-climb, the kid's Records |
+| `past.pw.mjs` | The day streak and Past days (v1.80): a day missed months ago can be found, solved and joins the streak up again; Start over keeps the streak and the ✓; a kid's list |
 | `twopaws.pw.mjs` | The No corgi / Maybe switch: old saves with five colors, taps, Undo and Clear, Sniff ignoring Maybe, Cheddar clear of the names on small phones, the lesson |
 | `thanks.pw.mjs` | Halina's delivery cap and uniform: only in the Closet of a player who has them |
 | `family.pw.mjs` | The family board against a fresh local Worker (needs `npm install` in `server/`); checks the player's save stays byte-for-byte the same |

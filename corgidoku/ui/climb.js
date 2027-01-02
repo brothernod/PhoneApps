@@ -5,7 +5,7 @@ import { MODES } from '../config.js';
 import { todayISO, addDays, pretty, clock, fmtN } from '../util.js';
 import { $, show, sheet, closeSheet } from './dom.js';
 import { isKid, db, prog } from './store.js';
-import { BDATA, PUZ, mode, D, C, B, bonusUnlocked, ensureBonus, bonusBoard, bonusNext, dailyFor, climbLevel } from './puzzles.js';
+import { BDATA, PUZ, mode, D, C, B, bonusUnlocked, ensureBonus, bonusBoard, bonusNext, dailyFor, climbLevel, everSolved } from './puzzles.js';
 import { renderHome } from './home.js';
 import { play } from './play.js';
 
@@ -25,9 +25,9 @@ export function renderPast() {
   const t = todayISO();
   const first = PUZ.daily[0].date;
   const items = [];
-  for (let d = t, k = 0; d >= first && k < 45; d = addDays(d, -1), k++) {
+  for (let d = t; d >= first; d = addDays(d, -1)) { // every day since the first one (only the last 45 until v1.80)
     const p = prog(D(d)), dp = dailyFor(d);
-    items.push(`<button class="item" data-pid="${D(d)}">${d === t ? 'Today' : pretty(d)}<span>${dp.n}×${dp.n} ${p?.solved ? '✓ ' + clock(p.best) : p ? '…' : ''}</span></button>`);
+    items.push(`<button class="item" data-pid="${D(d)}">${d === t ? 'Today' : pretty(d)}<span>${dp.n}×${dp.n} ${everSolved(D(d)) ? '✓ ' + clock(p.best) : p ? '…' : ''}</span></button>`);
   }
   $('past').innerHTML = `<div class="bar"><button class="back">‹</button><h2>Past days</h2><span class="ghost"></span></div><div class="list">${items.join('')}</div>`;
   $('past').querySelector('.back').onclick = renderHome;

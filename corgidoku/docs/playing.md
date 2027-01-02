@@ -33,6 +33,12 @@ Sniff shows the **next logical move from the board as it is**: the player's corg
 - **✓ on a tab** = that mode's daily for today is solved (same mint check as the done daily card).
 - **Next daily on the win sheet (v1.45):** after solving *today's* daily, the win sheet offers the next mode whose daily isn't done yet, in tab order and wrapping ("🔥 Hard daily ▶"). It switches the home mode too, so Back lands on that mode. Past days and the Climb don't get it. First time into Extreme shows the Extreme intro on home instead.
 
+## Day streak and Past days (v1.80)
+
+- **Past days** lists every daily back to the mode's first one (Nov 5, 2026; Chill Oct 1). Until v1.80 it stopped after 45 days, so a day missed longer ago broke the streak with no way to see it or play it.
+- **Day streak** (the home tile and the win sheet) = days in a row whose daily is solved in this mode, on its day or later. So solving an old missed day joins the streak up again. Today only counts once it's solved. This is not the **clean streak** in Records.
+- **Start over** on a solved daily clears `solved` but keeps `solvedAt`, and a day counts if it has either (`everSolved()` in `ui/puzzles.js`). So it keeps its place in the streak, and its ✓ and time in Past days.
+
 ## Settings: Sparkles and motion (v1.47)
 
 The single "Frame sparkles" switch became its own page, opened from **✨ Sparkles and motion** in Settings: **Frame sparkles and motion** (the same `settings.sparkles` key, so nobody's setting changed) and **Paw motion** (`settings.pawMotion`, on by default: off makes animated and special paws still on the board; the Closet preview still moves). A note says the phone's Reduce Motion setting makes everything still, whatever the switches say.
