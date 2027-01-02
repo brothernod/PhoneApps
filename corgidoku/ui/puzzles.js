@@ -91,10 +91,12 @@ export function load(pid) {
   return { pid, kind, key, n: p.n, r: p.r, reg: decodeRegions(p.r), sol: decodeSolution(p.s), grade: p.g, lv: p.lv };
 }
 
+// Solved at least once. Start over clears `solved` but keeps solvedAt, so it can't take the day away (v1.80).
+export const everSolved = (pid) => { const p = prog(pid); return !!(p?.solved || p?.solvedAt); };
 export function streak() {
   let s = 0, d = todayISO();
-  if (!prog(D(d))?.solved) d = addDays(d, -1);
-  while (prog(D(d))?.solved) { s++; d = addDays(d, -1); }
+  if (!everSolved(D(d))) d = addDays(d, -1);
+  while (everSolved(D(d))) { s++; d = addDays(d, -1); }
   return s;
 }
 export const solvedCount = () => Object.entries(db.progress).filter(([k, p]) => p.solved && [MODES[mode()].d, MODES[mode()].c, MODES[mode()].b, WMODE[mode()]].includes(k.split(':')[0])).length;
